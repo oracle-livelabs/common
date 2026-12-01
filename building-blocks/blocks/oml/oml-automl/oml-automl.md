@@ -38,7 +38,7 @@ To access AutoML UI, you must sign into the Oracle Machine Learning User Interfa
 
 2. On your Oracle Machine Learning user interface home page, click **AutoML** in the Quick Actions section.
 
-![home page](images/homepage-automl.png)
+    ![home page](images/homepage-automl.png)
 
     Alternatively, you can click the Cloud menu icon ![Cloud menu icon](images/cloud-menu-icon.png) on the top left corner of the home page to open the left navigation menu. Click **AutoML Experiments**. This opens the AutoML Experiments page.
 
@@ -179,9 +179,9 @@ When you deploy a model using the Oracle Machine Learning AutoML UI, you create 
 
 > **Note:** Through Oracle Machine Learning AutoML UI, you can deploy in-database models only, not ONNX-format models.
 
-To deploy a model:  
+To deploy a model:
 
-1. Go to the AutoML Experiments page by clicking the Cloud menu icon ![hamburger icon](images/hamburger.png) on the top left corner of the page to open the left navigation pane, and then clicking **AutoML Experiments.**  Alternatively, you can also click **<-Experiments** to directly open the **AutoML Experiments** page.  
+1. Go to the AutoML Experiments page by clicking the Cloud menu icon ![hamburger icon](images/hamburger.png) on the top left corner of the page to open the left navigation pane, and then clicking **AutoML Experiments.**  Alternatively, you can also click **<-Experiments** to directly open the **AutoML Experiments** page.
 
     ![home page](images/hamburger-automl.png)
 
@@ -193,7 +193,7 @@ To deploy a model:
 
     ![Deploy Model option in Leader Board](images/deploy-model-nb.png)
 
-    > **Note:** You can also deploy a model from the Models page. You can access the Models page from the home page and the left navigation menu.  
+    >**Note:** You can also deploy a model from the Models page. You can access the Models page from the home page and the left navigation menu.  
 
 4. In the Deploy Models dialog, enter the following details:
 -  In the **Name** field, the model name is displayed here by default. In this example, the name `NB_CUSTOMER360` is displayed. This is the name that you renamed in the previous step.
