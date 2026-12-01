@@ -432,14 +432,14 @@ The computed details of the model features are:
 
     Click X on the top right corner of the pane to exit.
 
-* **Prediction Distribution** — Scroll down to view the Prediction Distribution. Prediction Distribution is plotted for each analysis period. The Baseline data is displayed, if selected. The bins are plotted along X-axis, and the values are plotted along the Y-axis. Hover your mouse over each histogram to view the computed details. Click X on the top right corner of the pane to exit.
+* **Prediction Distribution:** Scroll down to view the Prediction Distribution. Prediction Distribution is plotted for each analysis period. The Baseline data is displayed, if selected. The bins are plotted along X-axis, and the values are plotted along the Y-axis. Hover your mouse over each histogram to view the computed details. Click X on the top right corner of the pane to exit.
     ![Model Monitor Details - Prediction Distribution](images/mm1-pred-distribution.png)
 
     In the **Time Period** field, click to select more time period to view prediction distribution, or click X over a selected time period to remove it.
 
     ![Model Monitor Details - Prediction Distribution](images/mm1-pred-distribution1.png)
 
-* **Predictive Impact vs Drift Importance** — Scroll further down the pane to view the Prediction Impact versus Drift Importance chart. This chart helps in understanding how the most impactful features drift over time. Drift Feature Importance is plotted along the Y-axis and Prediction Feature Impact is plotted along the X-axis. Click X on the top right corner of the pane to exit.
+* **Predictive Impact vs Drift Importance:** Scroll further down the pane to view the Prediction Impact versus Drift Importance chart. This chart helps in understanding how the most impactful features drift over time. Drift Feature Importance is plotted along the Y-axis and Prediction Feature Impact is plotted along the X-axis. Click X on the top right corner of the pane to exit.
     > **Note:** The Prediction Impact vs Drift Importance chart is computed only if you select the **Monitor Data** option while creating the model monitor.
 
     ![Model Monitor Details - Predictive Impact vs Drift Importance](images/mm1-predimmpact-vs-driftimp.png)
