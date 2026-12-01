@@ -1,7 +1,7 @@
 /*
 Author: Ashwin Agarwal
 Contributors:  Suresh Mohan, Jon Russell
-Last updated: Nov 18, 2026 by Codex
+Last updated: Nov 19, 2026 by Codex
 Version: 26.4
 
 Version     Date             Author          Summary
@@ -18,9 +18,9 @@ Version     Date             Author          Summary
 25.0        Jan-28-26       Kevin Lazarz    Version bump to match JS v25.0
 26.2        Feb-06-26       Kevin Lazarz    LDA-1024: urls not working when using medium sized video
 26.3        Mar-13-26       Kevin Lazarz    FreeSQL embedded iframe responsive/layout overrides
-26.4        Nov-18-26       Kevin Lazarz    Centered 960px reading panel with 870px content over fixed Redwood artwork; floated the sidebar 
+26.4        Nov-19-26       Kevin Lazarz    Centered 960px reading panel with 870px content over fixed Redwood artwork; floated the sidebar
                                             and labeled Back/Next navigation; fixed Oracle.com-inspired footer links with muted text; refreshed colors, 
-                                            accessibility, instructional typography, links, image frames, lighter task rows, image-right layout, 
+                                            accessibility, instructional typography, links, image frames, lighter task rows, image-right layout, expandable image previews,
                                             image enlargement controls, seamless sidebar toggle, and dark theme with CDN background URLs
 */
 
@@ -52,12 +52,7 @@ body::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: #A6C9B5 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/light-bg.png") center / cover no-repeat;
-}
-
-/* Resolve shared artwork locally when previewing the development stylesheet. */
-html[data-local-preview="true"] body::before {
-    background-image: url("../../img/light-bg.png");
+    background: #A6C9B5 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/light-bg.webp") center / cover no-repeat;
 }
 
 body {
@@ -99,7 +94,7 @@ a:active {
 }
 
 /* Keep links in workshop instructions identifiable without hovering. */
-#module-content a[href]:not(.tryit-button):not(.ll-quiz-badge-download):not(:has(button)) {
+#module-content a[href]:not(:where(.selection_tabs a)):not(.tryit-button):not(.ll-quiz-badge-download):not(:has(button)) {
     text-decoration: underline dashed;
     text-underline-offset: 0.15em;
 }
@@ -215,7 +210,7 @@ a:active {
 
 #livelabs {
     content: '';
-    background-image: url(data:image/png;base64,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);
+    background-image: url("../../img/ll-icon.svg#svgView(viewBox(110,-20,525,525))");
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 32px;
@@ -620,9 +615,12 @@ html[data-theme="dark"] #openNav[aria-expanded="true"]::after {
     left: 0;
     z-index: 30;
     background-color: #312D2A;
-    border-top: 1px solid rgba(49, 45, 42, .1);
     text-align: center;
     /*padding: 36px;*/
+}
+
+html[data-theme="dark"] .hol-Footer {
+    border-top: 1px solid rgba(49, 45, 42, .1);
 }
 
 #footer-banner {
@@ -855,6 +853,110 @@ html[data-theme="dark"] #openNav[aria-expanded="true"]::after {
     }
 }
 
+/* Optional landscape preview for long screenshots. */
+#module-content .ll-image-preview {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    margin: 1.5rem auto;
+    border: 1px solid #BCB6B1;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px -12px rgba(49, 45, 42, .18);
+}
+
+#module-content .ll-image-preview__crop {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 28rem;
+    overflow: hidden;
+}
+
+#module-content .ll-image-preview.is-expanded .ll-image-preview__crop {
+    aspect-ratio: auto;
+    max-height: none;
+    overflow: visible;
+}
+
+#module-content .ll-image-preview img {
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#module-content .ll-image-preview:not(.is-expanded) .ll-image-preview__crop::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 7rem;
+    background: linear-gradient(transparent, #FFFFFF);
+    pointer-events: none;
+}
+
+#module-content .ll-image-preview__toggle {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: 0.75rem;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    width: max-content;
+    max-width: calc(100% - 1rem);
+    padding: 0.5rem 1rem;
+    border: 1px solid #BCB6B1;
+    border-radius: 999px;
+    background: #E8E8E5;
+    color: #161513;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    scroll-margin-bottom: calc(var(--footer-height, 3rem) + 1rem);
+}
+
+#module-content .ll-image-preview__toggle svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#module-content .ll-image-preview__toggle:hover {
+    background: #D4CFCA;
+}
+
+#module-content .ll-image-preview__toggle:focus-visible {
+    outline: 3px solid #C74634;
+    outline-offset: 2px;
+}
+
+#module-content .ll-image-preview.is-expanded .ll-image-preview__toggle {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin: 1rem auto;
+}
+
+#module-content .ll-image-preview.is-expanded .ll-image-preview__toggle svg {
+    transform: rotate(180deg);
+}
+
 /* Selection tabs */
 
 .selection_tabs {
@@ -865,38 +967,53 @@ html[data-theme="dark"] #openNav[aria-expanded="true"]::after {
     margin-top: -14px;
 }
 
-ul.tab {
-    list-style-type: none;
+#module-content .selection_tabs {
+    --tab-label: #767676;
+    --tab-current: #323638;
+    --tab-accent: #00688c;
+    --tab-divider: #ededed;
+}
+
+#module-content .selection_tabs .tab {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border-bottom: 1px solid #D4CFCA;
+    box-shadow: inset 0 -1px var(--tab-divider);
 }
 
-/* Float the list items side by side */
-ul.tab li {
-    float: left;
-    margin-bottom: 0px;
+#module-content .selection_tabs li {
+    margin: 0;
+    padding: 0;
 }
 
-/* Style the links inside the list items */
-ul.tab li a {
-    display: inline-block;
-    color: #161513;
-    text-align: center;
-    padding: 4px 20px;
+#module-content .selection_tabs .tab li a[href] {
+    display: block;
+    padding: 13px clamp(12px, 2vw, 26px);
+    color: var(--tab-label);
+    background: transparent;
+    font-size: 1.125rem;
+    line-height: 1.4;
+    font-weight: 700;
     text-decoration: none;
-    transition: 0.3s;
-    font-weight: 500;
+    border-radius: 2px;
 }
 
-/* Change background color of links on hover */
-ul.tab li a:hover {
-    background-color: #E4E1DD;
+#module-content .selection_tabs .tab li a:is(:hover, :focus-visible, .active) {
+    color: var(--tab-current);
 }
 
-/* Create an active/current tablink class */
-ul.tab li a:focus, .active {
+#module-content .selection_tabs .tab li a.active {
+    box-shadow: inset 0 -3px var(--tab-accent);
+}
+
+#module-content .selection_tabs a:focus-visible {
+    outline: 2px solid var(--tab-accent);
+    outline-offset: -3px;
+}
+
+#leftNav .active {
     background-color: #D4CFCA;
 }
 
@@ -1179,6 +1296,15 @@ code {
     /* background-color: #ffffff; */
 }
 
+/* Subtle background for inline Markdown code only. */
+#module-content :not(pre) > code {
+    background-color: #E8E8E5;
+    border-radius: 0.25em;
+    padding: 0.08em 0.28em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
 pre {
     line-height: 1.25;
     /* overflow-x: auto; */
@@ -1312,6 +1438,19 @@ textarea {
     width: 100%;
 }
 
+/* Local videos keep their natural aspect ratio and reserve their full height. */
+:is(.video-container-small, .video-container-medium, .video-container-large, .video-container-undefined):has(> video) {
+    height: auto;
+    padding-bottom: 0;
+    margin-bottom: 2rem;
+}
+
+:is(.video-container-small, .video-container-medium, .video-container-large, .video-container-undefined):has(> video) > video {
+    position: static;
+    height: auto;
+    transform: none;
+    margin-inline: auto;
+}
 
 figure {
     margin-left: 0;
@@ -2314,11 +2453,7 @@ html[data-theme="dark"] body {
 }
 
 html[data-theme="dark"] body::before {
-    background: #2B2927 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/dark-bg.png") center / cover no-repeat;
-}
-
-html[data-theme="dark"][data-local-preview="true"] body::before {
-    background-image: url("../../img/dark-bg.png");
+    background: #2B2927 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/dark-bg.webp") center / cover no-repeat;
 }
 
 html[data-theme="dark"] #module-content {
@@ -2365,8 +2500,8 @@ html[data-theme="dark"] #leftNav li[id^="related-content-"] {
     background-color: #383532 !important;
 }
 
-html[data-theme="dark"] #module-content a[href]:not(.tryit-button):not(.ll-quiz-badge-download),
-html[data-theme="dark"] #module-content a:visited:not(.tryit-button):not(.ll-quiz-badge-download) {
+html[data-theme="dark"] #module-content a[href]:not(:where(.selection_tabs a)):not(.tryit-button):not(.ll-quiz-badge-download),
+html[data-theme="dark"] #module-content a:visited:not(:where(.selection_tabs a)):not(.tryit-button):not(.ll-quiz-badge-download) {
     color: var(--dark-link);
 }
 
@@ -2429,23 +2564,24 @@ html[data-theme="dark"] #module-content th {
     background-color: #403D3A;
 }
 
-html[data-theme="dark"] #module-content :is(th, td),
-html[data-theme="dark"] #module-content ul.tab {
+html[data-theme="dark"] #module-content :is(th, td) {
     border-color: var(--dark-border);
 }
 
-html[data-theme="dark"] #module-content ul.tab li a {
-    color: var(--dark-text);
-}
-
-html[data-theme="dark"] #module-content ul.tab li a:hover,
-html[data-theme="dark"] #module-content ul.tab li a.active {
-    background-color: #48433F;
+html[data-theme="dark"] #module-content .selection_tabs {
+    --tab-label: #c8c4c0;
+    --tab-current: var(--dark-text);
+    --tab-accent: #80cde8;
+    --tab-divider: var(--dark-border);
 }
 
 html[data-theme="dark"] #module-content :is(pre, code),
 html[data-theme="dark"] #module-content pre code span.copy-code {
     color: var(--dark-text);
+}
+
+html[data-theme="dark"] #module-content :not(pre) > code {
+    background-color: #3A3A38;
 }
 
 html[data-theme="dark"] #module-content pre {
@@ -2467,6 +2603,25 @@ html[data-theme="dark"] #module-content figure > img {
     background-color: #383532;
     border-color: #827A73;
 }
+
+html[data-theme="dark"] #module-content .ll-image-preview {
+    border-color: #827A73;
+}
+
+html[data-theme="dark"] #module-content .ll-image-preview:not(.is-expanded) .ll-image-preview__crop::after {
+    background: linear-gradient(transparent, #262625);
+}
+
+html[data-theme="dark"] #module-content .ll-image-preview__toggle {
+    background: #3A3A38;
+    border-color: #827A73;
+    color: var(--dark-text);
+}
+
+html[data-theme="dark"] #module-content .ll-image-preview__toggle:hover {
+    background: #514C47;
+}
+
 
 html[data-theme="dark"] #module-content .ll-quiz,
 html[data-theme="dark"] #module-content .ll-quiz-badge-container {
