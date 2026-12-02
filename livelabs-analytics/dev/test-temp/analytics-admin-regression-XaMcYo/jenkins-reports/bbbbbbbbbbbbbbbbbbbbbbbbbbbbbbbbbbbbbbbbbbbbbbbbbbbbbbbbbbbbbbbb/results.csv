@@ -1,0 +1,2 @@
+run_id,started_at,item_type,livelabs_id,item_title,item_status,issue_category_count,finding_count,priorities_found,has_p1,has_p2,issue_categories,issue_codes,catalog_url
+admin-shell-fixture,2026-11-08T08:00:00Z,workshop,123,Admin layout fixture,passed,0,0,,,,,,

@@ -64,7 +64,7 @@
       steps: ["Confirm the workshop owner has approved the source for reuse.", "Choose Import LiveLabs URL, paste the published workshop URL, and select Import.", "Review the resulting article, page order, metadata, links, code, and images."],
       checkpoints: ["The imported workshop is suitable for the new article and has been reviewed."],
       watchFor: ["Successful import does not verify the technical accuracy or currency of the source."],
-      keywords: ["import LiveLabs URL", "published workshop", "migration"]
+      keywords: ["import LiveLabs URL", "published workshop", "migration", "imported assets"]
     },
     {
       id: "article-reuse", title: "Reuse an existing article", topic: "creation", source: [2, 1],
@@ -88,7 +88,7 @@
       steps: ["Open Add Page at the intended parent and choose Import From OraHub.", "Select the branch, Focus Area, article, and source page; enter the new Page Name.", "Select Enter, then review the imported content, links, and images."],
       checkpoints: ["The new page uses the approved branch and source content."],
       watchFor: ["The From OraHub action on an existing page follows a separate overwrite workflow."],
-      keywords: ["import from OraHub", "repository", "branch"]
+      keywords: ["import from OraHub", "repository", "branch", "imported assets"]
     },
     {
       id: "page-reuse", title: "Reuse page content", topic: "creation", source: [2, 2],
@@ -144,7 +144,7 @@
       steps: ["Select the page and choose Edit; confirm the toolbar and Save & Check In are visible.", "Build the introduction, objectives, prerequisites, headings, and numbered learner tasks.", "Use code blocks or inline code for runnable details; use tabs, quizzes, notes, tables, lists, links, and approved media where needed. MD Source exposes the Markdown.", "Select Save & Check In, then inspect the rendered content, links, images, alt text, and page position."],
       checkpoints: ["The saved page is readable and the rendered result matches the intended structure."],
       watchFor: ["Check nesting after Indent/Outdent and review links and media after editing."],
-      keywords: ["editor", "rich text", "Markdown", "MD Source", "code block", "tabs", "quiz", "Save & Check In"]
+      keywords: ["editor", "rich text", "Markdown", "MD Source", "code block", "tabs", "quiz", "Save & Check In", "media assets"]
     },
     {
       id: "metadata", title: "Apply page metadata", topic: "editing", source: [3, 3],
@@ -357,7 +357,7 @@
       steps: ["Resolve the exact target page and current revision.", "Provide a PNG, JPEG, or GIF, its intended location, and the focused insertion request.", "Ask Codex to use the NoDoc image-upload tool as part of the reviewed change.", "Read back the page and confirm the stored image renders."],
       checkpoints: ["The image is stored for NoDoc and appears at the intended location."],
       watchFor: ["A local file path or temporary data URL is not a usable stored NoDoc image."],
-      keywords: ["MCP image upload", "insert image", "PNG", "JPEG", "GIF"]
+      keywords: ["MCP image upload", "insert image", "PNG", "JPEG", "GIF", "image assets"]
     },
     {
       id: "mcp-delete", title: "Inspect and confirm deletion through MCP", topic: "mcp", source: [8, 4],
@@ -449,7 +449,53 @@
     }
   ];
 
+  // Paths are relative to the guide root, including on prefixed deployments.
+  var modalImageBySource = {
+    "1:1": { src: "nodoc/images/1_nodoc_entry_page.png", alt: "NoDoc platform after Oracle SSO sign-in", caption: "Select NoDoc after the Oracle SSO sign-in completes." },
+    "1:2": { src: "nodoc/images/workspace-hierarchy.svg", alt: "Focus Area, LiveLabs repo, Article, optional Article version, and Page in the NoDoc hierarchy", caption: "Use the parent chain to keep the selected content in context." },
+    "1:3": { src: "nodoc/images/mcp/01-token-form.png", alt: "NoDoc MCP access-token form", caption: "Create a personal token before configuring the NoDoc MCP connection." },
+    "2:1": { src: "nodoc/images/5_add_article.png", alt: "Add Article control in NoDoc", caption: "Start an article from the selected LiveLabs Focus Area." },
+    "2:2": { src: "nodoc/images/add_page_1_plus.png", alt: "Add Page controls beside an article and page", caption: "Choose the plus sign beside the article or intended parent page." },
+    "2:3": { src: "nodoc/images/how_to_delete_1_article.png", alt: "NoDoc warning before deleting an article", caption: "Confirm the target and deletion scope before removing content." },
+    "2:4": { src: "nodoc/images/page_history_1_highlight_history_button.png", alt: "History control on a NoDoc page", caption: "Open page history to review saved versions." },
+    "3:1": { src: "nodoc/images/how_to_autosave_on.png", alt: "NoDoc toolbar with Autosave enabled", caption: "The toolbar shows the current Autosave setting." },
+    "3:2": { src: "nodoc/images/how_to_draft_1_click_page_to_create_draft.png", alt: "NoDoc draft warning when editing another author's page", caption: "Confirm the selected page before continuing with a draft." },
+    "3:3": { src: "nodoc/images/how_to_tags.png", alt: "NoDoc page metadata tags", caption: "Review page metadata before saving or moving the page." },
+    "3:4": { src: "nodoc/images/how_to_write_content_1_click_edit_button_to_enable_editing.png", alt: "NoDoc page with the Edit button", caption: "Select Edit to enter authoring mode." },
+    "4:1": { src: "nodoc/images/how_to_create_version_1_create_version_2_0.png", alt: "Create a new NoDoc article version", caption: "Enter the agreed version label before creating a snapshot." },
+    "4:2": { src: "nodoc/images/how_to_manage_co_authors.png", alt: "Manage NoDoc workshop co-authors", caption: "Review co-author access for the article." },
+    "4:3": { src: "nodoc/images/how_to_add_comment_1_add_comment.png", alt: "NoDoc comment dialog for selected content", caption: "Add feedback to the selected text and save the comment." },
+    "5:1": { src: "nodoc/images/how_to_upload_from_orahub.png", alt: "NoDoc dialog for loading a page from OraHub", caption: "Verify the branch, folder, file, and overwrite target." },
+    "5:2": { src: "nodoc/images/how_to_upload_to_orahub.png", alt: "NoDoc dialog for exporting content to OraHub", caption: "Confirm the export scope and destination." },
+    "6:1": { src: "nodoc/images/how_to_vibe_doc_ing_options_list_1.png", alt: "Vibe Doc-ing options in NoDoc", caption: "Choose the Vibe Doc-ing action that matches the review task." },
+    "6:2": { src: "nodoc/images/how_to_generate_information_map_1_setup.png", alt: "NoDoc article before generating its Information Map", caption: "Select the completed article before generating its Information Map." },
+    "7:1": { src: "nodoc/images/how_to_ingest_content_1_click_ingest.png", alt: "Ingest action on a NoDoc page", caption: "Choose Ingest for approved content." },
+    "7:2": { src: "nodoc/images/how_to_ask_no_doc_button_1_click_menu_button.png", alt: "Ask No Doc action for a selected workshop", caption: "Open Ask No Doc to use the selected workshop context." },
+    "7:3": { src: "nodoc/images/how_to_ask_no_doc_button_2_click_chat_button.png", alt: "NoDoc chat launcher", caption: "Open the chat launcher when the question needs Focus Area context." },
+    "8:6": { src: "nodoc/images/mcp/publish-lifecycle.svg", alt: "NoDoc LiveLabs pre-publish, QA, review, and push lifecycle", caption: "A ready preview and completed QA are separate results." },
+    "9:1": { src: "nodoc/images/how_to_pre_publish_1_ui.png", alt: "NoDoc Pre Publish dialog", caption: "Start Pre Publish from the saved article and choose the LiveLabs destination." },
+    "9:2": { src: "nodoc/images/how_to_pre_publish_5_check_validations_1_markdown.png", alt: "Markdown validation results in NoDoc Pre Publish", caption: "Review validation findings before continuing." },
+    "9:3": { src: "nodoc/images/how_to_pre_publish_6_options_after_push_ui.png", alt: "Preview, Push, and Download Zip options in NoDoc", caption: "Choose the next action after reviewing validation results." },
+    "10:1": { src: "nodoc/images/how_to_pre_publish_3_create_url.png", alt: "NoDoc Pre Publish form with generated environment URLs", caption: "Keep the generated Sandbox and Tenancy URLs for the WMS handoff." },
+    "10:3": { src: "assets/images/step-by-step/6-labs-publish--publishing-tab.png", alt: "WMS Publishing tab with the Publish to LiveLabs action", caption: "Open Publishing only after review is complete and WMS is Completed." }
+  };
+  var modalImageByCard = {
+    "article-create": { src: "nodoc/images/create_article_options_1_create_from_scratch.png", alt: "Create an article from scratch in NoDoc", caption: "Choose Create From Scratch for a new article." },
+    "article-codex": { src: "nodoc/images/create_article_options_2_codex_input.png", alt: "Codex article creation option in NoDoc", caption: "Use the Codex route with an approved brief and skill plan." },
+    "article-import": { src: "nodoc/images/create_article_options_3_import_livelabs_url_1_import.png", alt: "Import a published LiveLabs workshop into NoDoc", caption: "Review the source URL before importing the workshop." },
+    "article-reuse": { src: "nodoc/images/create_article_options_4_reuse_article.png", alt: "Reuse an existing article in NoDoc", caption: "Select an approved source article to reuse." },
+    "page-empty": { src: "nodoc/images/add_page_4_empty_file.png", alt: "Create an empty page in NoDoc", caption: "Choose Empty File for a new page." },
+    "page-orahub": { src: "nodoc/images/add_page_5_import_from_orahub.png", alt: "Import a page from OraHub in NoDoc", caption: "Choose the approved OraHub source and page." },
+    "page-reuse": { src: "nodoc/images/add_page_6_reuse_content.png", alt: "Reuse content from another NoDoc page", caption: "Select the source page and version before reusing content." },
+    "page-upload": { src: "nodoc/images/add_page_7_upload.png", alt: "Create a NoDoc page from a PDF or URL", caption: "Review converted content before adding the page." },
+    "architecture": { src: "nodoc/images/how_to_new_page_architecture_diagram_1_setup.png", alt: "Set up an architecture diagram page in NoDoc", caption: "Describe the approved components and relationships before generating a diagram." },
+    "page-codex": { src: "nodoc/images/add_page_9_codex.png", alt: "Create a NoDoc page with Codex Skills", caption: "Prepare a page-specific prompt and approved skill selection." },
+    "restore-deleted-page": { src: "nodoc/images/restore_deleted_pages_1_setup.png", alt: "NoDoc article History dialog for restoring a deleted page", caption: "Review the article and version context before restoring a page." }
+  };
+
   var items = cards.map(function (card) {
+    var sourceKey = (card.source || []).join(":");
+    var modalImage = modalImageByCard[card.id] || modalImageBySource[sourceKey];
     var item = Object.assign({}, card, {
       id: "nodoc-" + card.id,
       title: "NoDoc: " + card.title,
@@ -460,6 +506,12 @@
       sourceLabel: card.source[0] ? "Open NoDoc guide · Lab " + card.source[0] + ", Task " + card.source[1] : "Open NoDoc guide · Introduction",
       updatedAt: "2026-10-07"
     });
+    if (modalImage) {
+      item.interfaceImages = [modalImage];
+      item.keywords = (item.keywords || []).concat([
+        "screenshot", "screenshots", modalImage.alt, modalImage.caption
+      ]);
+    }
     delete item.topic;
     delete item.also;
     delete item.source;

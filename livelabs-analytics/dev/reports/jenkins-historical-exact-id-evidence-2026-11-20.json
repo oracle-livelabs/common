@@ -1,0 +1,192 @@
+{
+  "format": "livelabs-analytics-jenkins-historical-evidence-v1",
+  "generatedAt": "2026-11-20T13:30:00Z",
+  "evidenceClass": "historical exact-ID evidence; not a current-run result",
+  "currentOverlayEligible": false,
+  "source": {
+    "file": "analytics_update_directory/4.jenkins_reports/jenkins_report_retrieval_date_12-11-2026_time_11_50_am/jenkins_report_retrieval_date_12-11-2026_time_11_50_am.json",
+    "retrievedFolder": "jenkins_report_retrieval_date_12-11-2026_time_11_50_am",
+    "runId": "2026-10-15T12-11-24-208Z",
+    "runStatus": "failed",
+    "runStartedAt": "2026-10-15T12:11:24.208Z",
+    "reportRevision": {
+      "version": 2,
+      "correctedAt": "2026-11-06T12:58:31.986Z",
+      "originalRunId": "2026-10-15T12-11-24-208Z",
+      "sourceSha256": "86d394e624482533111788f842ca439725cff3d1b39b30f9f7ccf348134c8bd0",
+      "newChecksExecuted": false,
+      "method": "Review saved findings only; no network requests or full source re-scan.",
+      "removedFindingCount": 73,
+      "changedCatalogItemCount": 47,
+      "correctedHighlightCount": 11,
+      "originalExecutionCounts": {
+        "passed": 3555,
+        "failed": 638,
+        "skipped": 0,
+        "timedOut": 0,
+        "interrupted": 0,
+        "flaky": 0,
+        "unexpected": 638,
+        "total": 4193
+      },
+      "note": "Only unambiguous technical-identifier spelling candidates were removed. Other findings remain unverified historical results. Check statuses and diagnostics reflect retained findings, not a new execution.",
+      "presentationUpdatedAt": "2026-11-06T13:13:56.381Z",
+      "previousExportSha256": "b318ff7bab50915bd687c8900267ab8ad27a317886d474f49c6fffc3950caeea",
+      "sourceQualityPresentation": "location-only"
+    },
+    "exportSha256": "4e8bbac49b7c05930ffc19e69c439538ee55054f48222fed2ad611c8e1036934"
+  },
+  "scope": {
+    "publicRecordsCovered": 6,
+    "notes": [
+      "Exact LiveLabs ID matches only.",
+      "Saved findings were corrected in the report revision; no checks were re-executed.",
+      "Do not use these statuses as a substitute for the 2026-11-19 run. They are retained for historical review only.",
+      "These records remain outside the current dashboard QA overlay."
+    ]
+  },
+  "items": [
+    {
+      "livelabsId": "3742",
+      "title": "SQL Empowerment in Oracle Database 26ai: Leveraging Domains and Features",
+      "status": "failed",
+      "counts": {
+        "total": 5,
+        "passed": 0,
+        "failed": 5,
+        "skipped": 0,
+        "unexpected": 5
+      },
+      "findingCount": 2,
+      "issueCategoryCount": 2,
+      "issues": [
+        {
+          "code": "WORKSHOP_NOT_AVAILABLE",
+          "label": "Workshop not available",
+          "severity": "blocker",
+          "priority": null,
+          "count": null,
+          "occurrences": null
+        },
+        {
+          "code": "PAR_SCAN_INCOMPLETE",
+          "label": "PAR scan incomplete",
+          "severity": "major",
+          "priority": null,
+          "count": null,
+          "occurrences": null
+        }
+      ]
+    },
+    {
+      "livelabsId": "3927",
+      "title": "AI Vector Search - 7 Easy Steps to Building a RAG Application using LangChain",
+      "status": "passed",
+      "counts": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "unexpected": 0
+      },
+      "findingCount": 0,
+      "issueCategoryCount": 0,
+      "issues": []
+    },
+    {
+      "livelabsId": "4005",
+      "title": "Access protected applications with Oracle Universal Authenticator",
+      "status": "failed",
+      "counts": {
+        "total": 5,
+        "passed": 0,
+        "failed": 5,
+        "skipped": 0,
+        "unexpected": 5
+      },
+      "findingCount": 2,
+      "issueCategoryCount": 2,
+      "issues": [
+        {
+          "code": "WORKSHOP_NOT_AVAILABLE",
+          "label": "Workshop not available",
+          "severity": "blocker",
+          "priority": null,
+          "count": null,
+          "occurrences": null
+        },
+        {
+          "code": "PAR_SCAN_INCOMPLETE",
+          "label": "PAR scan incomplete",
+          "severity": "major",
+          "priority": null,
+          "count": null,
+          "occurrences": null
+        }
+      ]
+    },
+    {
+      "livelabsId": "4201",
+      "title": "AI Vector Search - PreProd",
+      "status": "failed",
+      "counts": {
+        "total": 5,
+        "passed": 4,
+        "failed": 1,
+        "skipped": 0,
+        "unexpected": 1
+      },
+      "findingCount": 3,
+      "issueCategoryCount": 1,
+      "issues": [
+        {
+          "code": "WRITING_GRAMMAR",
+          "label": "Grammar or punctuation",
+          "severity": "minor",
+          "priority": "P2",
+          "count": 3,
+          "occurrences": null
+        }
+      ]
+    },
+    {
+      "livelabsId": "4495",
+      "title": "Build Connected State and Local Government Solutions with Oracle AI Database",
+      "status": "failed",
+      "counts": {
+        "total": 5,
+        "passed": 4,
+        "failed": 1,
+        "skipped": 0,
+        "unexpected": 1
+      },
+      "findingCount": 14,
+      "issueCategoryCount": 1,
+      "issues": [
+        {
+          "code": "WRITING_GRAMMAR",
+          "label": "Grammar or punctuation",
+          "severity": "minor",
+          "priority": "P2",
+          "count": 14,
+          "occurrences": null
+        }
+      ]
+    },
+    {
+      "livelabsId": "4483",
+      "title": "Build Connected Healthcare Solutions with Oracle AI Database",
+      "status": "passed",
+      "counts": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "unexpected": 0
+      },
+      "findingCount": 0,
+      "issueCategoryCount": 0,
+      "issues": []
+    }
+  ]
+}

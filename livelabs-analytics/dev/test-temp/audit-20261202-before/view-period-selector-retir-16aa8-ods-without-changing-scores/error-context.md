@@ -1,0 +1,111 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "Skip to dashboard content" [ref=e2] [cursor=pointer]:
+    - /url: http://127.0.0.1:4175/dashboard/?view=retirement#dashboard-top
+  - status [ref=e3]
+  - generic [ref=e4]:
+    - complementary "Main menu" [ref=e5]:
+      - generic [ref=e6]:
+        - link "Back to LiveLabs Analytics dashboard" [ref=e7] [cursor=pointer]:
+          - /url: ./dashboard/?view=retirement
+          - img "Oracle" [ref=e8]
+        - generic [ref=e9]: LiveLabs Analytics
+      - region "Analytics" [ref=e10]:
+        - generic [ref=e11]:
+          - img [ref=e12]
+          - generic [ref=e13]: Analytics
+          - img [ref=e14]
+        - navigation "Analytics" [ref=e16]:
+          - list [ref=e17]:
+            - listitem [ref=e18]:
+              - link "Dashboard" [ref=e19] [cursor=pointer]:
+                - /url: ./dashboard/?view=retirement
+                - img [ref=e20]
+                - generic [ref=e25]: Dashboard
+            - listitem [ref=e26]:
+              - link "Views" [ref=e27] [cursor=pointer]:
+                - /url: ./views/
+                - img [ref=e28]
+                - generic [ref=e30]: Views
+      - region "Navigate to" [ref=e31]:
+        - generic [ref=e32]:
+          - img [ref=e33]
+          - generic [ref=e36]: Navigate to
+          - img [ref=e37]
+        - navigation "Navigate to" [ref=e39]:
+          - list [ref=e40]:
+            - listitem [ref=e41]:
+              - link "LiveLabs" [ref=e42] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/
+                - img [ref=e43]
+                - generic [ref=e46]: LiveLabs
+            - listitem [ref=e47]:
+              - link "WMS" [ref=e48] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/wms
+                - img [ref=e49]
+                - generic [ref=e52]: WMS
+            - listitem [ref=e53]:
+              - link "Author Guide" [ref=e54] [cursor=pointer]:
+                - /url: http://livelabs.oracle.com/author-guide
+                - img [ref=e55]
+                - generic [ref=e58]: Author Guide
+            - listitem [ref=e59]:
+              - link "NoDoc" [ref=e60] [cursor=pointer]:
+                - /url: https://nodoc.oraclecorp.com/
+                - img [ref=e61]
+                - generic [ref=e64]: NoDoc
+    - main [ref=e65]:
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - generic "LiveLabs" [ref=e68]:
+            - img "LiveLabs" [ref=e69]
+          - heading "LiveLabs Analytics" [level=1] [ref=e70]
+          - paragraph [ref=e71]: Find your workshop or sprint to see what needs attention.
+          - paragraph [ref=e72]: Review recommendations are published every two weeks on Mondays after Admin approval.
+        - region "Search public workshops and sprints" [ref=e73]:
+          - heading "Find a workshop or sprint" [level=2] [ref=e76]
+          - region "Search" [ref=e78]:
+            - searchbox "Search" [ref=e80]
+      - tablist "Dashboard sections" [ref=e82]:
+        - tab "Disable now" [selected] [ref=e83] [cursor=pointer]:
+          - img [ref=e85]
+          - generic [ref=e88]: Disable now
+        - tab "At risk of disablement" [ref=e89] [cursor=pointer]:
+          - img [ref=e91]
+          - generic [ref=e94]: At risk of disablement
+        - tab "Top Performers" [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Top Performers
+      - tabpanel "Disable now" [ref=e100]:
+        - generic [ref=e101]:
+          - heading "Disable now" [level=2] [ref=e102]
+          - paragraph
+        - group [ref=e103]:
+          - generic "What drives the score" [ref=e104] [cursor=pointer]:
+            - heading "What drives the score" [level=3] [ref=e105]
+        - group [ref=e106]:
+          - generic "Disable now" [active] [ref=e107] [cursor=pointer]:
+            - heading "Disable now" [level=3] [ref=e108]
+          - option "All items" [selected]
+          - option "Workshops only"
+          - option "Sprints only"
+          - option "All statuses" [selected]
+          - option "No Admin status"
+          - option "Last 7 Days"
+          - option "Last 14 Days"
+          - option "Last 30 Days"
+          - option "Last 90 Days"
+          - option "Last 180 Days"
+          - option "Last 12 Months" [selected]
+          - option "10" [selected]
+          - option "25"
+          - option "50"
+          - option "100"
+          - option "10" [selected]
+          - option "25"
+          - option "50"
+          - option "100"
+      - generic [ref=e109]: Powered by Oracle LiveLabs Team © 2026
+```

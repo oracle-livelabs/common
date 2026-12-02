@@ -1,0 +1,66 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "Skip to status settings" [ref=e2] [cursor=pointer]:
+    - /url: "#status-tabs"
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - img "Oracle" [ref=e6]
+        - generic [ref=e7]: LiveLabs Analytics
+      - group [ref=e8]:
+        - generic "Administration" [active] [ref=e9] [cursor=pointer]
+    - main [ref=e10]:
+      - generic [ref=e12]:
+        - paragraph [ref=e13]: Portfolio controls
+        - heading "Status settings" [level=1] [ref=e14]
+        - paragraph [ref=e15]: Signed in as regression-reviewer · session expires 12/2/2026, 11:48:19 AM
+      - status [ref=e17]: Loaded saved status settings.
+      - tablist "Status settings sections" [ref=e18]:
+        - tab "Status definitions" [selected] [ref=e19] [cursor=pointer]
+        - tab "Assigned items" [ref=e20] [cursor=pointer]
+      - tabpanel "Status definitions" [ref=e21]:
+        - generic [ref=e23]:
+          - paragraph [ref=e24]: Cleanup workflow
+          - heading "Create statuses" [level=2] [ref=e25]
+          - paragraph [ref=e26]: Give each cleanup status a name and a short definition. Its code is generated once and stays stable when you edit the name.
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - text: Status name
+            - textbox "Status name" [ref=e29]:
+              - /placeholder: For example, Owner contacted
+          - generic [ref=e30]:
+            - text: Definition
+            - textbox "Definition" [ref=e31]:
+              - /placeholder: Explain what this status means and when to use it.
+          - generic [ref=e32]:
+            - text: Priority
+            - combobox "Priority" [ref=e33]:
+              - option "Critical"
+              - option "High"
+              - option "Standard" [selected]
+              - option "Low"
+          - generic [ref=e34]:
+            - generic [ref=e35]: Stable status code
+            - code [ref=e36]: Generated when saved
+            - generic [ref=e37]: Standard
+          - button "Create status" [ref=e39] [cursor=pointer]
+        - generic [ref=e40]:
+          - generic [ref=e41]:
+            - heading "Available statuses" [level=2] [ref=e42]
+            - paragraph [ref=e43]: Priority controls the status color shown to Admins and authors.
+          - generic [ref=e44]: 0 statuses
+        - table [ref=e46]:
+          - rowgroup [ref=e47]:
+            - row "Code Status Definition Priority Assigned items Actions" [ref=e48]:
+              - columnheader "Code" [ref=e49]
+              - columnheader "Status" [ref=e50]
+              - columnheader "Definition" [ref=e51]
+              - columnheader "Priority" [ref=e52]
+              - columnheader "Assigned items" [ref=e53]
+              - columnheader "Actions" [ref=e54]
+          - rowgroup [ref=e55]:
+            - row "No statuses yet. Create the first cleanup status above." [ref=e56]:
+              - cell "No statuses yet. Create the first cleanup status above." [ref=e57]
+```

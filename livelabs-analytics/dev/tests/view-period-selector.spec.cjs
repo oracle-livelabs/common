@@ -1,11 +1,14 @@
 const {test,expect}=require('@playwright/test');
 
-const tables=[['performance','top-performers-table'],['urgent','jenkins-p1-action-table'],['at-risk','at-risk-table'],['retirement','retirement-review-table']];
+const tables=[['performance','top-performers-table'],['at-risk','at-risk-table'],['retirement','retirement-review-table']];
 const periods=['Last 7 Days','Last 14 Days','Last 30 Days','Last 90 Days','Last 180 Days','Last 12 Months'];
 const metric=(record,key)=>{
   const values=new Map([...(record.details||[]),...(record.values||[])]);
   const value=String(values.get(key)??'').replaceAll(',','').trim();
-  return values.get('Dashboard Metric Status')==='available_unique_title_scope' && /^\d+$/.test(value)?Number(value):null;
+  const status=values.get('Dashboard Metric Status');
+  const available=status==='available_unique_title_scope'
+    || status==='matched_by_livelabs_id'&&values.get('Dashboard Metric Scope')==='exact_livelabs_id';
+  return available && /^\d+$/.test(value)?Number(value):null;
 };
 
 for(const [view,id] of tables)test(`${view}: one views column switches all six periods without changing scores`,async({page,request},testInfo)=>{
@@ -14,15 +17,15 @@ for(const [view,id] of tables)test(`${view}: one views column switches all six p
   const records=new Map(payload.records.map(record=>[String(record.livelabsId),record]));
   await page.goto(`/dashboard/?view=${view}`,{waitUntil:'networkidle'});
   const table=page.locator('#'+id),panel=page.locator('.ranked-table-disclosure').filter({has:table});
-  await panel.locator(':scope > summary').click();
+  await expect(panel).toHaveJSProperty('open', true);
   const select=panel.getByRole('combobox',{name:'View period',exact:true});
   await expect(select.locator('option')).toHaveText(periods);
-  const scores=()=>table.locator('tbody tr[data-filter-row]').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.livelabsId,row.querySelector('[data-column-label="Score"]')?.textContent||''])));
+  const scores=()=>table.locator('tbody tr[data-filter-row]').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.livelabsId,row.querySelector('[data-column-label="Score"], [data-column-label="Review priority"]')?.textContent||''])));
   const original=await scores();
   for(const period of periods){
     await select.selectOption('Views - '+period);
     await expect(table.locator('thead [data-views-period-column]')).toHaveCount(1);
-    expect((await table.locator('thead th').allTextContents()).filter(label=>/^Views/.test(label))).toEqual(['Views']);
+    expect((await table.locator('thead .sort-button').allTextContents()).filter(label=>/^Views/.test(label))).toEqual(['Views']);
     const observed=await table.locator('tbody tr[data-filter-row]').evaluateAll(rows=>rows.map(row=>({id:row.dataset.livelabsId,text:row.querySelector('[data-views-period-column]').textContent,columnCount:row.cells.length,headerCount:row.closest('table').tHead.rows[0].cells.length})));
     for(const item of observed){
       const expected=metric(records.get(item.id),'Views - '+period);
@@ -71,10 +74,15 @@ test('Views uses the same periods and search result actions use teal',async({pag
   await expect(page.getByRole('combobox',{name:'View period',exact:true}).locator('option')).toHaveText(periods);
   for(const period of periods){
     await page.locator('#views-period').selectOption('Views - '+period);
-    await expect(page.locator('#views-count-heading')).toHaveText('Views · '+period);
-    const rows=await page.locator('#views-table-body tr[data-details-url]').evaluateAll(rows=>rows.map(row=>({id:new URL(row.dataset.detailsUrl).searchParams.get('livelabs_id'),text:row.lastElementChild.textContent})));
+    await expect(page.locator('#views-count-heading button[data-views-sort]')).toHaveText('Views · '+period);
+    const rows=await page.locator('#views-table-body tr[data-details-url]').evaluateAll(rows=>rows.map(row=>({id:new URL(row.dataset.detailsUrl).searchParams.get('livelabs_id'),rank:row.cells[0].textContent,text:row.lastElementChild.textContent})));
     expect(rows).toHaveLength(10);
-    for(const row of rows){const expected=metric(records.get(row.id),'Views - '+period);expect(row.text).toBe(expected===null?'N/A':expected.toLocaleString());}
+    for(const row of rows){
+      const record=records.get(row.id), expected=metric(record,'Views - '+period);
+      expect(row.text).toBe(expected===null?'N/A':expected.toLocaleString());
+      const details=new Map(record.details||[]), rank=String(details.get('Views - '+period+' Rank')??'').trim();
+      expect(row.rank).toBe(expected===null||!/^\d+$/.test(rank)?'N/A':Number(rank).toLocaleString());
+    }
   }
   await page.goto('/dashboard/',{waitUntil:'networkidle'});
   await page.locator('#global-workshop-search').fill('adb');
@@ -88,20 +96,46 @@ test('Views uses the same periods and search result actions use teal',async({pag
   await primary.click();await expect(page.locator('.search-item-banner')).toBeVisible();
 });
 
-test('periods stay independent across dashboard tabs and an empty urgent table spans every column',async({page,request})=>{
+test('Dashboard and Views fall back to the exact WMS contact when the private contact API is unavailable', async ({page}) => {
+  await page.route('**/api/dashboard-contacts', route => route.fulfill({status:503, contentType:'application/json', body:'{"error":"unavailable"}'}));
+  await page.goto('/views/', {waitUntil:'networkidle'});
+  const viewsRow=page.locator('#views-table-body tr[data-details-url*="livelabs_id=901"]');
+  await expect(viewsRow).toHaveCount(1);
+  await expect(viewsRow.locator('td').nth(6)).toContainText('mike.matthews@oracle.com');
+
+  await page.goto('/dashboard/?view=performance', {waitUntil:'networkidle'});
+  const panel=page.locator('.ranked-table-disclosure').filter({has:page.locator('#top-performers-table')});
+  await expect(panel).toHaveJSProperty('open', true);
+  const dashboardRow=page.locator('#top-performers-table tbody tr[data-livelabs-id="901"]');
+  await expect(dashboardRow.locator('[data-additional-contact-column]')).toContainText('mike.matthews@oracle.com');
+});
+
+test('Exact LiveLabs ID view counts stay visible in Dashboard and Views without API support', async ({page}) => {
+  await page.goto('/dashboard/?view=performance', {waitUntil:'networkidle'});
+  const panel=page.locator('.ranked-table-disclosure').filter({has:page.locator('#top-performers-table')});
+  await expect(panel).toHaveJSProperty('open', true);
+  await panel.getByRole('combobox',{name:'View period',exact:true}).selectOption('Views - Last 12 Months');
+  const dashboardRow=page.locator('#top-performers-table tbody tr[data-livelabs-id="901"]');
+  await expect(dashboardRow.locator('[data-views-period-column]')).toHaveText('317,986');
+  await expect(dashboardRow.locator('[data-additional-contact-column]')).toContainText('mike.matthews@oracle.com');
+
+  await page.goto('/views/', {waitUntil:'networkidle'});
+  await page.locator('#views-search').fill('901');
+  const viewsRow=page.locator('#views-table-body tr[data-details-url*="livelabs_id=901"]');
+  await expect(viewsRow).toHaveCount(1);
+  await expect(viewsRow.locator('td').nth(6)).toContainText('mike.matthews@oracle.com');
+  await expect(viewsRow.locator('td').last()).toHaveText('317,986');
+});
+
+test('view periods stay independent across dashboard tabs',async({page,request})=>{
   await page.goto('/dashboard/?view=performance',{waitUntil:'networkidle'});
   const top=page.locator('.ranked-table-disclosure').filter({has:page.locator('#top-performers-table')});
-  await top.locator(':scope > summary').click();
+  await expect(top).toHaveJSProperty('open', true);
   await top.getByRole('combobox',{name:'View period',exact:true}).selectOption('Views - Last 14 Days');
-  await page.getByRole('tab',{name:'P1 urgent action',exact:true}).click();
-  const urgent=page.locator('.ranked-table-disclosure').filter({has:page.locator('#jenkins-p1-action-table')});
-  await urgent.locator(':scope > summary').click();
-  await expect(urgent.getByRole('combobox',{name:'View period',exact:true})).toHaveValue('Views - Last 12 Months');
+  await page.getByRole('tab',{name:'Disable now',exact:true}).click();
+  const disableNow=page.locator('.ranked-table-disclosure').filter({has:page.locator('#retirement-review-table')});
+  await expect(disableNow).toHaveJSProperty('open', true);
+  await expect(disableNow.getByRole('combobox',{name:'View period',exact:true})).toHaveValue('Views - Last 12 Months');
   await page.getByRole('tab',{name:'Top Performers',exact:true}).click();
   await expect(top.getByRole('combobox',{name:'View period',exact:true})).toHaveValue('Views - Last 14 Days');
-  const state=await(await request.get('/api/dashboard-admin-state')).json();
-  await page.route('**/api/dashboard-admin-state',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...state,qaReportMerge:{...state.qaReportMerge,id:'empty-urgent-test',overlay:{}}})}));
-  await page.goto('/dashboard/?view=urgent',{waitUntil:'networkidle'});
-  const table=page.locator('#jenkins-p1-action-table');
-  expect(await table.locator('tbody td[colspan]').getAttribute('colspan')).toBe(String(await table.locator('thead th').count()));
 });

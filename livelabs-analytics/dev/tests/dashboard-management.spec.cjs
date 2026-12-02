@@ -48,7 +48,7 @@ server.serve_forever()
 `;
   service = spawn('python', ['-X', 'utf8', '-u', '-c', script], {
     cwd: root, windowsHide: true,
-    env: { ...process.env, ANALYTICS_TEST_STATE: runtime, ANALYTICS_TEST_PASSWORD: password },
+    env: { ...process.env, ANALYTICS_TEST_STATE: runtime, ANALYTICS_TEST_PASSWORD: password, LIVELABS_DASHBOARD_STATUS_STATE_FILE: path.join(runtime, 'dashboard-status-state.json') },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   baseURL = await new Promise((resolve, reject) => {
@@ -69,7 +69,7 @@ test('Admin tables and saved Jenkins reports load the shared table theme', async
   expect(login.ok()).toBe(true);
   for (const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});
-    for (const [route,selector] of [['inventory','#inventory-table thead th'],['dashboard-management','#assignment-table thead th'],[`jenkins/report/${reportId}/summary.html`,'.result-table-head']]) {
+    for (const [route,selector] of [['inventory','#inventory-table thead th'],['status-settings','#definitions-panel .data-table thead th'],[`jenkins/report/${reportId}/summary.html`,'.result-table-head']]) {
       await page.goto(`${baseURL}/admin/${route}`,{waitUntil:'networkidle'});
       const header=page.locator(selector).first();
       const styles=await header.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,font:s.fontSize,weight:s.fontWeight};});
@@ -85,16 +85,9 @@ test('every Admin page shares compact navigation, responsive layout and working 
   page.on('pageerror', error => errors.push(error.message));
   const login = await page.request.post(`${baseURL}/api/admin/login`, {data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
   expect(login.ok()).toBe(true);
-  await page.goto(`${baseURL}/admin/governance`);
-  await expect(page.locator('#snapshot-info')).toContainText('Capture the current inventory or import a snapshot');
-  await expect(page.getByText('Unable to load this page',{exact:true})).not.toBeVisible();
-  const session = await (await page.request.get(`${baseURL}/api/admin/session`)).json();
-  const capture = await page.request.post(`${baseURL}/api/admin/snapshots`, {data:{captureCurrent:true},headers:{Origin:baseURL,'X-CSRF-Token':session.csrf}});
-  expect(capture.ok()).toBe(true);
   const pages = [
-    ['weekly-update','Weekly analytics update'],['data-merge','Data merge'],['jenkins','Jenkins reports'],
-    ['dashboard-management','Dashboard tags'],['inventory','Portfolio inventory'],
-    ['inventory/author-contributor-gaps','Missing contact'],['governance','Data governance']
+    ['status-settings','Status settings'],['review-process','Review process'],['inventory','Portfolio inventory'],
+    ['inventory/author-contributor-gaps','Missing contact'],['jenkins','Jenkins reports']
   ];
   for (const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});
@@ -102,15 +95,41 @@ test('every Admin page shares compact navigation, responsive layout and working 
       await page.goto(`${baseURL}/admin/${route}`);
       await expect(page.locator('html')).not.toHaveClass(/page-loading/);
       await expect(page.locator('h1')).toHaveText(title);
-      if (route === 'weekly-update') expect((await page.locator('#weekly-run-select').boundingBox()).height).toBeLessThan(55);
-      await expect(page.locator('.analytics-nav a')).toHaveText(['Dashboard tags','Portfolio inventory','Missing contact','Jenkins reports']);
+      await expect(page.locator('.analytics-nav a')).toHaveText(['Status settings','Review process','Portfolio inventory','Missing contact','Jenkins reports']);
       expect(await page.locator('.analytics-nav a').evaluateAll(links=>links.map(link=>link.getAttribute('href')))).toEqual([
-        '/admin/dashboard-management','/admin/inventory','/admin/inventory/author-contributor-gaps','/admin/jenkins'
+        '/admin/status-settings','/admin/review-process','/admin/inventory','/admin/inventory/author-contributor-gaps','/admin/jenkins'
       ]);
-      if (['weekly-update','data-merge','governance'].includes(route)) await expect(page.locator('.analytics-nav a[aria-current="page"]')).toHaveCount(0);
-      else await expect(page.locator('.analytics-nav a[aria-current="page"]')).toHaveText(title);
+      await expect(page.locator('.analytics-nav a[aria-current="page"]')).toHaveText(title);
       await expect(page.locator('.analytics-shell-layout a').filter({hasText:/^Back to dashboard$/})).toHaveCount(1);
-      await expect(page.locator('main a[href^="/dashboard/"]')).toHaveCount(0);
+      if (route === 'status-settings' || route === 'review-process') await expect(page.locator('main a[href^="/dashboard/"]')).toHaveText('Open Disable now');
+      else await expect(page.locator('main a[href^="/dashboard/"]')).toHaveCount(0);
+      if (route === 'inventory/author-contributor-gaps') {
+        await expect(page.locator('#coverage-filter-disclosure')).toHaveCount(0);
+        await expect(page.locator('.coverage-filter-group')).toHaveCount(4);
+        await expect(page.locator('.coverage-filter-group legend')).toHaveText(['Search and contact','Catalog','Publishing','Ownership and source']);
+        await expect(page.locator('#gap-type option').filter({hasText:/^unknown$/i})).toHaveCount(0);
+        const alignment = await page.locator('.coverage-filter-group').evaluateAll(groups => groups.flatMap(group => [...group.querySelectorAll('label')].map(label => {
+          const control = label.querySelector('input,select');
+          const labelBox = label.getBoundingClientRect();
+          const controlBox = control?.getBoundingClientRect();
+          return {aligned:!!control && Math.abs(controlBox.left-labelBox.left)<1 && controlBox.right<=labelBox.right+1};
+        })));
+        expect(alignment.length).toBeGreaterThan(0);
+        expect(alignment.every(item => item.aligned)).toBe(true);
+      }
+      if (route === 'inventory') {
+        await expect(page.locator('#inventory-filter-disclosure')).toHaveCount(0);
+        await expect(page.locator('.inventory-filter-group')).toHaveCount(3);
+        await expect(page.locator('.inventory-filter-group legend')).toHaveText(['Find and review','Publishing','Ownership and cleanup']);
+        const alignment = await page.locator('.inventory-filter-group').evaluateAll(groups => groups.flatMap(group => [...group.querySelectorAll('label')].map(label => {
+          const control = label.querySelector('input,select');
+          const labelBox = label.getBoundingClientRect();
+          const controlBox = control?.getBoundingClientRect();
+          return {aligned:!!control && Math.abs(controlBox.left-labelBox.left)<1 && controlBox.right<=labelBox.right+1};
+        })));
+        expect(alignment.length).toBeGreaterThan(0);
+        expect(alignment.every(item => item.aligned)).toBe(true);
+      }
       if (width < 950) {
         await expect(page.locator('.analytics-navigation')).not.toHaveAttribute('open','');
         await page.locator('.analytics-navigation > summary').click();
@@ -123,12 +142,11 @@ test('every Admin page shares compact navigation, responsive layout and working 
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1), `${route} overflows at ${width}`).toBe(true);
       await expect(page.getByText('Unable to load this page',{exact:true})).not.toBeVisible();
       await page.screenshot({path:testInfo.outputPath(`${route}-${width}.png`),fullPage:true,animations:'disabled'});
-      if (route === 'governance') {
-        for (const tab of ['Data quality','Review decisions']) {
-          await page.getByRole('tab',{name:tab,exact:true}).click();
-          await expect(page.getByRole('tab',{name:tab,exact:true})).toHaveAttribute('aria-selected','true');
-          await page.screenshot({path:testInfo.outputPath(`${tab.replaceAll(' ','-')}-${width}.png`),fullPage:true,animations:'disabled'});
-        }
+      if (route === 'status-settings') {
+        await page.getByRole('tab',{name:'Assigned items',exact:true}).click();
+        await expect(page.getByRole('tab',{name:'Assigned items',exact:true})).toHaveAttribute('aria-selected','true');
+        await expect(page.locator('#assignment-form')).toBeVisible();
+        await page.getByRole('tab',{name:'Status definitions',exact:true}).click();
       }
       if (route === 'jenkins') {
         await expect(page.locator('[data-item-search]')).toBeVisible();
@@ -167,8 +185,10 @@ test('every Admin page shares compact navigation, responsive layout and working 
       await page.screenshot({path:testInfo.outputPath(`jenkins-saved-run-${width}.png`),fullPage:true,animations:'disabled'});
     }
   }
-  await page.goto(`${baseURL}/admin/user-settings`);
-  await expect(page).toHaveURL(`${baseURL}/admin/dashboard-management`);
+  expect((await page.request.get(`${baseURL}/admin/user-settings`)).status()).toBe(404);
+  expect((await page.request.get(`${baseURL}/admin-assets/user-settings.js`)).status()).toBe(404);
+  expect((await page.request.get(`${baseURL}/api/admin/users`)).status()).toBe(404);
+  await page.goto(`${baseURL}/admin/status-settings`);
   await page.locator('.analytics-navigation > summary').click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page).toHaveURL(`${baseURL}/admin`);
@@ -176,58 +196,98 @@ test('every Admin page shares compact navigation, responsive layout and working 
   expect(errors).toEqual([]);
 });
 
-test('Admin imports, maps, exports and applies QA without joining WMS siblings', async ({page}, testInfo) => {
-  test.setTimeout(180000);
-  const login=await page.request.post(`${baseURL}/api/admin/login`, {data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
+test('Review process assigns Admin-defined findings and publishes them to author details and Disable now', async ({page}) => {
+  const login = await page.request.post(`${baseURL}/api/admin/login`, {data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
   expect(login.ok()).toBe(true);
-  const {csrf}=await (await page.request.get(`${baseURL}/api/admin/session`)).json();
-  const headers={Origin:baseURL,'X-CSRF-Token':csrf};
-  expect((await page.request.post(`${baseURL}/api/admin/snapshots`,{headers,data:{captureCurrent:true}})).ok()).toBe(true);
-  expect((await page.request.post(`${baseURL}/api/admin/qa-snapshots`,{headers,data:{action:'upload',label:'Older QA fixture',summary:{runId:'older-fixture',catalogItems:[{catalogItem:{livelabsId:'3570',type:'workshop'},counts:{passed:1},tests:[{title:'Content',status:'passed'}]}]}}})).ok()).toBe(true);
-  await page.goto(`${baseURL}/admin/data-merge`);
-  await expect(page.locator('html')).not.toHaveClass(/page-loading/);
-  const records=['3570','598','931'].map((id,i)=>({key:'livelabs:'+id,livelabsId:id,wmsId:'family-fixture',title:`Merge fixture ${i}`,type:'Workshop',publishType:'Public',publishStatus:'Published'}));
-  const snapshot={metadata:{snapshot_date:'2026-11-10'},records};
-  await page.locator('#import-snapshot').setInputFiles({name:'acceptance-inventory.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))});
-  await expect(page.locator('#status')).toContainText('Analytics source saved: 3 records');
-  await expect(page.locator('#snapshot-select option:checked')).toContainText('acceptance-inventory.json');
-  const catalogItems=['3570','598','999999'].map((id,i)=>({key:'workshop:'+id,catalogItem:{id,livelabsId:id,wmsId:'family-fixture',title:`QA fixture ${i}`,type:'workshop'},status:'failed',counts:{total:2,passed:1,failed:1},tests:[{title:'Content',status:'failed'},{title:'Links',status:'passed'}],issues:[{code:i===1?'BROKEN_VISIBLE_LINK':'POSSIBLE_TYPO',count:i===1?1:2}]}));
-  const summary={runId:'acceptance-merge-fixture',runType:'regression',startedAt:'2026-11-10T08:00:00Z',status:'failed',catalogItems,sourceReport:{}};
-  await page.locator('#import-jenkins-pair').setInputFiles({name:'acceptance-qa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(summary))});
-  await expect(page.locator('#status')).toContainText('Jenkins report saved: 3 items');
-  await expect(page.locator('#jenkins-select option:checked')).toContainText('acceptance-merge-fixture');
-  await expect(page.locator('#snapshot-select option:checked')).toContainText('acceptance-inventory.json');
-  const snapshotId=await page.locator('#snapshot-select').inputValue();
-  const qaId=await page.locator('#jenkins-select').inputValue();
-  await page.locator('#analytics-match-field').selectOption('wmsId');
-  await page.locator('#qa-match-field').selectOption('wmsId');
-  await page.locator('#map-reports').click();
-  await expect(page.locator('#merge-status-title')).toHaveText('No unique dashboard matches yet');
-  await expect(page.locator('#apply-merge')).toBeDisabled();
-  await page.locator('#analytics-match-field').selectOption('livelabsId');
-  await page.locator('#qa-match-field').selectOption('livelabsId');
-  await page.locator('#map-reports').click();
-  await expect(page.locator('#merge-status-title')).toHaveText('Mapped preview is ready');
-  // A QA item contributes its two checks and one finding to the merge rows.
-  for(const [label,count] of [['Matched inventory items','2'],['Analytics-only items','1'],['QA-only rows','3'],['Ambiguous QA rows','0']]){
-    await expect(page.locator('#merge-counts li').filter({hasText:label}).locator('span')).toHaveText(count);
+  await page.goto(`${baseURL}/admin/review-process`, {waitUntil:'networkidle'});
+  await expect(page.locator('h1')).toHaveText('Review process');
+  await expect(page.locator('#finding-type-rows')).toContainText('Security information visible in an image');
+  await expect(page.locator('#finding-type-rows')).toContainText('Outdated UI screenshot');
+  await page.locator('#finding-type-label').fill('Missing alternative text');
+  await page.locator('#finding-type-priority').selectOption('P2');
+  await page.locator('#finding-type-description').fill('An informative image has no useful text alternative.');
+  await page.getByRole('button', {name:'Create finding type', exact:true}).click();
+  await expect(page.locator('#finding-type-rows')).toContainText('Missing alternative text');
+  await page.getByRole('tab', {name:'Assigned findings', exact:true}).click();
+  await page.locator('#finding-title').fill('Security information visible in screenshot');
+  await page.locator('#finding-item-search').fill('4336');
+  await page.locator('#finding-item-results [data-select-id="4336"]').click();
+  await expect(page.locator('#finding-type-select')).toBeFocused();
+  await expect(page.locator('#finding-title')).toHaveValue('Security information visible in screenshot');
+  await page.locator('#finding-type-select').selectOption({label:'Security information visible in an image (P1)'});
+  await page.locator('#finding-location').fill('Lab 1 screenshot');
+  await page.locator('#finding-description').fill('Blur the visible account information and replace it with a synthetic value.');
+  await page.getByRole('button', {name:'Save finding', exact:true}).click();
+  await expect(page.locator('#finding-assignment-rows')).toContainText('Security information visible in screenshot');
+  await page.goto(`${baseURL}/search/?livelabs_id=4336`, {waitUntil:'networkidle'});
+  await expect(page.locator('[aria-label="Review updates"]')).toContainText('Security information visible in an image');
+  await expect(page.locator('[aria-label="Review updates"]')).toContainText('Blur the visible account information');
+  await page.goto(`${baseURL}/dashboard/?view=retirement`, {waitUntil:'networkidle'});
+  await page.locator('[data-page-size-for="retirement-review-table"]').first().selectOption('100');
+  const row = page.locator('#retirement-review-table tr[data-livelabs-id="4336"]');
+  await expect(row).toBeVisible();
+  await expect(row.locator('[data-column-label="Errors Found"]')).toContainText('1 error');
+
+  await page.goto(`${baseURL}/dashboard/?view=at-risk`, {waitUntil:'networkidle'});
+  const p3Id = await page.locator('#at-risk-table').evaluate(table => {
+    const disableIds = new Set([...document.querySelectorAll('#retirement-review-table tr[data-livelabs-id]')].map(item => item.dataset.livelabsId));
+    return [...table.querySelectorAll('tr[data-livelabs-id]')].map(item => item.dataset.livelabsId).find(id => id && !disableIds.has(id));
+  });
+  expect(p3Id).toBeTruthy();
+  await page.goto(`${baseURL}/admin/review-process`, {waitUntil:'networkidle'});
+  await page.getByRole('tab', {name:'Assigned findings', exact:true}).click();
+  await page.locator('#finding-item-search').fill(p3Id);
+  await page.locator(`#finding-item-results [data-select-id="${p3Id}"]`).click();
+  await page.locator('#finding-type-select').selectOption({label:'Outdated UI screenshot (P3)'});
+  await page.locator('#finding-title').fill('Screenshot shows an outdated interface');
+  await page.locator('#finding-location').fill('Lab screenshot');
+  await page.locator('#finding-description').fill('Replace this image with a current screenshot.');
+  await page.getByRole('button', {name:'Save finding', exact:true}).click();
+  await page.goto(`${baseURL}/dashboard/?view=at-risk`, {waitUntil:'networkidle'});
+  await page.locator('[data-page-size-for="at-risk-table"]').first().selectOption('100');
+  const p3Row = page.locator(`#at-risk-table tr[data-livelabs-id="${p3Id}"]`);
+  await expect(p3Row).toBeVisible();
+  await expect(p3Row.locator('[data-column-label="Errors Found"]')).toContainText('P3 · Outdated UI screenshot');
+  await expect(page.locator(`#retirement-review-table tr[data-livelabs-id="${p3Id}"]`)).toHaveCount(0);
+  await page.goto(`${baseURL}/search/?livelabs_id=${p3Id}`, {waitUntil:'networkidle'});
+  await expect(page.locator('[aria-label="Review updates"]')).toContainText('Replace this image with a current screenshot.');
+});
+
+test('Missing contact and portfolio filters stay expanded, grouped and aligned', async ({page}) => {
+  const login = await page.request.post(`${baseURL}/api/admin/login`, {data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
+  expect(login.ok()).toBe(true);
+  const pages = [
+    {route:'inventory/author-contributor-gaps', groups:'.coverage-filter-group', legends:['Search and contact','Catalog','Publishing','Ownership and source'], type:'#gap-type'},
+    {route:'inventory', groups:'.inventory-filter-group', legends:['Find and review','Publishing','Ownership and cleanup']}
+  ];
+  for (const width of [1440,390]) {
+    await page.setViewportSize({width,height:1000});
+    for (const item of pages) {
+      await page.goto(`${baseURL}/admin/${item.route}`);
+      await expect(page.locator(item.groups)).toHaveCount(item.legends.length);
+      await expect(page.locator(`${item.groups} legend`)).toHaveText(item.legends);
+      await expect(page.getByText('Additional filters',{exact:true})).toHaveCount(0);
+      await expect(page.getByText('More filters',{exact:true})).toHaveCount(0);
+      if (item.type) {
+        await expect(page.locator(`${item.type} option`).first()).toHaveText('All types');
+        await expect(page.locator(`${item.type} option`).filter({hasText:/^unknown$/i})).toHaveCount(0);
+      }
+      const aligned = await page.locator(item.groups).evaluateAll(groups => groups.flatMap(group => [...group.querySelectorAll('label')].map(label => {
+        const control = label.querySelector('input,select');
+        const labelBox = label.getBoundingClientRect();
+        const controlBox = control?.getBoundingClientRect();
+        const groupBox = group.getBoundingClientRect();
+        return !!control && Math.abs(controlBox.left-labelBox.left)<1 && controlBox.right<=labelBox.right+1 && controlBox.right<=groupBox.right+1;
+      })));
+      expect(aligned.length).toBeGreaterThan(0);
+      expect(aligned.every(Boolean)).toBe(true);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    }
   }
-  const downloaded=page.waitForEvent('download');await page.locator('#merge-csv').click();
-  const csv=await downloaded;await csv.saveAs(testInfo.outputPath('mapped.csv'));
-  expect(fs.readFileSync(testInfo.outputPath('mapped.csv'),'utf8')).toContain('999999');
-  page.once('dialog',dialog=>dialog.accept());await page.locator('#apply-merge').click();
-  await expect(page.locator('#status')).toContainText('Integrated Jenkins findings for 2 matched inventory items');
-  await expect(page.locator('#status')).toContainText('Canonical inventory is unchanged');
-  await page.reload();await expect(page.locator('html')).not.toHaveClass(/page-loading/);
-  const state=await (await page.request.get(`${baseURL}/api/dashboard-admin-state`)).json();
-  expect(Object.keys(state.qaReportMerge.overlay).sort()).toEqual(['3570','598']);
-  expect(state.qaReportMerge.overlay['3570'].jenkinsErrorScore).toBe(16.67);
-  expect(state.qaReportMerge.overlay['598'].jenkinsErrorScore).toBe(0);
-  expect(state.qaReportMerge.overlay['598'].findings.some(f=>f.priority==='P1')).toBe(true);
-  const saved=await (await page.request.get(`${baseURL}/api/admin/snapshot?snapshot=${snapshotId}`)).json();
-  expect(saved.records.map(r=>r.livelabsId)).toEqual(['3570','598','931']);
-  const qa=await (await page.request.get(`${baseURL}/api/admin/qa-snapshot?snapshot=${qaId}`)).json();
-  expect(qa.catalogItems).toHaveLength(3);
+  const gapsHtml = fs.readFileSync(path.join(root,'dev/admin/author-contributor-gaps.html'),'utf8');
+  expect(gapsHtml).not.toMatch(/class="coverage-results-toolbar\s+<div/);
+  const inventoryHtml = fs.readFileSync(path.join(root,'dev/admin/inventory.html'),'utf8');
+  expect(inventoryHtml).not.toMatch(/class="inventory-table-tools\s+<div/);
 });
 
 test('Admin inventory searches, filters types, pages and opens the correct record controls', async ({page})=>{
@@ -237,6 +297,20 @@ test('Admin inventory searches, filters types, pages and opens the correct recor
   await page.goto(`${baseURL}/admin/inventory`);await expect(page.locator('html')).not.toHaveClass(/page-loading/);
   await expect(page.locator('#inventory-count')).toHaveText(`${payload.records.length.toLocaleString()} records`);
   await expect(page.locator('#inventory-rows tr')).toHaveCount(10);
+  const typeOptions = await page.locator('#inventory-type option').allTextContents();
+  expect(typeOptions).not.toContain('Unknown');
+  expect(typeOptions).toContain('LiveStacks only');
+  const liveStackFields = new Set(['livestack industry','livestack content role','livestack repository','livestack repository path','livestack github url']);
+  const isLiveStack = record => /\blive\s*stacks?\b/i.test(record.title || '')
+    || [...(record.details || []), ...(record.values || [])].some(pair => Array.isArray(pair)
+      && liveStackFields.has(String(pair[0] || '').trim().toLocaleLowerCase()) && String(pair[1] || '').trim());
+  const liveStackRecords = payload.records.filter(isLiveStack);
+  expect(liveStackRecords.length).toBe(28);
+  await page.locator('#inventory-type').selectOption('__live_stacks__');
+  await expect(page.locator('#inventory-count')).toHaveText('28 records');
+  const visibleStackIds = await page.locator('#inventory-rows tr td:nth-child(2)').allTextContents();
+  expect(visibleStackIds.every(id => liveStackRecords.some(record => String(record.livelabsId || '—') === id))).toBe(true);
+  await page.locator('#inventory-type').selectOption('');
   await expect(page.locator('#inventory-table th').first()).toHaveText('#');
   await expect(page.locator('#inventory-sort, #inventory-sort-direction')).toHaveCount(0);
   expect(await page.locator('.inventory-table-tools').evaluate(node => Boolean(node.compareDocumentPosition(document.querySelector('#inventory-table')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
@@ -250,7 +324,7 @@ test('Admin inventory searches, filters types, pages and opens the correct recor
     await expect(topPagination.locator('[data-inventory-page-label]')).toContainText('Page 2 of');
     await expect(page.locator('#inventory-rows tr').first().locator('td').first()).toHaveText('11');
     await topPagination.locator('[data-inventory-page-action="previous"]').click();
-    await expect(topPagination.locator('[data-inventory-page-status]')).toContainText('Showing 1');
+    await expect(topPagination.locator('[data-inventory-page-label]')).toContainText('Page 1 of');
   }
   await page.locator('#inventory-type').selectOption('');
   const titleSort = page.locator('#inventory-table th[data-inventory-sort-key="title"] button');
@@ -276,6 +350,7 @@ test('Admin inventory searches, filters types, pages and opens the correct recor
   }
   await page.locator('#inventory-search').fill(target.title);
   await page.locator('#inventory-rows tr').filter({hasText:target.title}).getByRole('button',{name:'Manage',exact:true}).click();
+  await expect(page.locator('#policy-editor')).toBeVisible();
   await expect(page.locator('#policy-record')).toContainText(target.title);
   await page.locator('#policy-cancel').click();await expect(page.locator('#policy-editor')).toBeHidden();
   await page.locator('#inventory-search').fill('zz-no-such-item');
@@ -293,136 +368,83 @@ test.afterAll(async () => {
   }
 });
 
-async function assignmentFixture(page) {
-  const login = await page.request.post(`${baseURL}/api/admin/login`, {data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
+test('Status settings defines priorities and assigns a status to a public item', async ({page}, testInfo) => {
+  const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  const login=await page.request.post(`${baseURL}/api/admin/login`,{data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
   expect(login.ok()).toBe(true);
-  const {csrf} = await (await page.request.get(`${baseURL}/api/admin/session`)).json();
-  const records = Array.from({length:26}, (_,i)=>({key:`item-${i}`,livelabsId:String(8000+i),wmsId:String(i<2?9000:9000+i),
-    title:i===25?'=SUM(1,2)':`Assignment item ${i}`,type:i%2?'Sprint':'Workshop',category:i%2?'Database':'OCI',owner:'reviewer@example.test',
-    publishType:'Public',publishStatus:'Published',status:'Completed',update:'2026-10-31',
-    details:[['Production URL','https://example.test/workshop'],['Support Contact Email','support@example.test'],['Views - Last 12 Months',1234]],
-    sourceFlags:{dashboard_snapshot_date:'2026-11-09'},review:{readiness:'evidence-needed',reasons:['Verify publication date']}}));
-  const rowOverrides = records.map((record,i)=>({id:`rule-${i}`,target:'livelabs_id',value:record.livelabsId,tags:['retired'],enabled:true}));
-  rowOverrides.push({id:'family-rule',target:'wms_id',value:'9000',tags:['refresh'],enabled:true},
-    {id:'missing-rule',target:'livelabs_id',value:'99999',recordTitle:'Missing item',tags:['retired'],enabled:false});
-  const response=await page.request.post(`${baseURL}/api/admin/dashboard-state`, {headers:{Origin:baseURL,'X-CSRF-Token':csrf},data:{
-    tagDefinitions:[{key:'retired',label:'Retired',description:'Retired workshop',color:'red'},
-      {key:'refresh',label:'Refresh',description:'Review and refresh content',color:'teal'}],rowOverrides}});
-  expect(response.ok()).toBe(true);
-  await page.route('**/api/admin/inventory', route=>route.fulfill({json:{records,metadata:{snapshot_date:'2026-11-09'}}}));
-  await page.goto(`${baseURL}/admin/dashboard-management`);
-  await expect(page.locator('#status')).toContainText('Loaded saved dashboard tags');
-  await expect(page.locator('html')).not.toHaveClass(/page-loading/);
-}
-
-test('assignment table filters, sorts, pages and edits the exact rule from an expanded row', async ({page}, testInfo) => {
-  await assignmentFixture(page);
-  const panel=page.locator('.current-assignment-panel');
-  await expect(panel.getByRole('table')).toBeVisible();
-  await panel.screenshot({path:testInfo.outputPath('assignments-desktop-table.png')});
-  await expect(panel.locator('thead th')).toHaveText(['Item','Author / owner','Tags','Assignment rule','Added']);
-  await expect(page.locator('#assignment-page-status')).toHaveText('1–10 of 29 assignments');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(10);
-  await page.locator('#assignment-next').click();
-  await expect(page.locator('#assignment-page-status')).toHaveText('11–20 of 29 assignments');
-  await page.locator('#assignment-type').selectOption('Sprint');
-  await expect(page.locator('#assignment-page-status')).toHaveText('1–10 of 14 assignments');
-  await expect(panel.locator('[data-assignment-row] .assignment-item-meta')).toHaveText(Array(10).fill(/· Sprint(?: ·|$)/));
-  await page.locator('#assignment-type').selectOption('Workshop');
-  await expect(panel.locator('[data-assignment-row] .assignment-item-meta')).toHaveText(Array(10).fill(/· Workshop(?: ·|$)/));
-  await page.locator('#assignment-type').selectOption('');
-  await page.locator('#assignment-search').fill('refresh');
-  await page.locator('#assignment-type').selectOption('Sprint');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(1);
-  await expect(panel.locator('[data-assignment-row] .assignment-item-meta')).toContainText('LiveLabs ID 8001');
-  await page.locator('#assignment-clear').click();
-  await page.locator('#assignment-search').fill('8000');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(2);
-  await page.locator('#assignment-search').fill('9000');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(4);
-  await page.locator('#assignment-search').fill('WMS family ID');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(2);
-  await panel.getByRole('button',{name:'Sort by Title',exact:true}).click();
-  await expect(panel.locator('[data-assignment-row] .assignment-item-meta')).toHaveText([/LiveLabs ID 8001/,/LiveLabs ID 8000/]);
-  await panel.locator('[data-assignment-row]').first().click();
-  await expect(panel.locator('.assignment-rule-scope')).toContainText('2 items');
-  await expect(panel.locator('.assignment-item-details')).toContainText('Assignment item 1');
-  await panel.getByText('Source fields',{exact:true}).click();
-  await expect(panel.locator('.assignment-item-details')).toContainText('support@example.test');
-  await panel.screenshot({path:testInfo.outputPath('assignments-desktop-expanded.png')});
-  await panel.getByRole('button',{name:'Edit tags',exact:true}).click();
-  await panel.locator('.assignment-edit-tags input[value="retired"]').check();
-  await panel.getByRole('button',{name:'Save tags',exact:true}).click();
-  await expect(page.locator('#status')).toContainText('Saved 2 tags');
-  const state=await (await page.request.get(`${baseURL}/api/admin/dashboard-state`)).json();
-  expect(state.state.rowOverrides.find(r=>r.id==='family-rule').tags).toEqual(['retired','refresh']);
-  expect(state.state.rowOverrides.find(r=>r.id==='rule-0').tags).toEqual(['retired']);
-  await page.reload();
-  await expect(page.locator('html')).not.toHaveClass(/page-loading/);
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(10);
-  await page.locator('#assignment-search').fill('8000');
-  await expect(page.locator('#assignment-search')).toHaveValue('8000');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(2);
-  await page.screenshot({path:testInfo.outputPath('assignments-desktop.png'),fullPage:true});
-});
-
-test('assignment rows retain drafts on failed saves, support keyboard actions and fit mobile', async ({page}, testInfo) => {
-  await assignmentFixture(page);
-  const panel=page.locator('.current-assignment-panel');
-  await page.locator('#assignment-search').fill('8002');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(1);
-  const toggle=panel.locator('[data-toggle-assignment]');
-  await toggle.focus();
-  await toggle.press('Enter');
-  await expect(toggle).toHaveAttribute('aria-expanded','true');
-  await toggle.press('Space');
-  await expect(toggle).toHaveAttribute('aria-expanded','false');
-  await expect(toggle).toBeFocused();
-  await toggle.press('Enter');
-  await panel.getByRole('button',{name:'Edit tags',exact:true}).click();
-  await panel.locator('.assignment-edit-tags input[value="refresh"]').check();
-  await page.route('**/api/admin/dashboard-state', route=>route.request().method()==='POST'?route.fulfill({status:500,json:{error:'Test save failure'}}):route.continue());
-  await panel.getByRole('button',{name:'Save tags',exact:true}).click();
-  await expect(panel.getByRole('status')).toContainText('Could not save assignment');
-  await expect(panel.locator('.assignment-edit-tags input[value="refresh"]')).toBeChecked();
-  await panel.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.unroute('**/api/admin/dashboard-state');
+  const {csrf}=await (await page.request.get(`${baseURL}/api/admin/session`)).json();
+  const inventory=await (await page.request.get(`${baseURL}/inventory/data/public_portfolio_inventory.json`)).json();
+  await page.goto(`${baseURL}/dashboard/?view=retirement`);
+  const firstDisableRow=page.locator('#retirement-review-table tbody tr[data-filter-row="true"][data-livelabs-id]').first();
+  await expect(firstDisableRow).toBeVisible();
+  const firstDisableId=await firstDisableRow.getAttribute('data-livelabs-id');
+  const record=inventory.records.find(item=>String(item.livelabsId)===firstDisableId&&['workshop','sprint'].includes(String(item.type).toLowerCase()));
+  expect(record).toBeTruthy();
+  await page.goto(`${baseURL}/admin/status-settings`);
+  await expect(page.locator('#status-message')).toContainText('Loaded saved status settings');
+  await expect(page.locator('.analytics-nav a')).toHaveText(['Status settings','Review process','Portfolio inventory','Missing contact','Jenkins reports']);
+  await page.locator('#status-label').fill('Owner contacted');
+  await page.locator('#status-description').fill('The content owner has been contacted about the next cleanup step.');
+  await page.locator('#status-priority').selectOption('high');
+  await expect(page.locator('#status-code-preview')).toHaveText('owner_contacted');
+  await page.locator('#status-save').click();
+  await expect(page.locator('#status-definition-rows')).toContainText('owner_contacted');
+  await expect(page.locator('#status-definition-rows')).toContainText('High');
+  await expect(page.locator('#status-definition-rows .priority-high')).toBeVisible();
+  await page.getByRole('tab',{name:'Assigned items',exact:true}).click();
+  await page.locator('#item-search').fill(String(record.livelabsId));
+  await expect(page.locator('#item-results')).toContainText(record.title);
+  await page.locator(`[data-select-id="${record.livelabsId}"]`).click();
+  await expect(page.locator('#assignment-status')).toBeFocused();
+  await page.locator('#assignment-status').selectOption('owner_contacted');
+  await page.locator('#assignment-save').click();
+  const assignmentRow=page.locator('#status-assignment-rows tr').filter({hasText:record.title});
+  await expect(assignmentRow).toContainText('Owner contacted');
+  await expect(assignmentRow.getByRole('link',{name:'Open details'})).toHaveAttribute('href',new RegExp(`livelabs_id=${record.livelabsId}`));
+  const publicState=await (await page.request.get(`${baseURL}/api/dashboard-admin-state`)).json();
+  expect(publicState.state.statusAssignments).toContainEqual({livelabsId:String(record.livelabsId),code:'owner_contacted'});
+  expect(JSON.stringify(publicState)).not.toContain('tagDefinitions');
+  await page.goto(`${baseURL}/search/?livelabs_id=${encodeURIComponent(String(record.livelabsId))}`);
+  const detailStatus=page.locator('#search-workshop-view [data-summary-key="status"]');
+  await expect(detailStatus.locator('.dashboard-status-badge')).toHaveText('Owner contacted');
+  await expect(page.locator('body > .term-tooltip').filter({hasText:'The content owner has been contacted'})).toHaveCount(1);
+  await page.screenshot({path:testInfo.outputPath('status-on-author-details.png'),fullPage:true});
+  await page.goto(`${baseURL}/dashboard/?view=retirement`);
+  const dashboardStatusCell=page.locator(`#retirement-review-table tbody tr[data-livelabs-id="${record.livelabsId}"] [data-column-label="Status"]`);
+  await expect(dashboardStatusCell.locator('.dashboard-status-badge')).toHaveText('Owner contacted');
+  await page.goto(`${baseURL}/admin/status-settings`);
   await page.setViewportSize({width:390,height:844});
-  await panel.scrollIntoViewIfNeeded();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  await panel.getByRole('button',{name:'Edit tags',exact:true}).scrollIntoViewIfNeeded();
-  await expect(panel.getByRole('button',{name:'Edit tags',exact:true})).toBeInViewport();
-  const actionBox=await panel.getByRole('button',{name:'Edit tags',exact:true}).boundingBox();
-  expect(actionBox.x).toBeGreaterThanOrEqual(0);
-  expect(actionBox.x+actionBox.width).toBeLessThanOrEqual(390);
-  await page.screenshot({path:testInfo.outputPath('assignments-mobile-expanded.png'),fullPage:true});
-  await panel.getByRole('button',{name:'Remove assignment',exact:true}).click();
-  await panel.getByRole('button',{name:'Confirm removal',exact:true}).click();
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(0);
-  await expect(page.locator('#assignment-empty-state')).toBeVisible();
-  await expect(page.locator('#assignment-empty-state')).toContainText('No assignments match your search');
-  await expect(page.locator('#assignment-empty-state')).toContainText('Clear the search');
-  await expect(panel.getByRole('table')).toBeHidden();
-  const state=await (await page.request.get(`${baseURL}/api/admin/dashboard-state`)).json();
-  expect(state.state.rowOverrides.some(r=>r.id==='rule-2')).toBe(false);
-  await page.locator('#assignment-clear').click();
-  await page.locator('#assignment-page-size').selectOption('50');
-  await expect(panel.locator('[data-assignment-row]')).toHaveCount(28);
-  const downloadPromise=page.waitForEvent('download');
-  await page.locator('#assignment-export').click();
-  const file=await (await downloadPromise).path();
-  expect(fs.readFileSync(file,'utf8')).toContain("'=SUM(1,2)");
-  await page.locator('#assignment-search').fill('99999');
-  await panel.locator('[data-toggle-assignment]').click();
-  await expect(panel).toContainText('not in the current inventory');
-  await expect(panel).toContainText('Disabled');
+  for (const route of ['/admin/dashboard-management','/admin/review']) {
+    const response=await page.request.get(`${baseURL}${route}`,{maxRedirects:0});
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toBe('/admin/status-settings');
+  }
+  const cleared=await page.request.post(`${baseURL}/api/admin/status-state`,{headers:{Origin:baseURL,'X-CSRF-Token':csrf},data:{statusDefinitions:[],statusAssignments:[]}});
+  expect(cleared.ok()).toBe(true);
+  expect(errors).toEqual([]);
 });
 
-test('sign-in loads Dashboard management and its protected inventory', async ({ page }, testInfo) => {
+test('removed Review tools are unavailable while inventory cleanup review remains', async ({page}) => {
+  const login=await page.request.post(`${baseURL}/api/admin/login`,{data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
+  expect(login.ok()).toBe(true);
+  const {csrf}=await (await page.request.get(`${baseURL}/api/admin/session`)).json();
+  for (const route of ['/admin/governance','/admin/panel','/admin-assets/panel.js']) {
+    expect((await page.request.get(`${baseURL}${route}`)).status(),route).toBe(404);
+  }
+  for (const endpoint of ['/api/admin/snapshots','/api/admin/compare','/api/admin/quality','/api/admin/snapshot']) {
+    expect((await page.request.get(`${baseURL}${endpoint}`)).status(),endpoint).toBe(404);
+  }
+  const capture=await page.request.post(`${baseURL}/api/admin/snapshots`,{headers:{Origin:baseURL,'X-CSRF-Token':csrf},data:{action:'capture'}});
+  expect(capture.status()).toBe(404);
+  expect((await page.request.get(`${baseURL}/api/admin/cleanup-review`)).ok()).toBe(true);
+});
+
+test('sign-in opens Status settings and protects the Admin inventory', async ({ page }, testInfo) => {
   const scriptErrors = [];
   page.on('pageerror', error => scriptErrors.push(error.message));
   expect((await page.request.get(`${baseURL}/api/admin/inventory`)).status()).toBe(401);
-  await page.goto(`${baseURL}/admin?next=${encodeURIComponent('/admin/weekly-update')}`);
+  await page.goto(`${baseURL}/admin?next=${encodeURIComponent('/admin/status-settings')}`);
   await expect(page.locator('html')).not.toHaveClass(/page-loading/);
   await expect(page.locator('.rail')).toHaveCount(0);
   await expect(page.getByRole('link', {name:'Back to dashboard',exact:true})).toHaveCount(1);
@@ -430,21 +452,22 @@ test('sign-in loads Dashboard management and its protected inventory', async ({ 
   await page.getByLabel('Username', { exact: true }).fill('regression-reviewer');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(`${baseURL}/admin/weekly-update`);
-  await expect(page.locator('#weekly-run-status')).toContainText('No weekly update run is selected');
-  await page.goto(`${baseURL}/admin/dashboard-management`);
-  await expect(page.locator('#status')).toContainText(/Loaded (saved dashboard|existing browser) tags/);
+  await expect(page).toHaveURL(`${baseURL}/admin/status-settings`);
+  await page.goto(`${baseURL}/admin/status-settings`);
+  await expect(page.locator('#status-message')).toContainText('Loaded saved status settings');
   await expect(page.getByText('Unable to load this page', { exact: true })).not.toBeVisible();
   const inventoryResponse = await page.request.get(`${baseURL}/api/admin/inventory`);
   expect(inventoryResponse.ok()).toBe(true);
   const inventory = await inventoryResponse.json();
-  const record = inventory.records.find(item => item.livelabsId && item.title);
+  const publicInventory = await (await page.request.get(`${baseURL}/inventory/data/public_portfolio_inventory.json`)).json();
+  const record = publicInventory.records.find(item => item.livelabsId && item.title && ['workshop','sprint'].includes(String(item.type).toLowerCase()));
   expect(record).toBeTruthy();
+  await page.getByRole('tab',{name:'Assigned items',exact:true}).click();
   await page.locator('#item-search').fill(record.livelabsId);
   await expect(page.locator('#item-results')).toContainText(record.title);
   expect((await page.request.get(`${baseURL}/inventory/data/portfolio_inventory.json`)).status()).toBe(404);
   expect(scriptErrors).toEqual([]);
-  await page.screenshot({ path: testInfo.outputPath('dashboard-management.png'), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('status-settings.png'), fullPage: true });
   await page.goto(`${baseURL}/admin/inventory`);
   await expect(page.locator('#inventory-count')).toHaveText(`${inventory.records.length.toLocaleString()} records`);
   await expect(page.locator('#inventory-rows tr')).toHaveCount(10);
@@ -468,8 +491,9 @@ test('sign-in loads Dashboard management and its protected inventory', async ({ 
     expect(expectedMatches.length).toBeLessThan(inventory.records.length);
     await page.locator('#inventory-search').fill('');
   }
-  const filterDisclosure=page.locator('.inventory-filter-disclosure');
-  await filterDisclosure.locator(':scope > summary').click();
+  await expect(page.locator('.inventory-filter-disclosure')).toHaveCount(0);
+  await expect(page.locator('.inventory-filter-group')).toHaveCount(3);
+  await expect(page.locator('.inventory-filter-group legend')).toHaveText(['Find and review','Publishing','Ownership and cleanup']);
   await page.locator('#inventory-scope').selectOption('public');
   await expect(page.locator('#inventory-count')).toHaveText(`${inventory.records.filter(r=>String(r.publishType||'').toLowerCase()==='public'&&String(r.publishStatus||'').toLowerCase()==='published').length.toLocaleString()} records`);
   await page.locator('#inventory-scope').selectOption('all');
@@ -481,40 +505,6 @@ test('sign-in loads Dashboard management and its protected inventory', async ({ 
   await expect(page.locator('#review-current')).toContainText('Source retirement confirmed: no');
   expect(scriptErrors).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('cleanup-inventory.png'),fullPage:true});
-});
-
-test('weekly update checklist saves a dated run and resumes progress', async ({page}) => {
-  const errors=[]; page.on('pageerror',error=>errors.push(error.message));
-  expect((await page.request.get(`${baseURL}/api/admin/weekly-runs`)).status()).toBe(401);
-  const login=await page.request.post(`${baseURL}/api/admin/login`,{data:{username:'regression-reviewer',password},headers:{Origin:baseURL}});
-  expect(login.ok()).toBe(true);
-  await page.goto(`${baseURL}/admin/weekly-update`);
-  await expect(page.locator('#weekly-run-status')).toContainText('No weekly update run is selected');
-  for (const id of ['weekly-start-run', 'weekly-save']) {
-    const colors = await page.locator(`#${id}`).evaluate(node => {
-      const style = getComputedStyle(node);
-      return {text: style.color, background: style.backgroundColor};
-    });
-    expect(colors.background).not.toBe('rgba(0, 0, 0, 0)');
-    expect(colors.text).not.toBe(colors.background);
-  }
-  await page.getByRole('button',{name:'Start this week’s update'}).click();
-  await expect(page.locator('.weekly-step')).toHaveCount(17);
-  const first=page.locator('.weekly-step').first();
-  await first.locator('[data-step-complete]').check();
-  await first.locator('[data-step-evidence]').fill('fixture source folder · 2026-11-12 · SHA-256 verified');
-  await page.getByRole('button',{name:'Save progress'}).click();
-  await expect(page.locator('#weekly-save-status')).toHaveText('Saved');
-  const list=await (await page.request.get(`${baseURL}/api/admin/weekly-runs`)).json();
-  expect(list.runs).toHaveLength(1);
-  expect(list.runs[0].runId).toMatch(/^update-\d{8}-[a-f0-9]{8}$/);
-  expect(list.runs[0].steps[0]).toMatchObject({status:'COMPLETE',evidence:'fixture source folder · 2026-11-12 · SHA-256 verified'});
-  await page.reload();
-  await expect(page.locator('.weekly-step')).toHaveCount(17);
-  await expect(page.locator('.weekly-step').first().locator('[data-step-complete]')).toBeChecked();
-  await expect(page.locator('.weekly-step').first().locator('[data-step-evidence]')).toHaveValue('fixture source folder · 2026-11-12 · SHA-256 verified');
-  await expect(page.locator('#weekly-progress-label')).toHaveText('1 of 17 steps complete');
-  expect(errors).toEqual([]);
 });
 
 test('Admin missing-contact queue prioritizes the main author and groups secondary contacts', async ({page}, testInfo) => {
@@ -566,8 +556,12 @@ test('Admin missing-contact queue prioritizes the main author and groups seconda
   await expect(page.getByLabel('Additional contact email').locator('option[value="any"]')).toHaveText('All records');
   await expect(page.getByLabel('Additional contact email').locator('option[value="missing"]')).toHaveText('No additional email');
   await expect(page.getByLabel('Additional contact email').locator('option[value="present"]')).toHaveText('Email available');
-  await expect(page.locator('#coverage-filter-disclosure > summary')).toContainText('Additional filters');
-  await expect(page.locator('#coverage-filter-disclosure legend')).toHaveText(['Catalog','Publishing','Ownership & source']);
+  await expect(page.locator('#coverage-filter-disclosure')).toHaveCount(0);
+  await expect(page.locator('#gap-type option').filter({hasText:/^unknown$/i})).toHaveCount(0);
+  const gapsHtml = fs.readFileSync(path.join(root,'dev/admin/author-contributor-gaps.html'),'utf8');
+  expect(gapsHtml).not.toMatch(/class="coverage-results-toolbar\s+<div/);
+  const inventoryHtml = fs.readFileSync(path.join(root,'dev/admin/inventory.html'),'utf8');
+  expect(inventoryHtml).not.toMatch(/class="inventory-table-tools\s+<div/);
   await expect(page.locator('.coverage-results-toolbar')).toBeVisible();
   await expect(page.locator('#author-contributor-sort, #author-contributor-sort-direction')).toHaveCount(0);
   const coverageTitle = page.locator('#author-contributor-table th[data-coverage-sort-key="title"] button');
@@ -622,7 +616,8 @@ test('Admin missing-contact queue prioritizes the main author and groups seconda
   for (const width of [1440,390]) {
     await page.setViewportSize({width,height:1000});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`page overflows at ${width}`).toBe(true);
-    expect(await page.locator('.coverage-results-toolbar').evaluate(element=>element.getBoundingClientRect().height),`table controls should stay compact at ${width}`).toBeLessThan(width < 700 ? 260 : 90);
+    const toolbarBox=await page.locator('.coverage-results-toolbar').evaluate(element=>({height:element.getBoundingClientRect().height,children:[...element.children].map(child=>({className:child.className,height:child.getBoundingClientRect().height,scrollWidth:child.scrollWidth,clientWidth:child.clientWidth}))}));
+    expect(toolbarBox.height,`table controls should stay compact at ${width}: ${JSON.stringify(toolbarBox)}`).toBeLessThan(width < 700 ? 260 : 90);
     if (width >= 1100) expect(await page.locator('.coverage-table-wrap').evaluate(element=>element.scrollWidth<=element.clientWidth+1),'table should fit the desktop content width').toBe(true);
     await page.screenshot({path:testInfo.outputPath(`author-contributor-gaps-${width}.png`),fullPage:true,animations:'disabled'});
   }

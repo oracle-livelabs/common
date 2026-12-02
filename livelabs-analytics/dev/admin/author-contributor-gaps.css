@@ -12,10 +12,6 @@
 .admin-author-contributor-page .coverage-contact-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:8px; min-width:0; margin:0; padding:5px 8px 8px; border:1px solid var(--table-control-line); border-radius:7px; }
 .admin-author-contributor-page .coverage-contact-group legend { padding:0 4px; color:var(--table-header-ink); font-size:11px; font-weight:700; }
 .admin-author-contributor-page .coverage-contact-group label { gap:4px; }
-.admin-author-contributor-page .coverage-filter-disclosure { margin:0 0 12px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#faf9f7; }
-.admin-author-contributor-page .coverage-filter-disclosure > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--oracle-teal); cursor:pointer; font-size:13px; font-weight:700; }
-.admin-author-contributor-page .coverage-filter-hint { color:var(--muted); font-size:12px; font-weight:400; }
-.admin-author-contributor-page .coverage-filter-disclosure[open] > summary { margin-bottom:10px; }
 .admin-author-contributor-page .coverage-filter-groups { display:grid; grid-template-columns:minmax(150px,.8fr) minmax(420px,2fr) minmax(300px,1.4fr); gap:10px; }
 .admin-author-contributor-page .coverage-filter-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:8px; min-width:0; margin:0; padding:7px 9px 9px; border:1px solid var(--table-control-line); border-radius:7px; background:#fff; }
 .admin-author-contributor-page .coverage-filter-group[data-filter-group="catalog"] { grid-template-columns:1fr; }
@@ -80,9 +76,34 @@
   .admin-author-contributor-page .coverage-pagination .pagination-actions { max-width:100%; flex-wrap:wrap; }
 }
 @media(max-width:430px) {
+  .admin-author-contributor-page .coverage-results-toolbar { gap:6px; padding:7px 8px; }
+  .admin-author-contributor-page .coverage-results-toolbar > .pagination-range { flex:0 0 auto; width:100%; min-width:0; }
+  .admin-author-contributor-page .coverage-table-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; width:100%; }
+  .admin-author-contributor-page .coverage-table-tools { grid-template-areas:"export clear size" "previous page next" "status status status"; }
+  .admin-author-contributor-page .coverage-table-tools > .table-export-dropdown { grid-area:export; }
+  .admin-author-contributor-page .coverage-table-tools > #author-contributor-clear { grid-area:clear; }
+  .admin-author-contributor-page .coverage-table-tools > .coverage-page-size { grid-area:size; }
+  .admin-author-contributor-page .coverage-table-tools > :is(button,details) { min-width:0; }
+  .admin-author-contributor-page .coverage-table-tools .table-export-dropdown > summary { min-height:36px; padding:6px 4px; font-size:11px; text-align:center; }
+  .admin-author-contributor-page .coverage-table-tools .coverage-page-size { justify-content:center; gap:4px; font-size:10px; }
+  .admin-author-contributor-page .coverage-table-tools .coverage-page-size select { min-width:42px; padding:5px 3px; font-size:12px; }
+  .admin-author-contributor-page .coverage-table-tools [data-author-contributor-page="previous"] { grid-area:previous; }
+  .admin-author-contributor-page .coverage-table-tools [data-author-contributor-page="next"] { grid-area:next; }
+  .admin-author-contributor-page #author-contributor-page-label { grid-area:page; align-self:center; text-align:center; font-size:11px; }
+  .admin-author-contributor-page #author-contributor-export-status { grid-area:status; }
   .admin-author-contributor-page .coverage-filter-group[data-filter-group="publishing"] { grid-template-columns:1fr; }
-  .admin-author-contributor-page .coverage-filter-disclosure > summary { align-items:flex-start; flex-direction:column; gap:4px; }
   .admin-author-contributor-page .coverage-pagination .pagination-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
   .admin-author-contributor-page .coverage-pagination .pagination-actions label { justify-content:space-between; }
   .admin-author-contributor-page .coverage-pagination .pagination-actions select { min-width:0; }
 }
+
+
+/* Filters stay visible in aligned groups */
+.admin-author-contributor-page .coverage-filter-groups-expanded { grid-template-columns:repeat(4,minmax(0,1fr)); margin:0 0 12px; }
+.admin-author-contributor-page .coverage-filter-group { align-content:start; }
+.admin-author-contributor-page .coverage-filter-group legend { grid-column:1/-1; }
+.admin-author-contributor-page .coverage-filter-group .coverage-search { grid-column:1/-1; }
+.admin-author-contributor-page .coverage-filter-group[data-filter-group="catalog"] { grid-template-columns:1fr; }
+.admin-author-contributor-page .coverage-filter-group[data-filter-group="publishing"] { grid-template-columns:1fr; }
+@media(max-width:1350px) { .admin-author-contributor-page .coverage-filter-groups-expanded { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .admin-author-contributor-page .coverage-filter-groups-expanded { grid-template-columns:1fr; } }

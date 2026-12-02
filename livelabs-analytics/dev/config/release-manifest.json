@@ -1,27 +1,51 @@
 {
   "bundle_name": "LiveLabs Analytics static C4U02 bundle",
-  "bundle_version": "2026.11.16",
+  "bundle_version": "2026.11.20",
   "runtime": "static",
-  "entry_points": ["/", "/dashboard/", "/views/", "/search/"],
-  "identity": {"record_key": "livelabs_id_or_wms_title_fallback", "family_key": "wms_id"},
+  "entry_points": [
+    "/",
+    "/dashboard/",
+    "/views/",
+    "/search/"
+  ],
+  "identity": {
+    "record_key": "livelabs_id_or_wms_title_fallback",
+    "family_key": "wms_id"
+  },
   "data_snapshot": {
-    "portfolio_inventory_generated_at": "2026-11-16T15:57:33Z",
+    "portfolio_inventory_generated_at": "2026-11-19T16:12:13.482029Z",
     "canonical_portfolio_payload": "inventory/data/public_portfolio_inventory.json",
-    "source_snapshot_date": "2026-09-28",
-    "github_repository_snapshot_date": "2026-08-15",
+    "source_snapshot_date": "2026-11-12",
+    "github_repository_snapshot_date": "2026-09-28",
     "workshop_update_evidence_snapshot_date": "2026-08-14",
-    "fresh_data_pending": true
+    "fresh_data_pending": false,
+    "github_history_collected_at_utc": "2026-11-12T17:22:55Z",
+    "github_source_inventory_snapshot_date": "2026-09-28",
+    "views_snapshot_date": "2026-11-11",
+    "tags_snapshot_date": "2026-09-28",
+    "classification_snapshot_date": "2026-09-28",
+    "freshness_status": "WMS_AND_VIEWS_REFRESHED; GITHUB_UPDATE_EVIDENCE_AND_CLASSIFICATIONS_RETAINED_FROM_OLDER_SNAPSHOTS",
+    "freshness_note": "The 2026-11-12 WMS and 2026-11-11 views data are integrated. GitHub collection used a 2026-09-28 inventory; retained GitHub update dates are historical and not revalidated. Tags and classifications remain from 2026-09-28. Views period boundaries and Last Week semantics remain unconfirmed.",
+    "jenkins_report_run_id": "2026-11-19T11-44-09-536Z",
+    "jenkins_report_sha256": "19e06261e73cfb8c1190e505163bac185f9354e4bfa318dbf61870ed7bd54a1e",
+    "jenkins_report_status": "failed",
+    "jenkins_report_items": 923,
+    "jenkins_report_retrieval_folder": "jenkins_report_retrieval_date_20-11-2026_time_3_00_pm"
   },
   "data_quality": {
     "record_count": 889,
-    "source_record_count": 2293,
+    "source_record_count": 2334,
     "data_scope": "public_published",
-    "update_evidence_classified_records": 2250,
-    "latest_github_update_records": 1395,
-    "wms_metadata_fallback_records": 898,
+    "update_evidence_classified_records": 0,
+    "latest_github_update_records": 0,
+    "wms_metadata_fallback_records": 889,
     "repository_crossmapped_records": 26,
-    "remaining_unmapped_livelabs_id_records": 444,
-    "single_canonical_portfolio_payload": true
+    "remaining_unmapped_livelabs_id_records": 484,
+    "single_canonical_portfolio_payload": true,
+    "retained_historical_github_date_records": 1395,
+    "update_evidence_unavailable_records": 50,
+    "unknown_content_type_records": 50,
+    "unknown_publish_type_records": 572
   },
   "internal_data_policy": {
     "contact_email_values": "internal Oracle contacts retained",
@@ -38,14 +62,56 @@
   "promotion_gates": {
     "governance_snapshot_verified": false,
     "retirement_outputs_verified": false,
+    "wms_publication_sources_verified": false,
     "source_recovery_manifest_required": false,
-    "strict_browser_regression_required": true
+    "strict_browser_regression_required": true,
+    "release_blockers": [
+      "Review the failed 2026-11-19 Jenkins run (631 of 3,750 checks failed). The current-run exact-ID projection covers 850 of 889 public records (95.6%); 4 grouped items are excluded, 49 QA rows are unmatched, and the run summary has one more passed check than item-level results. The 39 public records without current-run exact-ID evidence comprise 6 historical-only, 9 grouped-only, and 24 unreported records. Two public WMS/Jenkins type conflicts (IDs 4474 and 4450) need source validation.",
+      "Refresh and verify governance tags/classifications against current source records.",
+      "Reconcile the WMS all-status Published count (1,754 IDs) against the Published report route (1,738 rows; 22 primary-only and 6 route-only IDs).",
+      "Recompute and review retirement outputs against confirmed views-period semantics.",
+      "Review the Last Week views discrepancy and re-run browser regression on this data snapshot."
+    ]
   },
   "object_storage_requirements": {
-    "index_documents": ["index.html"],
+    "index_documents": [
+      "index.html"
+    ],
     "json_content_type": "application/json",
     "html_content_type": "text/html",
     "query_strings_are_client_state": true,
     "archive_must_not_be_uploaded": true
+  },
+  "jenkins_delivery": {
+    "mode": "reviewed exact-ID static projection",
+    "static_overlay_included": false,
+    "report_run_id": "2026-11-19T11-44-09-536Z",
+    "report_sha256": "19e06261e73cfb8c1190e505163bac185f9354e4bfa318dbf61870ed7bd54a1e",
+    "report_status": "failed",
+    "run_counts": {
+      "passed": 3119,
+      "failed": 631,
+      "total": 3750
+    },
+    "new_checks_executed": true,
+    "catalog_items_in_source": 923,
+    "merge_eligible_exact_id_items": 919,
+    "excluded_grouped_identity_count": 4,
+    "exact_id_full_inventory_matches": 903,
+    "exact_id_public_matches": 850,
+    "public_cohort_size": 889,
+    "public_match_coverage_percent": 95.6,
+    "public_unmatched_items": 39,
+    "historical_exact_only_public_records": 6,
+    "grouped_only_public_records": 9,
+    "unreported_public_records": 24,
+    "unmatched_qa_rows": 49,
+    "ambiguous_qa_rows": 0,
+    "run_item_pass_count_gap": 1,
+    "source_report_reconciled": false,
+    "new_run_admin_merge_applied": false,
+    "previous_admin_active_merge_id": "65605203861c7ae5b654ea2d64ee38c6",
+    "previous_admin_active_run_id": "2026-11-17T10-57-42-021Z",
+    "note": "The Jenkins report is archived in the private read-only Admin report service. The static dashboard preview is exact-ID and current-run-only. Historical, grouped, and unreported public records remain explicitly classified; no WMS source fields were overwritten."
   }
 }

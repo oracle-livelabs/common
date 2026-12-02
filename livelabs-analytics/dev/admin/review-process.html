@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review process — LiveLabs Analytics</title>
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261202-review-draft">
+  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261125-footer-pagination">
+  <link rel="stylesheet" href="/admin-assets/admin-shell.css?v=20261202-review-draft">
+  <link rel="stylesheet" href="/admin-assets/review-process.css?v=20261202-review-draft">
+  <script defer src="/admin-assets/admin-shell.js?v=20261108"></script>
+  <script defer src="/admin-assets/cleanup-review.js?v=20261202-review-draft"></script>
+  <script defer src="/admin-assets/review-process.js?v=20261202-review-draft"></script>
+</head>
+<body class="admin-page admin-review-process-page">
+  <a class="skip-link" href="#review-tabs">Skip to review process</a>
+  <div class="layout analytics-shell-layout">
+    <!-- ADMIN_NAV -->
+    <main>
+      <header class="page-header admin-hero"><div><p class="eyebrow">Portfolio QA</p><h1>Review process</h1><p id="identity"></p></div></header>
+      <div class="hero-stripe"></div>
+      <p id="review-message" role="status" aria-live="polite"></p>
+      <div class="review-process-tabs" id="review-tabs" role="tablist" aria-label="Review process sections">
+        <button id="finding-types-tab" type="button" role="tab" aria-selected="true" aria-controls="finding-types-panel">Finding types</button>
+        <button id="assigned-findings-tab" type="button" role="tab" aria-selected="false" aria-controls="assigned-findings-panel" tabindex="-1">Assigned findings</button>
+      </div>
+      <section id="finding-types-panel" class="review-process-panel" role="tabpanel" aria-labelledby="finding-types-tab">
+        <div class="review-intro"><div><p class="eyebrow">Manual checks</p><h2>Finding types</h2><p>Define errors that the Jenkins report cannot detect. Priority is set here and applied to every assigned finding.</p></div></div>
+        <form id="finding-type-form" class="review-type-editor">
+          <input id="finding-type-edit-code" type="hidden">
+          <label>Finding type<input id="finding-type-label" maxlength="80" required placeholder="For example, Security information visible in an image"></label>
+          <label>Priority<select id="finding-type-priority"><option value="P1">P1 · urgent</option><option value="P2">P2 · fix next</option><option value="P3">P3 · minor</option></select></label>
+          <label class="review-wide">Definition<textarea id="finding-type-description" maxlength="500" required rows="2" placeholder="Explain what reviewers should flag."></textarea></label>
+          <div class="review-type-preview"><span>Priority shown to authors</span><span id="finding-type-priority-preview" class="review-priority-chip" data-priority="P1">P1 · urgent</span></div>
+          <div class="review-form-actions"><button id="finding-type-save" type="submit">Create finding type</button><button id="finding-type-cancel" type="button" hidden>Cancel edit</button></div>
+        </form>
+        <div class="review-table-heading"><div><h2>Available finding types</h2><p>Remove a type after its findings have been removed. A type's name and priority stay fixed while it is assigned.</p></div><span id="finding-type-count" class="admin-count-badge">Loading types…</span></div>
+        <div class="review-table-wrap"><table class="data-table"><thead><tr><th scope="col">Code</th><th scope="col">Finding type</th><th scope="col">Priority</th><th scope="col">Definition</th><th scope="col">Assigned findings</th><th scope="col">Actions</th></tr></thead><tbody id="finding-type-rows"><tr><td colspan="6">Loading finding types…</td></tr></tbody></table></div>
+      </section>
+      <section id="assigned-findings-panel" class="review-process-panel" role="tabpanel" aria-labelledby="assigned-findings-tab" hidden>
+        <div class="review-intro"><div><p class="eyebrow">Admin review</p><h2>Assign a finding</h2><p>Choose a workshop or sprint, then record the location and the change the author should make. The selected type sets priority.</p></div><a class="nav-link" href="/dashboard/?view=retirement">Open Disable now</a></div>
+        <form id="finding-assignment-form" class="review-assignment-form">
+          <input id="finding-edit-id" type="hidden">
+          <label class="review-search-label">Find a workshop or sprint<input id="finding-item-search" type="search" autocomplete="off" placeholder="Title or LiveLabs ID"></label>
+          <div id="finding-item-results" class="review-item-results" role="listbox" aria-label="Matching workshops and sprints"><p>Search by title or LiveLabs ID.</p></div>
+          <div id="finding-selected-item" class="review-selected-item" hidden></div>
+          <div class="review-finding-fields">
+            <label>Finding type<select id="finding-type-select" required><option value="">Choose a finding type</option></select></label>
+            <label>Priority<span id="finding-priority-preview" class="review-priority-chip" data-priority="P1">Choose a type</span></label>
+            <label>Finding title<input id="finding-title" maxlength="120" required placeholder="Short description of what is wrong"></label>
+            <label>Finding status<select id="finding-status"><option value="open">Open</option><option value="verification_required">Verification required</option><option value="resolved">Resolved</option></select></label>
+            <label>Location<input id="finding-location" maxlength="240" placeholder="Lab, step, or screenshot"></label>
+            <label class="review-wide">Author-facing explanation and requested fix<textarea id="finding-description" maxlength="1000" required rows="3" placeholder="Tell the author what to fix and how to correct it."></textarea></label>
+            <label class="review-wide">Matching Jenkins issue code (optional)<input id="finding-duplicate-code" maxlength="80" placeholder="Exact code, for example STALE_PAR_LINK"></label>
+          </div>
+          <div class="review-form-actions"><button id="finding-save" type="submit" disabled>Save finding</button><button id="finding-cancel" type="button" hidden>Cancel edit</button><p id="finding-form-message" role="status" aria-live="polite"></p></div>
+        </form>
+        <div class="review-table-heading"><div><h2>Assigned findings</h2><p>Open findings can increase the review-priority percentage. Resolved findings stay in history but no longer count toward the score.</p></div><span id="assigned-finding-count" class="admin-count-badge">0 findings</span></div>
+        <div class="review-assignment-tools"><label>Search assignments<input id="finding-assignment-search" type="search" placeholder="Title, ID, type, or finding"></label><label>Filter by priority<select id="finding-priority-filter"><option value="">All priorities</option><option value="P1">P1 · urgent</option><option value="P2">P2 · fix next</option><option value="P3">P3 · minor</option></select></label></div>
+        <div class="review-table-wrap"><table class="data-table"><thead><tr><th scope="col">Workshop or sprint</th><th scope="col">LiveLabs ID</th><th scope="col">Finding type</th><th scope="col">Finding</th><th scope="col">Status</th><th scope="col">Location</th><th scope="col">Details</th><th scope="col">Actions</th></tr></thead><tbody id="finding-assignment-rows"><tr><td colspan="8">Loading assigned findings…</td></tr></tbody></table></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

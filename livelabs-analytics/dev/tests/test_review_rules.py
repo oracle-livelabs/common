@@ -86,6 +86,19 @@ class ReviewRulesTests(unittest.TestCase):
         row['details'] += [['Completion Date','8/1/2026']]
         self.assertEqual(self.evaluate(row)['queue'],'evidence')
 
+    def test_wms_timestamp_never_counts_as_workshop_file_freshness(self):
+        row=record()
+        row['update']='2026-09-27'
+        row['details']=[['WMS Last Update','2026-09-27'],['Latest Meaningful Commit','Update notes']]
+        row['sourceFlags']['github_update_evidence_source']='wms_metadata_fallback'
+        evidence=update_evidence(row,SNAPSHOT)
+        self.assertIsNone(evidence['recorded'])
+        self.assertIsNone(evidence['scoring'])
+        performance=load_generator('refresh-top-performers')
+        risk=load_generator('build-public-review-fragments')
+        self.assertIsNone(performance.latest_update(row))
+        self.assertIsNone(risk.last_update(row))
+
     def test_only_verified_first_publication_grants_grace(self):
         row=record();row['details'] += [['Completion Date','8/1/2026']]
         self.assertEqual(self.evaluate(row)['queue'],'evidence')
@@ -125,7 +138,8 @@ class ReviewRulesTests(unittest.TestCase):
             expected={r['livelabsId']:r for r in records if queues is None or r['review']['queue'] in queues}
             ids=[r.get('data-livelabs-id') for r in rows]
             self.assertEqual(len(ids),len(set(ids)))
-            self.assertEqual(set(ids),set(expected))
+            self.assertEqual(len(ids), min(100, len(expected)))
+            self.assertTrue(set(ids) <= set(expected))
             for row in rows:
                 source=expected[row.get('data-livelabs-id')]
                 self.assertEqual(row.get('data-content-type'),source['type'])
@@ -174,11 +188,12 @@ class ReviewRulesTests(unittest.TestCase):
         from lxml import html
         capture=load_generator('capture-snapshot').capture()
         document=html.fromstring((ROOT/'assets/fragments/top-performers.html').read_text(encoding='utf-8'))
-        for kind in ('Workshop','Sprint'):
-            rows=document.xpath(f'//table[@id="top-performers-table"]/tbody/tr[@data-filter-row="true"][@data-content-type="{kind}"]')
-            displayed={row.xpath('./td[5]')[0].text_content():float(row.xpath('./td[10]')[0].text_content()) for row in rows}
-            captured={row['key'].split(':',1)[1]:row['score'] for row in capture['rankings']['Top Performers '+kind]['rows']}
-            self.assertEqual(displayed,captured)
+        rows = document.xpath('//table[@id="top-performers-table"]/tbody/tr[@data-filter-row="true"]')
+        displayed = [(row.get('data-livelabs-id'), float(row.xpath('./td[10]')[0].text_content())) for row in rows]
+        captured = [(row['key'].split(':', 1)[1], row['score'])
+                    for kind in ('Workshop', 'Sprint')
+                    for row in capture['rankings']['Top Performers ' + kind]['rows']]
+        self.assertEqual(displayed, sorted(captured, key=lambda item: (-item[1], item[0]))[:100])
 
 
 if __name__=='__main__':unittest.main()

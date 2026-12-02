@@ -1,5 +1,7 @@
 # Jenkins report review — 2026-11-18
 
+> Follow-up: the report was re-previewed against the 2026-11-12 Analytics snapshot on 2026-11-19. A public-cohort static candidate is now available; see [the reassessment](jenkins-report-reassessment-2026-11-19.md). This historical review still describes the state observed on 18 November.
+
 ## Source and run
 
 - Source file: livelabs-qa-catalog-results-20261117T105742Z.json, found in the 18 November Jenkins intake folder under analytics_update_directory.

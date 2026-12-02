@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate the Top Performers fragment from the refreshed inventory.
+"""Regenerate Top Performers from the current public inventory projection.
 
-This is deliberately limited to the score whose inputs are present in the
-28 September snapshot.  At-risk, retire-now, and replacement queues also need
-fresh GitHub/update and replacement evidence and are not regenerated here.
+Demand inputs use the available 12-month and 90-day view fields. Freshness
+uses only evidence accepted by the current review policy. Risk and retirement
+queues are built separately and still require their own review gates.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from html import escape
 import json
 import math
 from pathlib import Path
+from live_stack_scope import is_live_stack
 from review_rules import DEFAULT_CRITERIA, methodology_html, update_evidence, weighted_score
 from review_presentation import focus_cell, row_attributes, controls
 
@@ -22,7 +23,7 @@ VIEW_LABELS = {
     "recent_views_12m": "Views - Last 12 Months",
     "recent_views_90d": "Views - Last 90 Days",
 }
-FORMULA = "Weighted mean: 45% annual demand percentile, 35% 90-day demand percentile, 20% trusted freshness; omit unknown freshness and reweight available inputs."
+FORMULA = "Weights: 12-month view percentile 45%, 90-day view percentile 35%, verified GitHub freshness 20%. Missing inputs are left out; remaining weights are rebalanced."
 def clean(value: object) -> str:
     return "" if value in (None, "") else str(value).strip()
 
@@ -67,21 +68,33 @@ def latest_update(record: dict) -> date | None:
         return parse_date(record['review'].get('scoringUpdate'))
     detail = pairs(record)
     for key in (
-        "Last Meaningful Workshop Update", "Latest Workshop Commit Date", "Latest GitHub Update",
-        "Latest Repository Update Proxy", "WMS Last Update",
+        "Last Meaningful Workshop Update", "Latest Workshop Commit Date", "Latest Workshop Markdown Commit Date",
+        "Latest Markdown Commit Date", "Latest Live Repo Commit Date", "Latest GitHub Update", "Latest Repository Update Proxy",
     ):
         parsed = parse_date(detail.get(key))
         if parsed:
             return parsed
-    return parse_date(record.get("update"))
+    return None
 
 
-def wms_last_update(record: dict) -> date | None:
-    """Return the WMS record timestamp for display, separate from score freshness."""
-    updated = parse_date(record.get("update"))
+def github_file_update(record: dict) -> date | None:
+    candidates = [parse_date(value) for key, value in pairs(record).items() if key in {
+        "Last Meaningful Workshop Update", "Latest Workshop Commit Date", "Latest Workshop Markdown Commit Date",
+        "Latest Markdown Commit Date", "Latest Live Repo Commit Date", "Latest GitHub Update", "Latest Repository Update Proxy",
+    }]
+    latest = max((value for value in candidates if value), default=None)
+    return latest if latest and record.get("sourceFlags", {}).get("github_update_evidence_available") is True else None
+
+
+def github_file_update_display(record: dict) -> str:
+    updated = github_file_update(record)
     if updated:
-        return updated
-    return parse_date(pairs(record).get("WMS Last Update"))
+        return updated.isoformat()
+    has_source_date = any(parse_date(value) for key, value in pairs(record).items() if key in {
+        "Last Meaningful Workshop Update", "Latest Workshop Commit Date", "Latest Workshop Markdown Commit Date",
+        "Latest Markdown Commit Date", "Latest Live Repo Commit Date", "Latest GitHub Update", "Latest Repository Update Proxy",
+    })
+    return "Not revalidated" if has_source_date else "Not reported"
 
 
 def percentile(value: float, values: list[float]) -> float:
@@ -125,9 +138,7 @@ def detail_table(record: dict, components: dict[str, float]) -> str:
         if not isinstance(pair, list) or len(pair) < 2:
             continue
         label, value = clean(pair[0]), clean(pair[1])
-        if label not in {"Last Meaningful Workshop Update", "Latest Workshop Commit Date", "WMS Last Update"}:
-            continue
-        rows.append(f"<tr><th>{escape(label)}</th><td>{escape(value)}</td></tr>")
+    rows.append(f"<tr><th>Last update</th><td>{escape(github_file_update_display(record))}</td></tr>")
     rows.extend(
         f"<tr><th>{escape(label)}</th><td>{value:.2f}</td></tr>" if value is not None else f"<tr><th>{escape(label)}</th><td>Unknown; weight omitted</td></tr>"
         for label, value in components.items()
@@ -140,7 +151,7 @@ def detail_table(record: dict, components: dict[str, float]) -> str:
 
 
 def scored_records(records: list[dict], content_type: str, snapshot_date: date):
-    eligible = [record for record in records if record.get("type") == content_type and record.get("publishStatus") == "Published" and record.get("publishType") == "Public" and set(view_map(record)) >= {"recent_views_12m", "recent_views_90d"}]
+    eligible = [record for record in records if not is_live_stack(record) and record.get("type") == content_type and record.get("publishStatus") == "Published" and record.get("publishType") == "Public" and set(view_map(record)) >= {"recent_views_12m", "recent_views_90d"}]
     twelve = [view_map(record)["recent_views_12m"] for record in eligible]
     ninety = [view_map(record)["recent_views_90d"] for record in eligible]
     scored: list[tuple[dict, float, dict[str, float]]] = []
@@ -159,21 +170,21 @@ def scored_records(records: list[dict], content_type: str, snapshot_date: date):
 def table(records: list[dict], content_type: str, snapshot_date: date) -> str:
     scored = [item for kind in ('Workshop','Sprint') for item in scored_records(records, kind, snapshot_date)] if content_type == 'All' else scored_records(records, content_type, snapshot_date)
     scored.sort(key=lambda item: (-item[1], clean(item[0].get('livelabsId'))))
+    scored = scored[:100]
     table_id = 'top-performers-table' if content_type == 'All' else f'top-performer-top-100-{content_type.lower()}s'
     header = "".join(
         f'<th data-sort-column-index="{index}" data-sort-type="{kind}" aria-sort="none"><button class="sort-button" type="button" data-sort-table="{table_id}" data-column-index="{index}" data-default-direction="{direction}" title="Sort by {title}">{title}</button></th>'
         for index, (title, kind, direction) in enumerate([
             ("#", "number", "asc"), ("Title", "text", "asc"), ("Author Email", "text", "asc"),
             ("WMS ID", "number", "desc"), ("LiveLabs ID", "number", "desc"), ("Category", "text", "asc"),
-            ("Views 12m", "number", "desc"), ("Views 90d", "number", "desc"), ("WMS Last Update", "date", "desc"), ("Score", "number", "desc"), ("Type", "text", "asc"),
+            ("Views 12m", "number", "desc"), ("Views 90d", "number", "desc"), ("Last update", "date", "desc"), ("Score", "number", "desc"), ("Type", "text", "asc"),
         ])
     )
     body: list[str] = []
     for index, (record, score, components) in enumerate(scored):
         detail = pairs(record)
         author = detail.get("Owner Email") or record.get("owner")
-        wms_updated = wms_last_update(record)
-        updated = wms_updated.isoformat() if wms_updated else "Not reported"
+        updated = github_file_update_display(record)
         views = view_map(record)
         detail_id = f"{table_id}-detail-{index}"
         body.append(
@@ -188,7 +199,7 @@ def table(records: list[dict], content_type: str, snapshot_date: date) -> str:
         f'<section class="panel ranked-table-panel"><div class="panel-head"><h3>Top Performers</h3><span>{len(scored)} rows</span></div>'
         f'<div class="toggle-body">'
         f'<div class="table-tools"><span class="table-count" data-table-count-for="{table_id}">{len(scored)} rows</span>'
-        f'<span class="table-hint">Select a row to open its full details.</span><button class="filter-reset" type="button" data-clear-filters-for="{table_id}">Clear filters</button></div>'
+        f'<button class="filter-reset" type="button" data-clear-filters-for="{table_id}">Clear filters</button></div>'
         f'{controls(table_id)}<div class="table-wrap" data-filter-table="{table_id}">'
         f'<table class="data-table" id="{table_id}"><thead><tr>{header}</tr></thead><tbody>{"".join(body)}</tbody></table></div></div></section>'
     )
@@ -205,7 +216,7 @@ def main() -> int:
     snapshot_date = datetime.strptime(args.snapshot_date or payload['metadata']['snapshot_date'], "%Y-%m-%d").date()
     output = "".join([
         '<section class="section" id="top-performers"><div class="section-head"><div class="section-head-top"><h2>Top Performers</h2></div>',
-        '<p>Explore content ranked by demand, freshness and QA results.</p></div>',
+        '<p>Keep these popular items current and use them as examples.</p></div>',
         methodology_html(payload['metadata'].get('review_criteria', DEFAULT_CRITERIA), snapshot_date, payload['metadata'].get('review_evaluation_date'), section='performance'),
         '<div class="panel-stack ranked-table-stack">', table(records, "All", snapshot_date),
         '</div></section>'

@@ -4,6 +4,7 @@ import gc
 import http.client
 import importlib.util
 import json
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -14,6 +15,11 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 from jenkins_reports import normalize_report, report_file, reports, apply_list_operations
+EXPORT_SPEC = importlib.util.spec_from_file_location(
+    'reviewed_jenkins_export', SCRIPTS / 'export-reviewed-jenkins-preview.py'
+)
+reviewed_export = importlib.util.module_from_spec(EXPORT_SPEC)
+EXPORT_SPEC.loader.exec_module(reviewed_export)
 
 
 class ReportTests(unittest.TestCase):
@@ -30,11 +36,47 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result['catalogItems'][0]['issues'], self.export['items'][0]['issues'])
         self.assertEqual(self.export, original)
 
-    def test_grouped_ids_can_be_displayed_but_not_merged(self):
+    def test_static_projection_reports_applied_merge_only_when_stored_overlay_matches(self):
+        connection = sqlite3.connect(':memory:')
+        connection.row_factory = sqlite3.Row
+        connection.execute('CREATE TABLE applied_merges (id TEXT, analytics_id TEXT, qa_id TEXT, overlay TEXT, created TEXT, active INTEGER)')
+        expected = {'123': {'scoreState': 'scored'}}
+        self.assertEqual(
+            reviewed_export.active_merge_evidence(connection, 'analytics', 'qa', expected),
+            {'adminApplied': False, 'adminMergeId': None, 'adminMergeCreatedAt': None},
+        )
+        connection.execute('INSERT INTO applied_merges VALUES(?,?,?,?,?,1)',
+                           ('merge-1', 'analytics', 'qa', json.dumps(expected), '2026-11-19T19:17:57Z'))
+        self.assertEqual(
+            reviewed_export.active_merge_evidence(connection, 'analytics', 'qa', expected),
+            {'adminApplied': True, 'adminMergeId': 'merge-1', 'adminMergeCreatedAt': '2026-11-19T19:17:57Z'},
+        )
+        with self.assertRaisesRegex(ValueError, 'differs from the exact-ID projection'):
+            reviewed_export.active_merge_evidence(connection, 'analytics', 'qa', {'123': {'scoreState': 'invalid'}})
+        connection.close()
+
+    def test_grouped_ids_are_excluded_from_partial_merge_with_warning(self):
         self.export['items'][0]['catalog']['ids'].append('456')
         self.assertEqual(len(normalize_report(self.export)['sourceReport']['groupedIdentities']), 1)
-        with self.assertRaisesRegex(ValueError, 'groups multiple'):
-            normalize_report(self.export, for_merge=True)
+        self.export['items'].append({'livelabsId': '789', 'type': 'workshop', 'catalog': {'ids': ['789']},
+                                     'checks': [{'title': 'Exact item check'}], 'issues': []})
+        result = normalize_report(self.export, for_merge=True)
+        self.assertEqual([item['catalogItem']['livelabsId'] for item in result['catalogItems']], ['789'])
+        self.assertEqual(result['sourceReport']['excludedGroupedIdentityCount'], 1)
+        self.assertIn('excluded from the merge', result['sourceReport']['warnings'][0])
+        self.assertEqual(result['counts']['total'], 1, 'Run-level source counts remain unchanged by the partial item merge.')
+
+    def test_normalized_grouped_items_are_filtered_before_merge_validation(self):
+        payload = {'runId': 'run-1', 'catalogItems': [
+            {'key': 'workshop:123', 'catalogItem': {'livelabsId': '123', 'ids': ['123', '456']}, 'tests': [], 'issues': []},
+            {'key': 'workshop:789', 'catalogItem': {'livelabsId': '789', 'ids': ['789']}, 'tests': [], 'issues': []}],
+            'failures': [{'catalogItem': {'livelabsId': '123'}}, {'catalogItem': {'livelabsId': '789'}}],
+            'sourceReport': {'format': 'catalog-results-v2'}}
+        result = normalize_report(payload, for_merge=True)
+        self.assertEqual([item['catalogItem']['livelabsId'] for item in result['catalogItems']], ['789'])
+        self.assertEqual([item['catalogItem']['livelabsId'] for item in result['failures']], ['789'])
+        self.assertEqual(result['sourceReport']['catalogItemsInSource'], 2)
+        self.assertEqual(result['sourceReport']['catalogItemsInMerged'], 1)
 
     def test_recorded_diagnostics_preserved_without_dead_attachment_links(self):
         self.export['items'][0]['evidence'] = [{'errors':['HTTP 404'], 'failedStep':{'title':'Open link'},
@@ -84,8 +126,14 @@ class ProtectedReportHTTPTests(unittest.TestCase):
         cls.app.JENKINS_ARCHIVE = cls.app.STATE / 'reports'
         cls.report_id = 'a' * 64
         directory = cls.app.JENKINS_ARCHIVE / cls.report_id; directory.mkdir(parents=True)
+        normalized = {'runId':'saved-run', 'status':'failed', 'counts':{'total':2,'failed':1},
+            'catalogItems':[{'key':'workshop:123','catalogItem':{'livelabsId':'123','ids':['123','456']},'tests':[],'issues':[]},
+                            {'key':'workshop:789','catalogItem':{'livelabsId':'789','ids':['789']},'tests':[],'issues':[]}],
+            'failures':[{'catalogItem':{'livelabsId':'123'}},{'catalogItem':{'livelabsId':'789'}}],
+            'sourceReport':{'format':'catalog-results-v2'}}
+        (directory / 'source-normalized.json').write_text(json.dumps(normalized), encoding='utf-8')
         html = b'<html><head></head><body><script>const ok = true;</script>Saved report</body></html>'
-        (directory / 'manifest.json').write_text(json.dumps({'id':cls.report_id, 'startedAt':'2026-10-15'}))
+        (directory / 'manifest.json').write_text(json.dumps({'id':cls.report_id, 'runId':'saved-run', 'startedAt':'2026-10-15'}))
         (directory / 'summary.html').write_bytes(html)
         (directory / 'summary.html.gz').write_bytes(gzip.compress(html))
         cls.app.initialize(); cls.app.configure('fixture-reviewer', 'fixture-password-not-a-real-account')
@@ -148,17 +196,40 @@ class ProtectedReportHTTPTests(unittest.TestCase):
         self.assertNotIn(b'analytics-shell-layout', original)
         self.assertEqual(gzip.decompress((self.app.JENKINS_ARCHIVE / self.report_id / 'summary.html.gz').read_bytes()), original)
 
-    def test_all_admin_pages_share_navigation_and_settings_is_retired(self):
-        for route in ('dashboard-management', 'governance', 'data-merge', 'jenkins/history', 'inventory', 'weekly-update'):
+    def test_admin_navigation_has_no_user_settings_page_or_user_management_api(self):
+        for route in ('status-settings', 'inventory', 'inventory/author-contributor-gaps', 'jenkins/history'):
             status, _, body = self.request('GET', '/admin/' + route, cookie=self.cookie)
             self.assertEqual(status, 200)
             self.assertEqual(body.count(b'Back to dashboard'), 1, route)
-            self.assertNotIn(b'/admin/user-settings', body, route)
+            self.assertNotIn(b'User settings', body, route)
+            self.assertIn(b'/admin/status-settings', body, route)
+            self.assertIn(b'Status settings', body, route)
             self.assertIn(b'/admin-assets/admin-shell.js', body, route)
-        status, headers, _ = self.request('GET', '/admin/user-settings', cookie=self.cookie)
-        self.assertEqual(status, 302)
-        self.assertEqual(headers['Location'], '/admin/dashboard-management')
-        self.assertEqual(self.request('GET', '/admin-assets/user-settings.js', cookie=self.cookie)[0], 404)
+        for route in ('/admin/user-settings', '/admin-assets/user-settings.js', '/api/admin/users'):
+            self.assertEqual(self.request('GET', route, cookie=self.cookie)[0], 404, route)
+
+    def test_admin_data_merge_page_and_endpoints_are_removed(self):
+        status, _, _ = self.request('GET', '/admin/data-merge', cookie=self.cookie)
+        self.assertEqual(status, 404)
+        status, _, body = self.request('GET', '/admin/status-settings', cookie=self.cookie)
+        self.assertEqual(status, 200)
+        self.assertIn(b'Status settings', body)
+        self.assertNotIn(b'Dashboard tags', body)
+        self.assertNotIn(b'/admin/data-merge', body)
+        for route in (
+            '/admin-assets/data-merge.js',
+            '/api/admin/parse-xlsx',
+            '/api/admin/qa-snapshots',
+            '/api/admin/qa-snapshot?snapshot=missing',
+            '/api/admin/merges',
+            '/api/admin/merge-preview?analytics_id=missing&qa_id=missing',
+            '/api/admin/merge.csv?analytics_id=missing&qa_id=missing',
+        ):
+            with self.subTest(route=route):
+                self.assertEqual(self.request('GET', route, cookie=self.cookie)[0], 404)
+        for route in ('/api/admin/parse-xlsx', '/api/admin/qa-snapshots', '/api/admin/merges'):
+            with self.subTest(post_route=route):
+                self.assertEqual(self.request('POST', route, {}, cookie=self.cookie, csrf=self.csrf)[0], 404)
 
     def test_weekly_update_runs_are_authenticated_csrf_protected_and_persisted(self):
         self.assertEqual(self.request('GET', '/api/admin/weekly-runs')[0], 401)
@@ -212,7 +283,7 @@ class ProtectedReportHTTPTests(unittest.TestCase):
     def test_no_fake_live_retest(self):
         self.assertEqual(self.request('POST','/api/admin/jenkins/retest',{},cookie=self.cookie,csrf=self.csrf)[0],503)
 
-    def test_merge_apply_preserves_preview_invalidity(self):
+    def test_reviewed_exact_id_overlay_preserves_invalid_score_state(self):
         inventory = {'records':[{'key':'livelabs:1','livelabsId':'1'}]}
         for counts, tests in [({'passed':1,'total':0}, []), ({'passed':1,'other':1}, []),
                               ({'passed':-1,'failed':2}, []), ({}, [{'title':'Scan','status':'interrupted'}])]:
@@ -220,12 +291,43 @@ class ProtectedReportHTTPTests(unittest.TestCase):
                 'status':'failed','counts':counts,'tests':tests,'issues':[{'code':'POSSIBLE_TYPO','count':2}]}]}
             with patch.object(self.app, 'snapshot_by_id', return_value=inventory), patch.object(self.app, 'qa_snapshot_by_id', return_value=report):
                 preview = self.app.merge_sources('fixture-inventory', 'fixture-qa')
-                self.assertIsNone(preview['rows'][0]['qaJenkinsErrorScore'])
-                status, _, body = self.request('POST','/api/admin/merges',{'action':'apply','analyticsId':'fixture-inventory','qaId':'fixture-qa'},cookie=self.cookie,csrf=self.csrf)
-                self.assertEqual(status, 201, body)
-            item = self.app.dashboard_qa_merge()['overlay']['1']
+                overlay = self.app.build_qa_overlay_from_preview(preview)
+            item = overlay['1']
             self.assertIsNone(item['jenkinsErrorScore'], (counts, tests))
             self.assertEqual(item['scoreState'], preview['rows'][0]['qaJenkinsScoreState'])
+
+    def test_public_jenkins_projection_is_exact_id_scoped(self):
+        merged = {
+            'applyable': True,
+            'mapping': {'analyticsField': 'livelabsId', 'qaField': 'livelabsId'},
+            'counts': {'ambiguousQaRows': 0},
+            'rows': [
+                {'matchStatus': 'matched', 'analyticsRecordKey': 'livelabs:1', 'livelabsId': '1',
+                 'qaRunId': 'run-public', 'qaRunStatus': 'failed', 'qaStartedAt': '2026-11-17T10:57:42Z',
+                 'qaItemTitle': 'Public record', 'qaItemStatus': 'failed', 'qaReportPairing': '',
+                 'qaTestCounts': {'passed': 1, 'failed': 1, 'skipped': 0, 'other': 0},
+                 'qaIssueDetails': [{'code': 'POSSIBLE_TYPO', 'priority': 'P2', 'count': 2},
+                                    {'code': 'BROKEN_VISIBLE_LINK', 'priority': 'P1', 'count': 1}]},
+                {'matchStatus': 'matched', 'analyticsRecordKey': 'livelabs:2', 'livelabsId': '2',
+                 'qaRunId': 'run-public', 'qaRunStatus': 'failed', 'qaStartedAt': '2026-11-17T10:57:42Z',
+                 'qaItemTitle': 'Private record', 'qaItemStatus': 'failed', 'qaReportPairing': '',
+                 'qaTestCounts': {'passed': 0, 'failed': 1, 'skipped': 0, 'other': 0},
+                 'qaIssueDetails': [{'code': 'POSSIBLE_TYPO', 'priority': 'P2', 'count': 1}]},
+                {'matchStatus': 'unmatched', 'analyticsRecordKey': '', 'livelabsId': '3',
+                 'qaIssueDetails': [{'code': 'POSSIBLE_TYPO', 'priority': 'P2', 'count': 8}]},
+            ],
+        }
+        builder = getattr(self.app, 'build_qa_overlay_from_preview', None)
+        self.assertTrue(callable(builder), 'The static release exporter requires the exact-ID overlay builder.')
+        overlay = builder(merged, eligible_ids={'1'}, exact_ids_only=True)
+        self.assertEqual(set(overlay), {'1'})
+        self.assertEqual(overlay['1']['priorityCounts']['p1'], 1)
+        self.assertEqual(overlay['1']['priorityCounts']['p2Occurrences'], 2)
+        self.assertEqual(overlay['1']['runStatus'], 'failed')
+
+        merged['mapping']['analyticsField'] = 'wmsId'
+        with self.assertRaisesRegex(ValueError, 'LiveLabs ID'):
+            builder(merged, eligible_ids={'1'}, exact_ids_only=True)
 
 
 if __name__ == '__main__': unittest.main()

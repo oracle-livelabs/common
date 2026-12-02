@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Status settings — LiveLabs Analytics</title>
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261202-assignment-focus">
+  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261125-footer-pagination">
+  <link rel="stylesheet" href="/admin-assets/admin-shell.css?v=20261202-assignment-focus">
+  <script defer src="/admin-assets/admin-shell.js?v=20261108"></script>
+  <script defer src="/admin-assets/status-settings.js?v=20261202-assignment-focus"></script>
+</head>
+<body class="admin-page admin-status-settings-page">
+  <a class="skip-link" href="#status-tabs">Skip to status settings</a>
+  <div class="layout analytics-shell-layout">
+    <!-- ADMIN_NAV -->
+    <main>
+      <header class="page-header admin-hero"><div><p class="eyebrow">Portfolio controls</p><h1>Status settings</h1><p id="identity"></p></div></header>
+      <div class="hero-stripe"></div>
+      <p id="status-message" role="status" aria-live="polite"></p>
+      <div class="status-tabs" id="status-tabs" role="tablist" aria-label="Status settings sections">
+        <button id="definitions-tab" type="button" role="tab" aria-selected="true" aria-controls="definitions-panel">Status definitions</button>
+        <button id="assignments-tab" type="button" role="tab" aria-selected="false" aria-controls="assignments-panel" tabindex="-1">Assigned items</button>
+      </div>
+      <section id="definitions-panel" class="status-panel" role="tabpanel" aria-labelledby="definitions-tab">
+        <div class="status-section-intro"><div><p class="eyebrow">Cleanup workflow</p><h2>Create statuses</h2><p>Give each cleanup status a name and a short definition. Its code is generated once and stays stable when you edit the name.</p></div></div>
+        <form id="status-form" class="status-editor">
+          <input id="status-edit-code" type="hidden">
+          <label>Status name<input id="status-label" maxlength="80" required placeholder="For example, Owner contacted"></label>
+          <label>Definition<textarea id="status-description" maxlength="500" required rows="2" placeholder="Explain what this status means and when to use it."></textarea></label>
+          <label>Priority<select id="status-priority"><option value="critical">Critical</option><option value="high">High</option><option value="standard" selected>Standard</option><option value="low">Low</option></select></label>
+          <div class="status-code-preview"><span>Stable status code</span><code id="status-code-preview">Generated when saved</code><span id="status-color-preview" class="status-priority-chip priority-standard">Standard</span></div>
+          <div class="status-form-actions"><button id="status-save" type="submit">Create status</button><button id="status-cancel" type="button" hidden>Cancel edit</button></div>
+        </form>
+        <div class="status-table-heading"><div><h2>Available statuses</h2><p>Priority controls the status color shown to Admins and authors.</p></div><span id="definition-count" class="admin-count-badge">0 statuses</span></div>
+        <div class="status-table-wrap"><table class="data-table"><thead><tr><th scope="col">Code</th><th scope="col">Status</th><th scope="col">Definition</th><th scope="col">Priority</th><th scope="col">Assigned items</th><th scope="col">Actions</th></tr></thead><tbody id="status-definition-rows"><tr><td colspan="6">Loading statuses…</td></tr></tbody></table></div>
+      </section>
+      <section id="assignments-panel" class="status-panel" role="tabpanel" aria-labelledby="assignments-tab" hidden>
+        <div class="status-section-intro"><div><p class="eyebrow">First cleanup priority</p><h2>Assign a status</h2><p>Search published workshops and sprints by title or LiveLabs ID. Start with items shown in the Disable now table.</p></div><a class="nav-link" href="/dashboard/?view=retirement">Open Disable now</a></div>
+        <form id="assignment-form" class="status-assignment-form">
+          <label>Find a workshop or sprint<input id="item-search" type="search" autocomplete="off" placeholder="Title or LiveLabs ID"></label>
+          <label>Status<select id="assignment-status" required><option value="">Choose a status</option></select></label>
+          <div id="item-results" class="status-item-results" role="listbox" aria-label="Matching workshops and sprints"></div>
+          <div id="selected-item" class="status-selected-item" hidden></div>
+          <button id="assignment-save" type="submit" disabled>Assign status</button>
+        </form>
+        <div class="status-table-heading"><div><h2>Items with a status</h2><p>Open an item to review its details. Authors and Admins see the same assigned status.</p></div><span id="assignment-count" class="admin-count-badge">0 assigned items</span></div>
+        <div class="status-assignment-tools"><label>Search assignments<input id="assignment-search" type="search" placeholder="Title, ID, or status"></label><label>Filter by status<select id="assignment-filter"><option value="">All statuses</option></select></label></div>
+        <div class="status-table-wrap"><table class="data-table"><thead><tr><th scope="col">Workshop or sprint</th><th scope="col">LiveLabs ID</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Definition</th><th scope="col">Details</th><th scope="col">Action</th></tr></thead><tbody id="status-assignment-rows"><tr><td colspan="7">Loading assignments…</td></tr></tbody></table></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

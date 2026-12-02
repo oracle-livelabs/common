@@ -330,6 +330,13 @@
     return text || fallbackTopic;
   }
 
+  function learnerPrompt(prompt) {
+    return compactPrompt(prompt)
+      .replace(/^for\s+[^,;:.]+[,;:]\s*/i, "")
+      .replace(/^(?:(?:build|create|write|design|prepare)\s+)?(?:(?:a|an|the)\s+)?(?:livelabs\s+)?(?:workshop|tutorial|lab)\s+(?:for\s+[^,;:.]+?\s+to\s+|to\s+|about\s+|on\s+)/i, "")
+      .replace(/^(?:learn how to|learn to|show how to)\s+/i, "");
+  }
+
   function sentenceCase(value) {
     var text = normalizeWhitespace(value);
     if (!text) {
@@ -452,6 +459,12 @@
 
   function actionVerb(prompt) {
     var lower = prompt.toLowerCase();
+    var explicit = lower.match(/^(build|create|deploy|migrate|secure|analyze|analyse|implement|configure)\b/);
+    if (explicit) {
+      if (explicit[1] === "create") return "build";
+      if (explicit[1] === "analyse") return "analyze";
+      return explicit[1];
+    }
     if (lower.indexOf("agent") !== -1 || lower.indexOf("chat") !== -1 || lower.indexOf("app") !== -1) {
       return "build";
     }
@@ -471,21 +484,27 @@
   }
 
   function compactTopic(prompt) {
-    var text = compactPrompt(prompt)
-      .replace(/\b(workshop|tutorial|lab|livelabs|live labs|topic|about|for)\b/gi, " ")
-      .replace(/\b(create|build|deploy|learn|show|teach|using|with|on|secure|analyze|analyse|migrate|implement|configure)\b/gi, " ")
-      .replace(/\b(administrator|administrators|architect|architects|analyst|analysts|developer|developers|learner|learners|user|users)\b/gi, " ")
-      .replace(/\b(oracle cloud infrastructure|oracle database|autonomous database|oci|adb|selectai|select ai)\b/gi, " ")
-      .replace(/\b(?:and\s+)?validate\b.*$/i, "")
-      .replace(/\s+/g, " ")
-      .replace(/^[\s,;:.\-]+|[\s,;:.!?\-]+$/g, "")
-      .replace(/^(?:a|an|the)\s+/i, "");
+    var text = prompt
+      .replace(/^(?:create|build|deploy|secure|analyze|analyse|migrate|implement|configure)\s+/i, "")
+      .replace(/\s*,?\s+and\s+validate\b.*$/i, "")
+      .replace(/[\s,;:.!?-]+$/g, "");
 
-    if (!text) {
-      text = compactPrompt(prompt);
+    // Strip a trailing list of known tools while keeping phrases such as
+    // "with persistent memory" and migration sources and destinations.
+    var toolListStart = Array.from(text.matchAll(/\s+(?:using|with|on)\s+/gi)).find(function (match) {
+      var names = text.slice(match.index + match[0].length).toLowerCase().split(/,|\band\b/).map(normalizeWhitespace).filter(Boolean);
+      return names.length && names.every(function (name) {
+        return productCatalog.some(function (product) {
+          return product.label.toLowerCase() === name || product.patterns.indexOf(name) !== -1;
+        });
+      });
+    });
+
+    if (toolListStart) {
+      text = text.slice(0, toolListStart.index);
     }
 
-    return compactText(text, 92);
+    return compactText(text || compactPrompt(prompt), 92);
   }
 
   function productAlreadyInTopic(topic, product) {
@@ -532,11 +551,12 @@
 
   function profile(prompt) {
     var topic = compactPrompt(prompt);
+    var action = learnerPrompt(topic);
     var products = detectProducts(topic);
     var product = primaryProduct(products);
     var audience = detectAudience(topic);
-    var verb = actionVerb(topic);
-    var topicShort = compactTopic(topic);
+    var verb = actionVerb(action);
+    var topicShort = compactTopic(action);
     return {
       topic: topic,
       topicShort: topicShort,
@@ -553,10 +573,15 @@
   function exampleFields(prompt) {
     var data = profile(prompt);
     var topicTitle = titleCase(data.topicShort);
-    var suffix = productAlreadyInTopic(data.topicShort, data.product) ? "" : " with " + data.product;
+    var productJoiner = /\bwith\b/i.test(data.topicShort) ? " using " : " with ";
+    var suffix = productAlreadyInTopic(data.topicShort, data.product) ? "" : productJoiner + data.product;
     var title = titleCase(data.verb + " " + compactText(data.topicShort, 96 - data.verb.length - 1 - suffix.length)) + suffix;
+    var supportingProducts = data.products.filter(function (product) {
+      return !productAlreadyInTopic(data.topicShort, product);
+    });
+    var productContext = supportingProducts.length ? productJoiner + listText(supportingProducts) : "";
     var shortDescription = boundSentence(
-      titleCase(data.verb) + " " + topicTitle + " with " + data.productsText + " through a guided LiveLabs workflow that covers setup, implementation, validation, and handoff.",
+      titleCase(data.verb) + " " + data.topicShort + productContext + " through a guided LiveLabs workflow that covers setup, implementation, validation, and handoff.",
       400
     );
     var longDescription = boundSentence(

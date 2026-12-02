@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/assets/js/page-loading.js?v=20261030-public-scope"></script>
   <link rel="stylesheet" href="/assets/css/page-loading.css?v=20261030-public-scope">
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261113-shared-table-navigation-v2">
-  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261116-admin-theme">
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261123-pagination-footer">
+  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261125-footer-pagination">
   <link rel="stylesheet" href="/admin-assets/inventory.css?v=20261116-admin-inventory-table">
   <link rel="stylesheet" href="/admin-assets/author-contributor-gaps.css?v=20261118-author-contact-coverage-v4">
   <script defer src="/assets/js/report-export.js?v=20261113-page-export"></script>
@@ -31,35 +31,30 @@
           <h2 id="coverage-title">Missing contact review</h2>
           <div class="inventory-heading-actions"><a class="admin-secondary-action" href="/admin/inventory">Portfolio inventory</a><span id="author-contributor-count" class="panel-count" aria-live="polite">—</span></div>
         </div>
-        <div class="coverage-controls coverage-primary-controls">
-          <label class="coverage-search">Search records<input id="gap-search" type="search" placeholder="Title, IDs, author, contact, or source detail"></label>
-          <fieldset class="coverage-contact-group">
-            <legend>Contact emails</legend>
+        <div class="coverage-filter-groups coverage-filter-groups-expanded" aria-label="Missing contact filters">
+          <fieldset class="coverage-filter-group coverage-contact-group">
+            <legend>Search and contact</legend>
+            <label class="coverage-search">Search records<input id="gap-search" type="search" placeholder="Title, IDs, author, contact, or source detail"></label>
             <label>Main author email<select id="author-status"><option value="any">All records</option><option value="missing" selected>Missing email</option><option value="present">Email present</option></select></label>
             <label>Additional contact email<select id="additional-contact-status"><option value="any">All records</option><option value="missing">No additional email</option><option value="present">Email available</option></select></label>
+            <label class="coverage-type">Content type<select id="gap-type"><option value="">All types</option></select></label>
           </fieldset>
-          <label class="coverage-type">Content type<select id="gap-type"><option value="">All types</option></select></label>
+          <fieldset class="coverage-filter-group" data-filter-group="catalog">
+            <legend>Catalog</legend>
+            <label>Category / council<select id="gap-category"><option value="">All categories</option></select></label>
+          </fieldset>
+          <fieldset class="coverage-filter-group" data-filter-group="publishing">
+            <legend>Publishing</legend>
+            <label>Publish type<select id="gap-publish-type"><option value="">All publish types</option></select></label>
+            <label>Publish status<select id="gap-publish-status"><option value="">All publish statuses</option></select></label>
+            <label>Workflow status<select id="gap-workflow"><option value="">All workflow statuses</option></select></label>
+          </fieldset>
+          <fieldset class="coverage-filter-group" data-filter-group="ownership">
+            <legend>Ownership and source</legend>
+            <label>Owner group<select id="gap-owner-group"><option value="">All owner groups</option></select></label>
+            <label>Repository mapping<select id="gap-repository"><option value="">All repository states</option></select></label>
+          </fieldset>
         </div>
-        <details class="coverage-filter-disclosure" id="coverage-filter-disclosure">
-          <summary><span>Additional filters</span><span class="coverage-filter-hint">Category, publishing, workflow, owner and repository</span></summary>
-          <div class="coverage-filter-groups">
-            <fieldset class="coverage-filter-group" data-filter-group="catalog">
-              <legend>Catalog</legend>
-              <label>Category / council<select id="gap-category"><option value="">All categories</option></select></label>
-            </fieldset>
-            <fieldset class="coverage-filter-group" data-filter-group="publishing">
-              <legend>Publishing</legend>
-              <label>Publish type<select id="gap-publish-type"><option value="">All publish types</option></select></label>
-              <label>Publish status<select id="gap-publish-status"><option value="">All publish statuses</option></select></label>
-              <label>Workflow status<select id="gap-workflow"><option value="">All workflow statuses</option></select></label>
-            </fieldset>
-            <fieldset class="coverage-filter-group" data-filter-group="ownership">
-              <legend>Ownership &amp; source</legend>
-              <label>Owner group<select id="gap-owner-group"><option value="">All owner groups</option></select></label>
-              <label>Repository mapping<select id="gap-repository"><option value="">All repository states</option></select></label>
-            </fieldset>
-          </div>
-        </details>
         <div class="coverage-results-toolbar table-controls-toolbar">
           <span id="author-contributor-page-status" class="pagination-range" aria-live="polite">Loading…</span>
           <div class="coverage-table-tools table-toolbar-actions">
@@ -89,5 +84,6 @@
       <footer class="site-footer">Powered by Oracle LiveLabs Team &copy; 2026</footer>
     </main>
   </div>
+  <script defer src="/assets/js/table-bottom-controls.js?v=20261123-pagination-footer"></script>
 </body>
 </html>

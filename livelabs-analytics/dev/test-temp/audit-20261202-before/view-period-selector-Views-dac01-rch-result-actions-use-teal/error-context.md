@@ -1,0 +1,372 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to views table" [ref=e2] [cursor=pointer]:
+    - /url: "#views-top"
+  - generic [ref=e3]:
+    - complementary "Main menu" [ref=e4]:
+      - generic [ref=e5]:
+        - link "LiveLabs Analytics Dashboard" [ref=e6] [cursor=pointer]:
+          - /url: ./dashboard/?view=performance
+          - img "Oracle" [ref=e7]
+        - generic [ref=e8]: LiveLabs Analytics
+      - region "Analytics" [ref=e9]:
+        - generic [ref=e10]:
+          - img [ref=e11]
+          - generic [ref=e12]: Analytics
+          - img [ref=e13]
+        - navigation "Analytics" [ref=e15]:
+          - list [ref=e16]:
+            - listitem [ref=e17]:
+              - link "Dashboard" [ref=e18] [cursor=pointer]:
+                - /url: ./dashboard/?view=performance
+                - img [ref=e19]
+                - generic [ref=e24]: Dashboard
+            - listitem [ref=e25]:
+              - link "Views" [ref=e26] [cursor=pointer]:
+                - /url: ./views/
+                - img [ref=e27]
+                - generic [ref=e29]: Views
+      - region "Navigate to" [ref=e30]:
+        - generic [ref=e31]:
+          - img [ref=e32]
+          - generic [ref=e35]: Navigate to
+          - img [ref=e36]
+        - navigation "Navigate to" [ref=e38]:
+          - list [ref=e39]:
+            - listitem [ref=e40]:
+              - link "LiveLabs" [ref=e41] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/
+                - img [ref=e42]
+                - generic [ref=e45]: LiveLabs
+            - listitem [ref=e46]:
+              - link "WMS" [ref=e47] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/wms
+                - img [ref=e48]
+                - generic [ref=e51]: WMS
+            - listitem [ref=e52]:
+              - link "Author Guide" [ref=e53] [cursor=pointer]:
+                - /url: http://livelabs.oracle.com/author-guide
+                - img [ref=e54]
+                - generic [ref=e57]: Author Guide
+            - listitem [ref=e58]:
+              - link "NoDoc" [ref=e59] [cursor=pointer]:
+                - /url: https://nodoc.oraclecorp.com/
+                - img [ref=e60]
+                - generic [ref=e63]: NoDoc
+    - main [ref=e64]:
+      - generic [ref=e66]:
+        - generic "LiveLabs" [ref=e67]:
+          - img "LiveLabs" [ref=e68]
+        - heading "Workshop and sprint views" [level=1] [ref=e69]
+        - paragraph [ref=e70]: Browse view counts for public, published workshops and sprints.
+      - region "All public workshops and sprints" [ref=e72]:
+        - heading "All public workshops and sprints" [level=2] [ref=e75]
+        - generic [ref=e76]:
+          - generic "Search and filter views" [ref=e77]:
+            - generic [ref=e78]:
+              - generic [ref=e79]: Search
+              - searchbox "Search" [ref=e80]
+            - generic [ref=e81]:
+              - generic [ref=e82]: Author / owner email
+              - searchbox "Author / owner email" [ref=e83]
+            - generic [ref=e84]:
+              - generic [ref=e85]: Additional contact
+              - searchbox "Additional contact" [ref=e86]
+            - generic [ref=e87]:
+              - generic [ref=e88]: Content type
+              - combobox "Content type" [ref=e89]:
+                - option "All types" [selected]
+                - option "Workshops"
+                - option "Sprints"
+            - generic [ref=e90]:
+              - generic [ref=e91]: Council
+              - combobox "Council" [ref=e92]:
+                - option "All councils" [selected]
+                - option "ADB Dedicated"
+                - option "ADB Serverless"
+                - option "AI Services"
+                - option "AI/ML Database"
+                - option "Analytics"
+                - option "APEX"
+                - option "Community"
+                - option "Database"
+                - option "Database - Security"
+                - option "Database - MAA"
+                - option "Database - Spatial and Graph"
+                - option "DB Multicloud"
+                - option "Developers - Converged"
+                - option "Developers - Database"
+                - option "Developers - On Premises"
+                - option "EBS"
+                - option "ExaCS/ExaCC/DBCS"
+                - option "GoldenGate"
+                - option "HPC"
+                - option "MySQL"
+                - option "NoSQL"
+                - option "OCI"
+                - option "OCI Data Science"
+                - option "OCI O&M"
+                - option "OIC - Integration"
+                - option "Oracle Health Platform"
+                - option "Other - I don't see it"
+                - option "WebCenter"
+                - option "Weblogic"
+            - generic [ref=e93]:
+              - generic [ref=e94]: View period
+              - combobox "View period" [ref=e95]:
+                - option "Last 7 Days" [selected]
+                - option "Last 14 Days"
+                - option "Last 30 Days"
+                - option "Last 90 Days"
+                - option "Last 180 Days"
+                - option "Last 12 Months"
+          - generic [ref=e96]:
+            - status [ref=e97]: Showing 1–10 of 872 records
+            - generic [ref=e98]:
+              - group [ref=e100]:
+                - generic "Export visible rows" [ref=e101] [cursor=pointer]
+              - button "Clear filters" [ref=e102] [cursor=pointer]
+              - generic [ref=e103]:
+                - text: Rows
+                - combobox "Rows per page" [ref=e104]:
+                  - option "10" [selected]
+                  - option "25"
+                  - option "50"
+                  - option "100"
+              - button "Previous" [disabled] [ref=e105]
+              - generic [ref=e106]: Page 1 of 88
+              - button "Next" [ref=e107] [cursor=pointer]
+          - generic "Scrollable workshop views results" [ref=e108]:
+            - table [ref=e109]:
+              - rowgroup [ref=e110]:
+                - 'row "# Title Title. Workshop or sprint title from the portfolio record. LiveLabs ID LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item. Type Type. Content type: Workshop or Sprint. Council Council. Council or product area assigned to this item in WMS. Author / owner email Author / owner email. Email address listed for the main author or owner. Additional contact Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address. Views · Last 7 Days ↓ Views · Last 12 Months. Recorded views for the period shown in this column." [ref=e111]':
+                  - columnheader "#" [ref=e112]:
+                    - button "#" [ref=e113] [cursor=pointer]
+                  - columnheader "Title Title. Workshop or sprint title from the portfolio record." [ref=e114]:
+                    - generic [ref=e115]:
+                      - button "Title" [ref=e116] [cursor=pointer]
+                      - button "Title. Workshop or sprint title from the portfolio record." [ref=e117]:
+                        - generic [ref=e118]: i
+                  - columnheader "LiveLabs ID LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item." [ref=e119]:
+                    - generic [ref=e120]:
+                      - button "LiveLabs ID" [ref=e121] [cursor=pointer]
+                      - button "LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item." [ref=e122]:
+                        - generic [ref=e123]: i
+                  - 'columnheader "Type Type. Content type: Workshop or Sprint." [ref=e124]':
+                    - generic [ref=e125]:
+                      - button "Type" [ref=e126] [cursor=pointer]
+                      - 'button "Type. Content type: Workshop or Sprint." [ref=e127]':
+                        - generic [ref=e128]: i
+                  - columnheader "Council Council. Council or product area assigned to this item in WMS." [ref=e129]:
+                    - generic [ref=e130]:
+                      - button "Council" [ref=e131] [cursor=pointer]
+                      - button "Council. Council or product area assigned to this item in WMS." [ref=e132]:
+                        - generic [ref=e133]: i
+                  - columnheader "Author / owner email Author / owner email. Email address listed for the main author or owner." [ref=e134]:
+                    - generic [ref=e135]:
+                      - button "Author / owner email" [ref=e136] [cursor=pointer]
+                      - button "Author / owner email. Email address listed for the main author or owner." [ref=e137]:
+                        - generic [ref=e138]: i
+                  - columnheader "Additional contact Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address." [ref=e139]:
+                    - generic [ref=e140]:
+                      - button "Additional contact" [ref=e141] [cursor=pointer]
+                      - button "Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address." [ref=e142]:
+                        - generic [ref=e143]: i
+                  - columnheader "Views · Last 7 Days ↓ Views · Last 12 Months. Recorded views for the period shown in this column." [ref=e144]:
+                    - generic [ref=e145]:
+                      - button "Views · Last 7 Days ↓" [ref=e146] [cursor=pointer]
+                      - button "Views · Last 12 Months. Recorded views for the period shown in this column." [ref=e147]:
+                        - generic [ref=e148]: i
+              - rowgroup [ref=e149]:
+                - row "Open details for Load and update Moviestream data in Oracle ADW using Data Studio" [ref=e150] [cursor=pointer]:
+                  - cell "1" [ref=e151]
+                  - 'cell "Open item details: Load and update Moviestream data in Oracle ADW using Data Studio" [ref=e152]':
+                    - 'link "Open item details: Load and update Moviestream data in Oracle ADW using Data Studio" [ref=e153]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=901&wms_id=8601
+                      - text: Load and update Moviestream data in Oracle ADW using Data Studio
+                  - 'cell "Open LiveLabs record: Load and update Moviestream data in Oracle ADW using Data Studio" [ref=e154]':
+                    - 'link "Open LiveLabs record: Load and update Moviestream data in Oracle ADW using Data Studio" [ref=e155]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=901&wms_id=8601
+                      - text: "901"
+                  - cell "Workshop" [ref=e156]
+                  - cell "Database" [ref=e157]
+                  - cell "keith.laker@oracle.com" [ref=e158]
+                  - cell "Technical mike.matthews@oracle.com" [ref=e159]:
+                    - generic [ref=e160]:
+                      - generic [ref=e161]: Technical
+                      - generic [ref=e162]: mike.matthews@oracle.com
+                  - cell "45,718" [ref=e163]
+                - 'row "Open details for The Private Agent Factory: Turn Data into Action" [ref=e164] [cursor=pointer]':
+                  - cell "2" [ref=e165]
+                  - 'cell "Open item details: The Private Agent Factory: Turn Data into Action" [ref=e166]':
+                    - 'link "Open item details: The Private Agent Factory: Turn Data into Action" [ref=e167]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4336&wms_id=12015
+                      - text: "The Private Agent Factory: Turn Data into Action"
+                  - 'cell "Open LiveLabs record: The Private Agent Factory: Turn Data into Action" [ref=e168]':
+                    - 'link "Open LiveLabs record: The Private Agent Factory: Turn Data into Action" [ref=e169]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4336&wms_id=12015
+                      - text: "4336"
+                  - cell "Workshop" [ref=e170]
+                  - cell "Database" [ref=e171]
+                  - cell "allen.hosler@oracle.com" [ref=e172]
+                  - cell "Technical arjun.upadhyay@oracle.com" [ref=e173]:
+                    - generic [ref=e174]:
+                      - generic [ref=e175]: Technical
+                      - generic [ref=e176]: arjun.upadhyay@oracle.com
+                  - cell "29,644" [ref=e177]
+                - row "Open details for Load and Analyze Your Data with Oracle Autonomous AI Database" [ref=e178] [cursor=pointer]:
+                  - cell "3" [ref=e179]
+                  - 'cell "Open item details: Load and Analyze Your Data with Oracle Autonomous AI Database" [ref=e180]':
+                    - 'link "Open item details: Load and Analyze Your Data with Oracle Autonomous AI Database" [ref=e181]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=582&wms_id=141
+                      - text: Load and Analyze Your Data with Oracle Autonomous AI Database
+                  - 'cell "Open LiveLabs record: Load and Analyze Your Data with Oracle Autonomous AI Database" [ref=e182]':
+                    - 'link "Open LiveLabs record: Load and Analyze Your Data with Oracle Autonomous AI Database" [ref=e183]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=582&wms_id=141
+                      - text: "582"
+                  - cell "Workshop" [ref=e184]
+                  - cell "Database" [ref=e185]
+                  - cell "lauran.serhal@oracle.com" [ref=e186]
+                  - cell "Technical nilay.panchal@oracle.com" [ref=e187]:
+                    - generic [ref=e188]:
+                      - generic [ref=e189]: Technical
+                      - generic [ref=e190]: nilay.panchal@oracle.com
+                  - cell "22,422" [ref=e191]
+                - row "Open details for Build a Data Lake with Autonomous AI Lakehouse" [ref=e192] [cursor=pointer]:
+                  - cell "4" [ref=e193]
+                  - 'cell "Open item details: Build a Data Lake with Autonomous AI Lakehouse" [ref=e194]':
+                    - 'link "Open item details: Build a Data Lake with Autonomous AI Lakehouse" [ref=e195]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3689&wms_id=11351
+                      - text: Build a Data Lake with Autonomous AI Lakehouse
+                  - 'cell "Open LiveLabs record: Build a Data Lake with Autonomous AI Lakehouse" [ref=e196]':
+                    - 'link "Open LiveLabs record: Build a Data Lake with Autonomous AI Lakehouse" [ref=e197]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3689&wms_id=11351
+                      - text: "3689"
+                  - cell "Workshop" [ref=e198]
+                  - cell "ADB Serverless" [ref=e199]
+                  - cell "lauran.serhal@oracle.com" [ref=e200]
+                  - cell "Technical alexey.filanovskiy@oracle.com" [ref=e201]:
+                    - generic [ref=e202]:
+                      - generic [ref=e203]: Technical
+                      - generic [ref=e204]: alexey.filanovskiy@oracle.com
+                  - cell "21,825" [ref=e205]
+                - row "Open details for Manage and Monitor Autonomous AI Database" [ref=e206] [cursor=pointer]:
+                  - cell "5" [ref=e207]
+                  - 'cell "Open item details: Manage and Monitor Autonomous AI Database" [ref=e208]':
+                    - 'link "Open item details: Manage and Monitor Autonomous AI Database" [ref=e209]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=553&wms_id=142
+                      - text: Manage and Monitor Autonomous AI Database
+                  - 'cell "Open LiveLabs record: Manage and Monitor Autonomous AI Database" [ref=e210]':
+                    - 'link "Open LiveLabs record: Manage and Monitor Autonomous AI Database" [ref=e211]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=553&wms_id=142
+                      - text: "553"
+                  - cell "Workshop" [ref=e212]
+                  - cell "Database" [ref=e213]
+                  - cell "lauran.serhal@oracle.com" [ref=e214]
+                  - cell "Technical nilay.panchal@oracle.com" [ref=e215]:
+                    - generic [ref=e216]:
+                      - generic [ref=e217]: Technical
+                      - generic [ref=e218]: nilay.panchal@oracle.com
+                  - cell "21,649" [ref=e219]
+                - row "Open details for Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee" [ref=e220] [cursor=pointer]:
+                  - cell "6" [ref=e221]
+                  - 'cell "Open item details: Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee" [ref=e222]':
+                    - 'link "Open item details: Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee" [ref=e223]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3793&wms_id=11474
+                      - text: Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee
+                  - 'cell "Open LiveLabs record: Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee" [ref=e224]':
+                    - 'link "Open LiveLabs record: Deploy APEX Apps In The Time It Takes To Make Your Morning Coffee" [ref=e225]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3793&wms_id=11474
+                      - text: "3793"
+                  - cell "Workshop" [ref=e226]
+                  - cell "Developers - Database" [ref=e227]
+                  - cell "zachary.talke@oracle.com" [ref=e228]
+                  - cell "—" [ref=e229]
+                  - cell "19,639" [ref=e230]
+                - row "Open details for League of Legends Machine Learning with OCI - Data Extraction" [ref=e231] [cursor=pointer]:
+                  - cell "7" [ref=e232]
+                  - 'cell "Open item details: League of Legends Machine Learning with OCI - Data Extraction" [ref=e233]':
+                    - 'link "Open item details: League of Legends Machine Learning with OCI - Data Extraction" [ref=e234]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3398&wms_id=11226
+                      - text: League of Legends Machine Learning with OCI - Data Extraction
+                  - 'cell "Open LiveLabs record: League of Legends Machine Learning with OCI - Data Extraction" [ref=e235]':
+                    - 'link "Open LiveLabs record: League of Legends Machine Learning with OCI - Data Extraction" [ref=e236]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3398&wms_id=11226
+                      - text: "3398"
+                  - cell "Workshop" [ref=e237]
+                  - cell "OCI Data Science" [ref=e238]
+                  - cell "ignacio.m.martinez@oracle.com" [ref=e239]
+                  - cell "Support victor.martin.alvarez@oracle.com" [ref=e240]:
+                    - generic [ref=e241]:
+                      - generic [ref=e242]: Support
+                      - generic [ref=e243]: victor.martin.alvarez@oracle.com
+                  - cell "18,755" [ref=e244]
+                - row "Open details for Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing" [ref=e245] [cursor=pointer]:
+                  - cell "8" [ref=e246]
+                  - 'cell "Open item details: Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing" [ref=e247]':
+                    - 'link "Open item details: Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing" [ref=e248]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3403&wms_id=11228
+                      - text: Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing
+                  - 'cell "Open LiveLabs record: Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing" [ref=e249]':
+                    - 'link "Open LiveLabs record: Try Machine Learning and Predict Optimal Pit Strategy with Oracle Red Bull Racing" [ref=e250]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3403&wms_id=11228
+                      - text: "3403"
+                  - cell "Workshop" [ref=e251]
+                  - cell "OCI Data Science" [ref=e252]
+                  - cell "ignacio.m.martinez@oracle.com" [ref=e253]
+                  - cell "Support victor.martin.alvarez@oracle.com" [ref=e254]:
+                    - generic [ref=e255]:
+                      - generic [ref=e256]: Support
+                      - generic [ref=e257]: victor.martin.alvarez@oracle.com
+                  - cell "17,443" [ref=e258]
+                - row "Open details for Get started with AI Agents using Select AI on Autonomous AI Database" [ref=e259] [cursor=pointer]:
+                  - cell "9" [ref=e260]
+                  - 'cell "Open item details: Get started with AI Agents using Select AI on Autonomous AI Database" [ref=e261]':
+                    - 'link "Open item details: Get started with AI Agents using Select AI on Autonomous AI Database" [ref=e262]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4229&wms_id=11895
+                      - text: Get started with AI Agents using Select AI on Autonomous AI Database
+                  - 'cell "Open LiveLabs record: Get started with AI Agents using Select AI on Autonomous AI Database" [ref=e263]':
+                    - 'link "Open LiveLabs record: Get started with AI Agents using Select AI on Autonomous AI Database" [ref=e264]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4229&wms_id=11895
+                      - text: "4229"
+                  - cell "Workshop" [ref=e265]
+                  - cell "AI/ML Database" [ref=e266]
+                  - cell "sarika.surampudi@oracle.com" [ref=e267]
+                  - cell "Support sherry.lamonica@oracle.com" [ref=e268]:
+                    - generic [ref=e269]:
+                      - generic [ref=e270]: Support
+                      - generic [ref=e271]: sherry.lamonica@oracle.com
+                  - cell "17,277" [ref=e272]
+                - row "Open details for Implement Data Sharing with Oracle Autonomous AI Database Data Studio" [ref=e273] [cursor=pointer]:
+                  - cell "10" [ref=e274]
+                  - 'cell "Open item details: Implement Data Sharing with Oracle Autonomous AI Database Data Studio" [ref=e275]':
+                    - 'link "Open item details: Implement Data Sharing with Oracle Autonomous AI Database Data Studio" [ref=e276]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3771&wms_id=11466
+                      - text: Implement Data Sharing with Oracle Autonomous AI Database Data Studio
+                  - 'cell "Open LiveLabs record: Implement Data Sharing with Oracle Autonomous AI Database Data Studio" [ref=e277]':
+                    - 'link "Open LiveLabs record: Implement Data Sharing with Oracle Autonomous AI Database Data Studio" [ref=e278]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3771&wms_id=11466
+                      - text: "3771"
+                  - cell "Workshop" [ref=e279]
+                  - cell "ADB Serverless" [ref=e280]
+                  - cell "lauran.serhal@oracle.com" [ref=e281]
+                  - cell "Technical alexey.filanovskiy@oracle.com" [ref=e282]:
+                    - generic [ref=e283]:
+                      - generic [ref=e284]: Technical
+                      - generic [ref=e285]: alexey.filanovskiy@oracle.com
+                  - cell "17,034" [ref=e286]
+          - group "Table pagination" [ref=e287]:
+            - generic [ref=e288]:
+              - text: Rows per page
+              - combobox "Rows per page" [ref=e289]:
+                - option "10" [selected]
+                - option "25"
+                - option "50"
+                - option "100"
+            - button "Previous" [disabled] [ref=e290]
+            - generic [ref=e291]: Page 1 of 88
+            - button "Next" [ref=e292] [cursor=pointer]
+      - generic [ref=e293]: Powered by Oracle LiveLabs Team © 2026
+```

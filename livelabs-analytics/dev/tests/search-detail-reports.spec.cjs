@@ -179,8 +179,8 @@ test("public workshop and sprint details copy and export their displayed content
     await expect(actions).toHaveText(["Copy link"]);
     await expect(view.locator('.search-view-actions [data-back-dashboard]')).toHaveCount(0);
     await expect(view.locator(".search-view-header [data-copy-value]")).toHaveCount(0);
-    const latest = view.locator('.search-result-card[data-summary-key="update"]');
-    const latestButton = latest.getByRole("button", { name: "Copy WMS last update", exact: true });
+    const latest = view.locator('.search-result-card[data-summary-key="github"]');
+    const latestButton = latest.getByRole("button", { name: "Copy Last workshop file update", exact: true });
     await expect(latestButton).toHaveCSS("opacity", "0");
     await latest.locator('dd').hover();
     await expect(latestButton).toHaveCSS("opacity", "1");
@@ -200,7 +200,7 @@ test("public workshop and sprint details copy and export their displayed content
     const { rows, filename } = await downloadReport(page);
     expect(filename).toMatch(/-report\.csv$/);
     expect(rows).toContainEqual(["Page Overview", "N/A", "Title", record.title]);
-    expect(rows).toContainEqual(["Summary", "N/A", "WMS last update", expectedLatest]);
+    expect(rows).toContainEqual(["Summary", "N/A", "Last workshop file update", expectedLatest]);
     expect(rows.some(row => row[0] === 'Source details')).toBe(true);
     expect(rows.some(row => row[0] === 'Score and evidence' && row[2].includes('Baseline weight'))).toBe(true);
     const displayed = await view.locator('[data-copy-value]').evaluateAll(buttons=>buttons.map(button=>button.dataset.copyValue));

@@ -13,6 +13,17 @@ const replaceExisting = args.includes("--replace");
 const stateFlag = args.indexOf('--dashboard-state');
 if (stateFlag >= 0 && !args[stateFlag + 1]) throw new Error('--dashboard-state requires a reviewed public export.');
 const stateInput = stateFlag >= 0 ? path.resolve(root, args[stateFlag + 1]) : null;
+const option = name => {
+  const index = args.indexOf(name);
+  if (index < 0) return null;
+  if (!args[index + 1] || args[index + 1].startsWith('--')) throw new Error(`${name} requires a value.`);
+  return args[index + 1];
+};
+const cleanupSnapshot = option('--cleanup-snapshot');
+const approvedCleanupHash = option('--approved-cleanup-sha256');
+if (Boolean(cleanupSnapshot) !== Boolean(approvedCleanupHash) || (cleanupSnapshot && !stateInput)) {
+  throw new Error('Cleanup publication requires the reviewed --cleanup-snapshot, --approved-cleanup-sha256 and --dashboard-state.');
+}
 const allowMissingQa = args.includes('--allow-missing-qa');
 const includeFileFallback = args.includes("--include-file-fallback");
 const compactLayout = args.includes('--compact');
@@ -26,6 +37,7 @@ if (args.includes("--help") || args.includes("-h")) {
   console.log("Use --allow-missing-qa only for an explicitly incomplete Analytics-only preview; it cannot pass promotion preflight.");
   console.log("Builds in a sibling staging directory, verifies the manifest, then atomically promotes the result.");
   console.log('--compact groups all runtime JSON and optional offline payloads under assets/data.');
+  console.log('Add --cleanup-snapshot <file> --approved-cleanup-sha256 <hash> for an approved Monday cleanup release.');
   console.log("Existing output is preserved unless --replace is explicit; replacement keeps a dated previous directory.");
   process.exit(0);
 }
@@ -41,7 +53,9 @@ if (fs.existsSync(output) && !replaceExisting) {
 // Packaging must never regenerate reviewed source pages, data or fragments.
 childProcess.execFileSync("python", [path.join(root, "dev/scripts/build-author-reports.py"), "--check"], {cwd: root, stdio: "inherit"});
 childProcess.execFileSync("python", [path.join(root, "dev/scripts/build-page-entrypoints.py"), "--check"], { cwd: root, stdio: "inherit" });
-childProcess.execFileSync(process.execPath, [path.join(root, "dev/scripts/build-public-inventory.mjs"), "--check"], { cwd: root, stdio: "inherit" });
+childProcess.execFileSync(process.execPath, [
+  path.join(root, "dev/scripts/build-public-inventory.mjs"), "--check", "--accept-retained-evaluation-date"
+], { cwd: root, stdio: "inherit" });
 const publicInventory = path.join(root, "inventory", "data", "public_portfolio_inventory.json");
 const sourcePayload = JSON.parse(fs.readFileSync(path.join(root, "inventory/data/portfolio_inventory.json"), "utf8"));
 const publicPayload = JSON.parse(fs.readFileSync(publicInventory, "utf8"));
@@ -118,6 +132,12 @@ try {
     if (!fs.existsSync(source)) throw new Error(`Missing release input: ${sourceRelativePath}`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.cpSync(source, target, { recursive: true, filter: file => path.resolve(file) !== path.join(root, 'assets/data/dashboard-state.json') });
+    if (targetRelativePath.endsWith('index.html')) {
+      const html = fs.readFileSync(target, 'utf8');
+      const staticHtml = html.replace(/<html\b/i, '<html data-analytics-delivery="static"');
+      if (staticHtml === html) throw new Error(`Cannot mark static delivery on ${targetRelativePath}.`);
+      fs.writeFileSync(target, staticHtml, 'utf8');
+    }
   }
 
   if (compactLayout) {
@@ -131,6 +151,7 @@ try {
   }
 
   let stateEvidence = null;
+  let cleanupEvidence = null;
   if (stateInput) {
     const state = JSON.parse(fs.readFileSync(stateInput, 'utf8'));
     const evidence = state.releaseEvidence;
@@ -142,7 +163,16 @@ try {
         || (item.scoreState !== 'scored' && item.jenkinsErrorScore !== null))) {
       throw new Error('Jenkins export is stale, outside the public cohort, or lacks current score validity. Re-export from the reviewed local service.');
     }
-    fs.copyFileSync(stateInput, path.join(staging, 'assets/data/dashboard-state.json'));
+    const packagedState = {configured: state.configured, state: state.state, qaReportMerge: state.qaReportMerge, releaseEvidence: evidence};
+    if (cleanupSnapshot) {
+      const cleanup = JSON.parse(childProcess.execFileSync('python', [path.join(root, 'dev/scripts/cleanup_release.py'),
+        'prepare', '--snapshot', path.resolve(root, cleanupSnapshot), '--approved-sha256', approvedCleanupHash],
+        { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }));
+      packagedState.cleanupReview = cleanup.cleanupReview;
+      packagedState.cleanupPublishedAt = cleanup.cleanupPublishedAt;
+      cleanupEvidence = cleanup.evidence;
+    }
+    fs.writeFileSync(path.join(staging, 'assets/data/dashboard-state.json'), JSON.stringify(packagedState) + '\n', 'utf8');
     stateEvidence = evidence;
   }
 
@@ -164,11 +194,14 @@ try {
     data_scope: inventoryData.metadata?.data_scope || "public_published",
     update_evidence_classified_records: records.filter(record => record.sourceFlags?.github_update_evidence_source).length,
     latest_github_update_records: records.filter(record => record.sourceFlags?.github_update_evidence_available).length,
-    wms_metadata_fallback_records: records.filter(record => !record.sourceFlags?.github_update_evidence_available).length,
+    historical_github_date_records: inventoryData.metadata?.workshop_updates?.retained_historical_github_date_records ?? null,
+    update_evidence_unavailable_records: inventoryData.metadata?.workshop_updates?.evidence_unavailable_records ?? null,
+    wms_metadata_fallback_records: inventoryData.metadata?.workshop_updates?.wms_metadata_fallback_records ?? null,
   };
-  manifest.admin_service = { runtime: "separate authenticated service", entry_point: "/admin", dashboard_management_page: "/admin/dashboard-management", inventory_page: "/admin/inventory", full_inventory_in_static_bundle: false, included_in_static_bundle: false };
+  manifest.admin_service = { runtime: "separate authenticated service", entry_point: "/admin", status_settings_page: "/admin/status-settings", inventory_page: "/admin/inventory", missing_contact_page: "/admin/inventory/author-contributor-gaps", jenkins_reports_page: "/admin/jenkins", full_inventory_in_static_bundle: false, included_in_static_bundle: false };
   manifest.file_url_fallback_included = includeFileFallback;
-  manifest.jenkins_delivery = stateEvidence ? {mode: 'reviewed static projection', static_overlay_included: true, evidence: stateEvidence} : { mode: "live API required", static_overlay_included: false, note: "The saved Jenkins overlay is not part of this static package. Export a reviewed cohort-scoped snapshot or route the API through an authenticated service before promotion." };
+  manifest.jenkins_delivery = stateEvidence ? {mode: 'reviewed static projection', static_overlay_included: true, evidence: stateEvidence} : { mode: 'incomplete static preview', static_overlay_included: false, note: 'Export a reviewed cohort-scoped snapshot before promotion.' };
+  manifest.cleanup_delivery = cleanupEvidence ? {mode: 'reviewed Monday snapshot', ...cleanupEvidence} : { mode: 'unpublished preview' };
   manifest.canonical_page = "dashboard/index.html";
   manifest.entry_points = ['/', '/dashboard/', '/views/', '/search/'];
   manifest.runtime_layout = compactLayout ? 'compact-assets' : 'legacy-compatible';

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find public workshops and sprints. Check their recent activity and review status.">
+  <meta name="description" content="Find your workshop or sprint to see what needs attention.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>LiveLabs Analytics</title>
@@ -11,64 +11,88 @@
   <link rel="stylesheet" href="./assets/css/page-loading.css?v=20261116-recovery-v1">
   <link rel="icon" href="./assets/images/oracle-logo-white.svg" type="image/svg+xml">
 
-  <link rel="stylesheet" href="./assets/css/dashboard.css?v=20261116-search-without-score">
+  <link rel="stylesheet" href="./assets/css/dashboard.css?v=20261127-announcement-contrast">
 
-  <link rel="stylesheet" href="./assets/css/tables.css?v=20261116-view-periods-v2">
+  <link rel="stylesheet" href="./assets/css/tables.css?v=20261127-header-tooltip-spacing">
 </head>
 <body class="analytics-primary-nav">
   <a class="skip-link" href="#dashboard-top">Skip to dashboard content</a>
   <div class="sr-only" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></div>
   <div class="layout">
     <aside class="rail" id="analytics-menu" aria-label="Main menu"><div class="brand">
-<a class="brand-mark" href="./dashboard/?view=performance" data-dashboard-home aria-label="Back to LiveLabs Analytics dashboard"><img src="./assets/images/oracle-logo-white.svg" alt="Oracle"></a><span>LiveLabs Analytics</span>
+<a class="brand-mark" href="./dashboard/?view=retirement" data-dashboard-home aria-label="Back to LiveLabs Analytics dashboard"><img src="./assets/images/oracle-logo-white.svg" alt="Oracle"></a><span>LiveLabs Analytics</span>
 </div>
 <section class="sidebar-search" aria-label="Search"><label for="global-workshop-search">Search</label><span class="search-box"><input id="global-workshop-search" type="search" autocomplete="off" placeholder="Title, ID, author, keyword"><button class="search-clear-button" type="button" data-search-clear aria-label="Clear search" hidden><svg viewbox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></span><div class="search-status" data-search-status role="status" aria-live="polite" aria-atomic="true" hidden></div>
-<div class="search-results" data-search-results></div></section><nav class="nav-list" aria-label="Analytics pages"><a href="./dashboard/?view=performance" aria-current="true" data-dashboard-view="performance"><svg class="nav-icon" viewbox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"></rect><rect x="13" y="4" width="7" height="7"></rect><rect x="4" y="13" width="7" height="7"></rect><rect x="13" y="13" width="7" height="7"></rect></svg><span>Dashboard</span></a><a href="./views/" data-page-navigation="true"><svg class="nav-icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 3-3 3 2 5-6"></path></svg><span>Views</span></a></nav><a class="admin-entry-button" href="./admin/" data-admin-link hidden><svg class="admin-entry-icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"></path><path d="M12 18v3"></path><path d="M4.9 4.9l2.1 2.1"></path><path d="M17 17l2.1 2.1"></path><path d="M3 12h3"></path><path d="M18 12h3"></path><circle cx="12" cy="12" r="4"></circle></svg><span>Admin Panel</span></a></aside>
+<div class="search-results" data-search-results></div></section><section class="nav-list analytics-dropdown" aria-labelledby="analytics-navigation-heading">
+        <div class="resources-heading" id="analytics-navigation-heading">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 16v-4"></path><path d="M12 16V8"></path><path d="M16 16v-6"></path></svg>
+          <span>Analytics</span>
+          <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+        <nav class="analytics-nav" aria-label="Analytics">
+          <ul class="resources-list analytics-list">
+            <li><a href="./dashboard/?view=retirement" aria-current="true" data-dashboard-view="retirement"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"></rect><rect x="13" y="4" width="7" height="7"></rect><rect x="4" y="13" width="7" height="7"></rect><rect x="13" y="13" width="7" height="7"></rect></svg><span>Dashboard</span></a></li>
+            <li><a href="./views/" data-page-navigation="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 3-3 3 2 5-6"></path></svg><span>Views</span></a></li>
+          </ul>
+        </nav>
+      </section><section class="resources-dropdown" aria-labelledby="resource-navigation-heading">
+        <div class="resources-heading" id="resource-navigation-heading">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2.1 5-4.9 2 2-4.9 5-2.1Z"></path></svg>
+          <span>Navigate to</span>
+          <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+        <nav class="resources-nav" aria-label="Navigate to">
+          <ul class="resources-list">
+            <li><a href="https://livelabs.oracle.com/" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M8 15h8"></path><path d="m9 18 2 1 2-1 2 1"></path></svg><span>LiveLabs</span></a></li>
+            <li><a href="https://livelabs.oracle.com/wms" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path></svg><span>WMS</span></a></li>
+            <li><a href="http://livelabs.oracle.com/author-guide" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5Z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"></path></svg><span>Author Guide</span></a></li>
+            <li><a href="https://nodoc.oraclecorp.com/" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"></path><path d="M14 3v5h5M8 12h8M8 16h8"></path></svg><span>NoDoc</span></a></li>
+          </ul>
+        </nav>
+      </section><a class="admin-entry-button" href="./admin/" data-admin-link hidden><svg class="admin-entry-icon" viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"></path><path d="M12 18v3"></path><path d="M4.9 4.9l2.1 2.1"></path><path d="M17 17l2.1 2.1"></path><path d="M3 12h3"></path><path d="M18 12h3"></path><circle cx="12" cy="12" r="4"></circle></svg><span>Admin Panel</span></a></aside>
     <main id="dashboard-top" tabindex="-1">
       <header class="page-header" id="overview" data-dashboard-page="all">
         <div>
           <div class="hero-logo" aria-label="LiveLabs"><img src="./assets/images/livelabs-logo-white.svg" alt="LiveLabs"></div>
           <h1>LiveLabs Analytics</h1>
-          <p class="intro">Find public workshops and sprints. Check their recent activity and review status.</p>
+          <p class="intro">Find your workshop or sprint to see what needs attention.</p>
+          <p class="cleanup-weekly-schedule-note" data-cleanup-weekly-schedule>Review recommendations are published every two weeks on Mondays after Admin approval.</p>
         </div>
       </header>
       <div class="hero-stripe" aria-hidden="true" data-dashboard-page="all"></div>
-      <section class="overview-portfolio-stats" id="portfolio-stats" data-dashboard-page="all" aria-label="Portfolio statistics">
-  <div class="metric-band" aria-label="Public portfolio signals" data-public-stats="true">
-    <article class="metric-card"><span>Public and published</span><strong data-overview-metric="public-count" aria-busy="true"><span class="metric-loading-placeholder" aria-hidden="true"></span></strong><small data-overview-note="public-breakdown">Workshop and sprint counts</small></article>
-    <article class="metric-card"><span>P1 findings to review</span><strong data-overview-metric="jenkins-p1-count" aria-busy="true"><span class="metric-loading-placeholder" aria-hidden="true"></span></strong><small>Check learner blockers first</small></article>
-    <article class="metric-card"><span>Items with errors</span><strong data-overview-metric="error-items-count" aria-busy="true"><span class="metric-loading-placeholder" aria-hidden="true"></span></strong><small>Items with P2 or P3 findings</small></article>
-    <p class="qa-metrics-load-status" data-qa-metrics-status role="status" aria-live="polite" hidden></p>
-  </div>
-</section>
+
+<p class="cleanup-weekly-note" data-cleanup-weekly-update aria-live="polite" hidden></p>
 <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections" data-dashboard-page="all">
-  <button id="dashboard-tab-performance" type="button" role="tab" aria-selected="true" aria-controls="top-performers" data-dashboard-tab="performance">Top Performers</button>
-  <button id="dashboard-tab-urgent" type="button" role="tab" aria-selected="false" aria-controls="jenkins-p1-slot" data-dashboard-tab="urgent" tabindex="-1">P1 urgent action</button>
-  <button id="dashboard-tab-at-risk" type="button" role="tab" aria-selected="false" aria-controls="at-risk-content" data-dashboard-tab="at-risk" tabindex="-1">At-risk</button>
-  <button id="dashboard-tab-retirement" type="button" role="tab" aria-selected="false" aria-controls="retire-now-content" data-dashboard-tab="retirement" tabindex="-1">Retirement review</button>
+  <button id="dashboard-tab-retirement" type="button" role="tab" aria-selected="true" aria-controls="retire-now-content" data-dashboard-tab="retirement"><span class="dashboard-tab-icon"><svg viewBox="0 0 20 20" focusable="false" aria-hidden="true"><circle cx="10" cy="10" r="7.2"></circle><path d="M10 5.6v5.1M10 13.7h.01"></path></svg></span><span>Disable now</span></button>
+  <button id="dashboard-tab-at-risk" type="button" role="tab" aria-selected="false" aria-controls="at-risk-content" data-dashboard-tab="at-risk" tabindex="-1"><span class="dashboard-tab-icon"><svg viewBox="0 0 20 20" focusable="false" aria-hidden="true"><path d="M10 2.6 18 16.8H2z"></path><path d="M10 7v4.4m0 2.1h.01"></path></svg></span><span>At risk of disablement</span></button>
+  <button id="dashboard-tab-performance" type="button" role="tab" aria-selected="false" aria-controls="top-performers" data-dashboard-tab="performance" tabindex="-1"><span class="dashboard-tab-icon"><svg viewBox="0 0 20 20" focusable="false" aria-hidden="true"><path d="m10 2.3 2.25 4.56 5.03.73-3.64 3.55.86 5.01L10 13.78l-4.5 2.37.86-5.01L2.72 7.59l5.03-.73z"></path></svg></span><span>Top Performers</span></button>
 </nav>
-<section class="section lazy-section dashboard-tab-panel" id="top-performers" role="tabpanel" aria-labelledby="dashboard-tab-performance" tabindex="0" data-dashboard-page="performance" data-lazy-section="top-performers" data-lazy-src="./assets/fragments/top-performers.html?v=20261116-recovery-v1" aria-busy="true"><div class="section-head">
-<div class="section-head-top"><h2>Top Performers</h2></div>
-<p>Explore content ranked by demand, freshness and QA results.</p>
+<section class="section lazy-section dashboard-tab-panel" id="retire-now-content" role="tabpanel" aria-labelledby="dashboard-tab-retirement" tabindex="0" data-dashboard-page="retirement" data-lazy-section="retire-now-content" data-lazy-src="./assets/fragments/retire-now-content.html?v=20261202-author-guidance" aria-busy="true"><div class="section-head">
+<div class="section-head-top"><h2>Disable now</h2></div>
+<p>Fix the P1 issue or review the proposed retirement.</p>
 </div>
-<div class="lazy-section-panel"><p class="lazy-section-status" role="status">Loading performance tables…</p></div></section>
-<section id="jenkins-p1-slot" class="section dashboard-tab-panel" role="tabpanel" aria-labelledby="dashboard-tab-urgent" tabindex="0" data-dashboard-page="urgent" hidden></section>
-<section class="section lazy-section dashboard-tab-panel" id="at-risk-content" role="tabpanel" aria-labelledby="dashboard-tab-at-risk" tabindex="0" data-dashboard-page="at-risk" data-lazy-section="at-risk-content" data-lazy-src="./assets/fragments/at-risk-content.html?v=20261116-recovery-v1" aria-busy="true" hidden><div class="section-head">
-<div class="section-head-top"><h2>At-risk</h2></div>
-<p>Review content by demand, age and QA findings.</p>
+<div class="lazy-section-panel"><p class="lazy-section-status" role="status">Loading retirement tables…</p></div></section>
+<section class="section lazy-section dashboard-tab-panel" id="at-risk-content" role="tabpanel" aria-labelledby="dashboard-tab-at-risk" tabindex="0" data-dashboard-page="at-risk" data-lazy-section="at-risk-content" data-lazy-src="./assets/fragments/at-risk-content.html?v=20261202-author-guidance" aria-busy="true" hidden><div class="section-head">
+<div class="section-head-top"><h2>At risk of disablement</h2></div>
+<p>Update this item or confirm it should stay available.</p>
 </div>
 <div class="lazy-section-panel"><p class="lazy-section-status" role="status">Loading at-risk tables…</p></div></section>
-<section class="section lazy-section dashboard-tab-panel" id="retire-now-content" role="tabpanel" aria-labelledby="dashboard-tab-retirement" tabindex="0" data-dashboard-page="retirement" data-lazy-section="retire-now-content" data-lazy-src="./assets/fragments/retire-now-content.html?v=20261116-recovery-v1" aria-busy="true" hidden><div class="section-head">
-<div class="section-head-top"><h2>Retirement review</h2></div>
-<p>Review removal requests and low-demand content before deciding what to retire.</p>
+<section class="section lazy-section dashboard-tab-panel" id="top-performers" role="tabpanel" aria-labelledby="dashboard-tab-performance" tabindex="0" data-dashboard-page="performance" data-lazy-section="top-performers" data-lazy-src="./assets/fragments/top-performers.html?v=20261202-author-guidance" aria-busy="true" hidden><div class="section-head">
+<div class="section-head-top"><h2>Top Performers</h2></div>
+<p>Keep these popular items current and use them as examples.</p>
 </div>
-<div class="lazy-section-panel"><p class="lazy-section-status" role="status">Loading retirement tables…</p></div></section><footer class="site-footer">Powered by Oracle LiveLabs Team © 2026</footer>
+<div class="lazy-section-panel"><p class="lazy-section-status" role="status">Loading performance tables…</p></div></section><footer class="site-footer">Powered by Oracle LiveLabs Team © 2026</footer>
     </main>
   </div>
 
   <script src="./assets/js/report-export.js?v=20261116-recovery-v1"></script>
-  <script src="./assets/js/author-report.js?v=20261116-view-periods-v2"></script>
+  <script src="./assets/data/github-workshop-update-dates.js?v=20261125-github-path-dates"></script>
+  <script src="./assets/js/author-report.js?v=20261123-cleanup-review"></script>
   <script src="./assets/js/view-periods.js?v=20261116-views"></script>
-  <script src="./assets/js/dashboard.js?v=20261117-table-copy-cleanup-v1"></script>
+  <script src="./assets/js/contact-fields.js?v=20261120-contact-fallback-v1"></script>
+  <script src="./assets/js/table-header-help.js?v=20261202-last-update"></script>
+  <script src="./assets/js/live-stack-scope.js?v=20261125-search-only"></script>
+  <script src="./assets/js/dashboard.js?v=20261202-dashboard-review-v3"></script>
+  <script src="./assets/js/table-bottom-controls.js?v=20261123-pagination-footer"></script>
   </body>
 </html>

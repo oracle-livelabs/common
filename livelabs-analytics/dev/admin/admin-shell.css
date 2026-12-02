@@ -11,11 +11,13 @@ body .analytics-navigation > summary { display:none; }
 body .analytics-nav-content { display:flex; flex:1; flex-direction:column; min-height:calc(100vh - 142px); }
 body .analytics-nav-label { margin:20px 12px 12px; color:#d8d2cc; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
 body .analytics-nav { display:grid; gap:4px; padding:0; margin:0; }
-body .analytics-nav a { display:block; margin:0; padding:10px 12px; border:0; border-left:3px solid transparent; border-radius:6px; background:transparent; color:#fff; font-size:14px; line-height:1.5; text-decoration:none; }
+body .analytics-nav a { display:flex; align-items:center; gap:10px; margin:0; padding:10px 12px; border:0; border-left:3px solid transparent; border-radius:6px; background:transparent; color:#fff; font-size:14px; line-height:1.5; text-decoration:none; }
 body .analytics-nav a:hover,body .analytics-nav a[aria-current="page"] { background:#4b514e; color:#fff; }
 body .analytics-nav a[aria-current="page"] { border-left-color:#72a7a0; font-weight:600; }
+.analytics-nav-icon { display:block; width:18px; height:18px; flex:0 0 18px; color:#d8d2cc; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+body .analytics-nav a:hover .analytics-nav-icon,body .analytics-nav a[aria-current="page"] .analytics-nav-icon { color:#fff; }
 body .analytics-nav-footer { display:grid; gap:8px; margin-top:auto; padding-top:24px; }
-body .analytics-back,body .analytics-signout { box-sizing:border-box; display:block; width:100%; min-height:40px; margin:0; padding:9px 12px; border:1px solid #817a74; border-radius:6px; background:#4b4744; color:#fff; font:600 13px/1.5 "Oracle Sans",Arial,sans-serif; text-align:center; text-decoration:none; cursor:pointer; }
+body .analytics-back,body .analytics-signout { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:40px; margin:0; padding:9px 12px; border:1px solid #817a74; border-radius:6px; background:#4b4744; color:#fff; font:600 13px/1.5 "Oracle Sans",Arial,sans-serif; text-align:center; text-decoration:none; cursor:pointer; }
 body .analytics-signout { border-color:transparent; background:transparent; font-weight:400; }
 body .analytics-back:hover,body .analytics-signout:hover { background:#5b5652; color:#fff; }
 body .analytics-nav-status { margin:0; font-size:12px; color:#fff; }
@@ -42,9 +44,6 @@ body .analytics-rail :focus-visible { outline:2px solid #fff; outline-offset:3px
 .admin-page .analytics-shell-layout :is(button,a,input,select,textarea,summary):focus-visible { outline-color:#4f7d7b; }
 .admin-page .analytics-shell-layout button:hover:not(:disabled) { border-color:#4f7d7b; background:#e8efed; color:#335f61; }
 .admin-page .analytics-shell-layout h2 { font-size:22px; }
-.admin-page .analytics-shell-layout .tag-section-heading { display:block; margin:0 0 16px; padding:0 0 16px; }
-.admin-page .analytics-shell-layout .tag-section-heading > p { max-width:980px; margin:8px 0 0; }
-.admin-page .analytics-shell-layout .tag-section-heading h2 { font-size:22px; }
 .admin-page .analytics-shell-layout .admin-split-grid { gap:16px; margin:16px 0; }
 .admin-page .analytics-shell-layout :is(.admin-inset,.current-assignment-panel) { padding:16px; border-radius:8px; border-color:#d4cfca; background:#f8f6f3; box-shadow:none; }
 .admin-page .analytics-shell-layout :is(.eyebrow,.panel-count,.preview-count,.source-badge,.governance-stat > span,.quality-stat > span) { font-size:12px; }
@@ -53,28 +52,6 @@ body .analytics-rail :focus-visible { outline:2px solid #fff; outline-offset:3px
 .admin-page .analytics-shell-layout :is(.table-wrap,.inventory-table-wrap) { max-width:100%; }
 .admin-page .analytics-shell-layout :is(input,select,textarea) { box-sizing:border-box; max-width:100%; }
 .admin-page .analytics-shell-layout :is(section,form,fieldset,.controls) { min-width:0; }
-
-/* Tag forms should fit their card before the whole page stacks. */
-.admin-management-page .analytics-shell-layout #tag-form { grid-template-columns:repeat(2,minmax(0,1fr)); margin:16px 0; }
-.admin-management-page .analytics-shell-layout #tag-form .tag-description-field { grid-column:1/-1; }
-.admin-management-page .analytics-shell-layout #tag-form > button { grid-column:1/-1; grid-row:auto; justify-self:start; min-height:40px; }
-.admin-management-page .analytics-shell-layout .tag-color-control-row { flex-wrap:wrap; }
-.admin-management-page .analytics-shell-layout .tag-color-control-row select { min-width:100px; }
-.admin-management-page .analytics-shell-layout .admin-tag-definition { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.admin-management-page .analytics-shell-layout .admin-tag-definition label:nth-of-type(3),.admin-management-page .analytics-shell-layout .admin-tag-actions { grid-column:1/-1; }
-.admin-management-page .analytics-shell-layout .admin-tag-actions { display:flex; flex-wrap:wrap; }
-.admin-management-page .analytics-shell-layout .admin-tag-actions button { width:auto; }
-.admin-management-page .analytics-shell-layout #tag-definitions { max-height:340px; padding:0 12px; background:#faf8f6; }
-.admin-management-page .analytics-shell-layout .tag-assignment-panel .admin-item-results { max-height:260px; }
-.admin-management-page .analytics-shell-layout .current-assignment-panel { margin-top:16px; }
-@media(min-width:1201px) {
-  .admin-management-page .analytics-shell-layout #tags { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:16px; }
-  .admin-management-page .analytics-shell-layout #tags > .tag-section-heading { grid-column:1/-1; margin:0; }
-  .admin-management-page .analytics-shell-layout #tags > .admin-split-grid { display:contents; }
-  .admin-management-page .analytics-shell-layout .tag-definition-panel { grid-column:1; grid-row:2; }
-  .admin-management-page .analytics-shell-layout .tag-assignment-panel { grid-column:2; }
-  .admin-management-page .analytics-shell-layout .current-assignment-panel { grid-column:1/-1; margin:0; }
-}
 
 /* Merge steps use the same white panels and compact empty states. */
 .admin-merge-page .analytics-shell-layout :is(.merge-source-section,.merge-output-section,.merge-workflow,.merge-history-section) { border-color:#d4cfca; background:#fff; box-shadow:none; }
@@ -137,7 +114,6 @@ body:has(.analytics-report-layout) { margin:0; }
   .admin-page .analytics-shell-layout .hero-stripe { margin:0 -16px 16px; }
   .admin-page .analytics-shell-layout main > section { padding:16px; margin-bottom:16px; }
   .admin-page .analytics-shell-layout :is(.admin-inset,.current-assignment-panel) { padding:14px; }
-  .admin-management-page .analytics-shell-layout #tag-form { grid-template-columns:1fr; }
   .admin-governance-page .analytics-shell-layout #review-form > .controls { grid-template-columns:1fr; }
   .admin-page .analytics-shell-layout main > .governance-overview,.admin-page .analytics-shell-layout .inventory-summary { grid-template-columns:1fr 1fr; }
   .admin-page .analytics-shell-layout .governance-stat { padding:12px; }

@@ -18,7 +18,7 @@ def capture(path=None):
     module_spec = importlib.util.spec_from_file_location('rank_policy', ROOT / 'dev/scripts/refresh-top-performers.py')
     policy = importlib.util.module_from_spec(module_spec)
     module_spec.loader.exec_module(policy)
-    expected_formula = 'Weighted mean: 45% annual demand percentile, 35% 90-day demand percentile, 20% trusted freshness; omit unknown freshness and reweight available inputs.'
+    expected_formula = 'Weights: 12-month view percentile 45%, 90-day view percentile 35%, verified GitHub freshness 20%. Missing inputs are left out; remaining weights are rebalanced.'
     if policy.FORMULA != expected_formula:
         raise ValueError('Ranking policy changed; update the capture calculation before producing comparable ranking bundles.')
     version = 'top-performers-v2-' + hashlib.sha256((ROOT / 'dev/scripts/refresh-top-performers.py').read_bytes() + (ROOT/'dev/scripts/review_rules.py').read_bytes()).hexdigest()[:12]
@@ -29,19 +29,15 @@ def capture(path=None):
     current = [{**r, 'review':reviewed[str(r['key'])]} for r in current]
     rankings = {}
     for content_type in ('Workshop', 'Sprint'):
-        eligible = [r for r in current if r.get('type') == content_type and all(field in policy.view_map(r) for field in ('recent_views_12m', 'recent_views_90d'))]
-        twelve = [policy.view_map(r)['recent_views_12m'] for r in eligible]
-        ninety = [policy.view_map(r)['recent_views_90d'] for r in eligible]
+        eligible = policy.scored_records(current, content_type, snapshot_date)
         rows = []
-        for record in eligible:
+        for record, score, components in eligible:
             v12 = policy.view_map(record)['recent_views_12m']
             v90 = policy.view_map(record)['recent_views_90d']
-            fresh = policy.freshness_score(record, snapshot_date)
-            p12, p90 = policy.percentile(v12, twelve), policy.percentile(v90, ninety)
-            score = policy.baseline_score(p12, p90, fresh)
+            fresh = components['top_performer_freshness_score']
+            p12 = components['recent_views_12m_content_percentile']
+            p90 = components['recent_views_90d_content_percentile']
             denominator = 1 if fresh is not None else .8
-            fields = dict(record.get('values', []) + record.get('details', []))
-            update_source = next((key for key in ('Last Meaningful Workshop Update', 'Latest Workshop Commit Date', 'Latest GitHub Update', 'Latest Repository Update Proxy', 'WMS Last Update') if policy.parse_date(fields.get(key))), 'record update')
             rows.append({'key': 'livelabs:' + str(record['livelabsId']), 'title': record['title'], 'score': score,
                          'views12m': v12, 'views90d': v90, 'percentile12m': p12, 'percentile90d': p90,
                          'weighted12m': round(.45*p12/denominator,4), 'weighted90d': round(.35*p90/denominator,4), 'weightedFreshness': round(.20*fresh,4) if fresh is not None else None,

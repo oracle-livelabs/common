@@ -1,10 +1,10 @@
 const {test,expect}=require('@playwright/test');
 
 const tables = [
-  ['performance','top-performers-table',['#','LiveLabs ID','WMS ID','Title','Council','WMS Last Update','Author Email','Additional contact email','Type','Views','Score','Errors Found']],
+  ['performance','top-performers-table',['#','LiveLabs ID','WMS ID','Title','Council','Last workshop file update','Author Email','Additional contact email','Type','Views','Score','Errors Found']],
   ['urgent','jenkins-p1-action-table',['#','LiveLabs ID','Title','Author / owner','Additional contact email','Type','Views','Issues']],
-  ['at-risk','at-risk-table',['#','LiveLabs ID','WMS ID','Title','Council','WMS Last Update','Author','Additional contact email','Type','Review status','Views','Score','Errors Found']],
-  ['retirement','retirement-review-table',['#','LiveLabs ID','WMS ID','Title','Council','WMS Last Update','Author','Additional contact email','Type','Review status','Views','Score','Errors Found']],
+  ['at-risk','at-risk-table',['#','LiveLabs ID','WMS ID','Title','Council','Last workshop file update','Author','Additional contact email','Type','Review status','Views','Score','Errors Found']],
+  ['retirement','retirement-review-table',['#','LiveLabs ID','WMS ID','Title','Council','Last workshop file update','Author','Additional contact email','Type','Review status','Views','Score','Errors Found']],
 ];
 
 test('existing content tables keep their fields and WMS order through filtering, sorting and reset',async({page},testInfo)=>{

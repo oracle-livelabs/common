@@ -15,7 +15,7 @@
 5. If a source is unavailable, authentication expires, a required export is missing, or completeness cannot be shown, mark the run `PARTIAL` or `NEEDS_SIGN_IN`. Do not fill gaps with guesses or silently reuse old data as current.
 6. Keep unmatched and ambiguous identities visible. Do not spread Jenkins findings across records based only on shared titles or a WMS family ID.
 7. Collection, candidate preparation, review, integration and Object Storage publication are separate states. A successful download is not a successful Analytics update.
-8. Do not alter source-system records, start Jenkins jobs, apply a merge, promote active inventory or publish to Object Storage without the required explicit approval gate below.
+8. Do not alter source-system records, start Jenkins jobs, change the reviewed Jenkins projection, promote active inventory or publish to Object Storage without the required explicit approval gate below.
 
 ## Run record
 
@@ -174,7 +174,7 @@ Reconcile any material difference before approval. A missing row, unpublished st
 Provide Lucian a concise run report with source statuses, dates, counts, hashes, material changes, validation, unresolved items and candidate paths. Wait for approval before:
 
 - integrating the candidate as active Analytics data;
-- applying a Jenkins/QA merge to the refreshed cohort;
+- changing the exact-ID Jenkins projection for the refreshed cohort;
 - clearing freshness/governance flags; or
 - publishing any artifact to Object Storage.
 
@@ -182,7 +182,7 @@ Record who approved, what exact candidate/run was approved, and when. Approval o
 
 ### 7. Integrate and validate the approved candidate
 
-After approval, follow `dev/docs/snapshot-refresh-and-release.md` to regenerate the public projection, run applicable data and browser checks against the integrated candidate, export the reviewed dashboard state, build the static release and run strict release preflight. Keep QA merge evidence cohort-scoped and bound to the exact public inventory hash.
+After approval, follow `dev/docs/snapshot-refresh-and-release.md` to regenerate the public projection, run applicable data and browser checks against the integrated candidate, export the reviewed dashboard state, build the static release and run strict release preflight. Keep the reviewed Jenkins projection cohort-scoped, exact-LiveLabs-ID-only, and bound to the exact public inventory hash. Admin has no report import or apply workflow.
 
 Record test commands, result files, passed/failed counts and the release manifest identity. A test against old active data does not validate the new candidate.
 
@@ -221,6 +221,6 @@ Next action and owner:
 - Exact tag export steps and confirmation of whether all four tag dimensions remain required.
 - Jenkins report entry point, safe browser navigation, completed-run criteria and exact export package available when the service is reachable.
 - Any source-specific row-count expectations, timing limits, retry rules or handoff requirements.
-- The approved reviewer and explicit approval wording for integration, QA merge and Object Storage publication.
+- The approved reviewer and explicit approval wording for inventory integration, Jenkins projection refresh and Object Storage publication.
 
 Until these instructions arrive, this file is a protocol template only. The existing Monday automation remains unchanged; no new collection or publication behavior is authorized by this template.

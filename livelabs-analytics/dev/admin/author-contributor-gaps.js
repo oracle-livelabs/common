@@ -43,7 +43,8 @@
   let records = [], filtered = [], page = 1, pageSize = 10, sortKey = 'title', sortDirection = 'asc';
   const options = (id, values, initial) => {
     const select = byId(id), current = select.value;
-    select.innerHTML = `<option value="">${escapeHtml(initial)}</option>` + [...new Set(values.map(clean).filter(Boolean))].sort(collator.compare).map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+    const choices = [...new Set(values.map(clean).filter(value => value && !(id === 'gap-type' && fold(value) === 'unknown')))];
+    select.innerHTML = `<option value="">${escapeHtml(initial)}</option>` + choices.sort(collator.compare).map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
     select.value = current;
   };
   function matches(record) {
