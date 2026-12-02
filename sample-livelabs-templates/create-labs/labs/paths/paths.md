@@ -2,6 +2,12 @@
 
 Choose the guide that fits how you want to build your LiveLabs workshop. Start with the **New Author Guide** for a guided journey and interactive tools, or follow the **Step-by-Step Guide** for detailed labs on the established GitHub workflow. Both cover workshop requests, content development, quality checks, and publication.
 
+**Estimated Time:** 2 minutes
+
+## Objectives
+
+Choose an authoring guide and find the material you need for your next step.
+
 ## Choose Your Guide
 
 ### New Author Guide
@@ -12,7 +18,7 @@ The New Author Guide organizes the journey into three clear stages: **submit you
 
 Use it to understand what to do next, prepare your request, and choose between NoDoc and GitHub for authoring.
 
-<a href="https://livelabs.oracle.com/cdn/authors/author-guide/index.html" style="display:inline-block;padding:0.65rem 1rem;background-color:#C74634;border:1px solid #C74634;border-radius:4px;color:#ffffff;font-weight:700;text-decoration:none;">Open Author Guide</a>
+**[Open Author Guide](https://livelabs.oracle.com/cdn/authors/author-guide/index.html)**
 
 **What you can do:**
 
@@ -39,7 +45,7 @@ Use it to understand what to do next, prepare your request, and choose between N
 
 Continue with this guide if you want to work directly with workshop files, Markdown, and GitHub. The labs walk through submitting a request, setting up your tools, keeping your repository in sync, developing content, checking quality, and publishing through WMS. You can follow them in order or open a specific topic when you need it.
 
-<a href="?lab=introduction" style="display:inline-block;padding:0.65rem 1rem;background-color:#C74634;border:1px solid #C74634;border-radius:4px;color:#ffffff;font-weight:700;text-decoration:none;">Start with Step-by-Step Guide</a>
+**[Start with Step-by-Step Guide](?lab=introduction)**
 
 **Go directly to a topic:**
 
@@ -50,3 +56,7 @@ Continue with this guide if you want to work directly with workshop files, Markd
 - **Publish your workshop:** [Follow the WMS publishing steps](?lab=6-labs-publish).
 
 Use the navigation menu to explore additional labs on quizzes, runnable SQL, sandbox environments, and other workshop features. You can return to **Paths** at any time to switch guides.
+
+## Acknowledgements
+
+**Last Updated By/Date:** LiveLabs Team, December 2026
