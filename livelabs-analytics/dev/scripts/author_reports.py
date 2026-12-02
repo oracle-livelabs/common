@@ -165,7 +165,8 @@ def score_baselines(public):
         output[str(row['livelabsId'])]['evidence'] = {key: row.get('review', {}).get(key) for key in ('confidence','metricScope','updateEvidence','readiness','readinessReasons')}
     def explain(values, weights):
         available = sum(weight for value, weight in zip(values, weights.values()) if value is not None)
-        return [{'label': label, 'value': value, 'configuredWeight': weight, 'effectiveWeight': round(weight / available, 6) if value is not None and available else 0}
+        enough_inputs = sum(value is not None for value in values) >= 2
+        return [{'label': label, 'value': value, 'configuredWeight': weight, 'effectiveWeight': round(weight / available, 6) if enough_inputs and value is not None and available else 0}
                 for (label, weight), value in zip(weights.items(), values)]
     for kind in ('Workshop', 'Sprint'):
         for record, score, components in top.scored_records(records, kind, snapshot):

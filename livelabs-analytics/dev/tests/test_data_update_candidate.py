@@ -49,12 +49,59 @@ class DataUpdateCandidateTests(unittest.TestCase):
         self.assertEqual(rows[0]['period'], 'Last 90 Days')
         self.assertEqual(rows[0]['views'], 40)
 
+    def test_views_xlsx_reads_period_sections_and_livelabs_ids_from_hyperlinks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'views.xlsx'
+            workbook = Workbook()
+            sheet = workbook.active
+            sheet.append(['LiveLabs dashboard - view'])
+            sheet.append(['Last week'])
+            sheet.append(['Row', 'Name', 'Views', 'Rank'])
+            sheet.append([1, 'Linked item', 17, 1])
+            sheet['B4'].hyperlink = 'https://livelabs.oracle.com/view-workshop?wid=007&session=12345'
+            sheet.append([None, None, None, None])
+            sheet.append(['Last 90 Days'])
+            sheet.append(['Name', 'Views', 'Rank'])
+            sheet.append(['Second item', 42, 2])
+            sheet['A8'].hyperlink = 'https://livelabs.oracle.com/view-workshop?wid=8'
+            next_row = 9
+            for period, item_id in (
+                ('Last Two Weeks', '9'), ('Last Month', '10'),
+                ('Last 180 Days', '11'), ('Last Year', '12'),
+            ):
+                sheet.cell(next_row, 1, period)
+                sheet.cell(next_row + 1, 1, 'Name')
+                sheet.cell(next_row + 1, 2, 'Views')
+                sheet.cell(next_row + 1, 3, 'Rank')
+                sheet.cell(next_row + 2, 1, f'Item {item_id}')
+                sheet.cell(next_row + 2, 2, 1)
+                sheet.cell(next_row + 2, 3, 1)
+                sheet.cell(next_row + 2, 1).hyperlink = f'https://livelabs.oracle.com/view-workshop?wid={item_id}'
+                next_row += 3
+            workbook.save(path)
+            workbook.close()
+
+            rows = candidate.read_views_xlsx(path)
+
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(rows[0]['period'], 'Last Week')
+        self.assertEqual(rows[0]['id'], '007')
+        self.assertEqual(rows[0]['name'], 'Linked item')
+        self.assertEqual(rows[0]['views'], 17)
+        self.assertEqual(rows[0]['rank'], 1)
+        self.assertEqual(rows[0]['source_ref'], 'Sheet!B4')
+        self.assertEqual(rows[1]['period'], 'Last 90 Days')
+        self.assertEqual(rows[1]['id'], '8')
+
     def test_candidate_keeps_unknown_type_unknown_and_joins_views_and_github_by_id(self):
         baseline = {
             'metadata': {
                 'snapshot_date': '2026-09-28', 'canonical_payload': True,
                 'counts': {'type': {'Workshop': 1893}, 'publish_status': {'Published': 1705}},
-                'data_freshness': {'wms_snapshot_date': '2026-09-28'},
+                'data_freshness': {
+                    'wms_snapshot_date': '2026-09-28',
+                    'workshop_update_evidence_snapshot_date': '2026-08-14',
+                },
                 'dashboard_window_row_counts': {'last week': 1132},
                 'new_livelabs_id_count_vs_prior': 42,
             },
@@ -62,7 +109,13 @@ class DataUpdateCandidateTests(unittest.TestCase):
                 'key': 'livelabs:7', 'livelabsId': '7', 'wmsId': '70',
                 'title': 'Same title', 'rawTitle': 'Same title', 'type': 'Sprint',
                 'publishType': 'Event', 'values': [['Old value', 'kept']],
-                'details': [['Product', 'Database']],
+                'details': [
+                    ['Product', 'Database'],
+                    ['Update Evidence', 'Live GitHub workshop path (high confidence)'],
+                    ['Update Confidence', 'high'],
+                    ['Update Scope', 'Workshop-specific Git evidence'],
+                    ['Latest GitHub Update', '2026-08-14'],
+                ],
                 'sourceFlags': {'github_update_evidence_available': True, 'wms_snapshot_date': '2026-09-28'},
                 'fileUpdates': [{'path': 'stale/old.md', 'date': '2026-08-14'}],
             }],
@@ -87,6 +140,7 @@ class DataUpdateCandidateTests(unittest.TestCase):
         ]
         github = [
             {'livelabs_id': '7', 'github_status': 'COMPLETE_GIT_HISTORY',
+             'mapping_status': 'Mapped From Current Wms',
              'repository': 'example', 'resolved_workshop_path': 'one/item',
              'commit_history': [{'commit_sha': 'abc', 'subject': 'Update item',
                                  'changed_files': [{'path': 'one/item/readme.md'}]}]},
@@ -95,12 +149,16 @@ class DataUpdateCandidateTests(unittest.TestCase):
         unresolved_event = {'livelabs_id': '7', 'commit_sha': 'def', 'changed_file': ''}
         result, review = candidate.build_candidate(
             wms_rows, baseline, views, github,
-            source_info={'wms_snapshot_date': '2026-11-12', 'views_collection_date': '2026-11-11'},
+            source_info={
+                'wms_snapshot_date': '2026-11-12', 'views_collection_date': '2026-11-11',
+                'dashboard_views_import': {'source_file': 'official.xlsx', 'source_row_count': 3},
+            },
             github_event_rows=[unresolved_event],
         )
         records = {row['livelabsId']: row for row in result['records']}
 
         self.assertEqual(len(result['records']), 2)
+        self.assertNotIn('not promoted', records['7']['source'].casefold())
         self.assertEqual(records['7']['type'], 'Sprint')
         self.assertEqual(records['7']['publishType'], 'Event')
         self.assertIn(['Old value', 'kept'], records['7']['values'])
@@ -114,6 +172,14 @@ class DataUpdateCandidateTests(unittest.TestCase):
         self.assertEqual(records['7']['githubHistory']['unresolved_event_rows'], [unresolved_event])
         self.assertEqual(records['8']['githubHistory']['github_status'], 'NOT_IN_GITHUB_SOURCE')
         self.assertFalse(records['7']['sourceFlags']['github_update_evidence_available'])
+        self.assertEqual(records['7']['sourceFlags']['repository_mapping_status'], 'mapped_from_current_wms')
+        self.assertTrue(records['7']['sourceFlags']['github_repo_mapped'])
+        self.assertEqual(records['8']['sourceFlags']['repository_mapping_status'], 'unresolved')
+        self.assertFalse(records['8']['sourceFlags']['github_repo_mapped'])
+        self.assertEqual(
+            records['8']['sourceFlags']['publish_type_resolution_status'],
+            'unknown_not_supplied_by_current_wms',
+        )
         self.assertEqual(records['7']['fileUpdates'], [])
         self.assertEqual(result['metadata']['counts']['type'], {'Sprint': 1, 'Unknown': 1})
         self.assertEqual(result['metadata']['counts']['publish_status'], {'Published': 2})
@@ -124,7 +190,37 @@ class DataUpdateCandidateTests(unittest.TestCase):
         self.assertEqual(result['metadata']['counts']['contact_sources']['support_contact_email'], 1)
         self.assertEqual(result['metadata']['counts']['contact_sources']['any_contact_field'], 1)
         self.assertEqual(result['metadata']['data_freshness']['wms_snapshot_date'], '2026-11-12')
+        self.assertEqual(
+            result['metadata']['dashboard_views_import'],
+            {'source_file': 'official.xlsx', 'source_row_count': 3},
+        )
+        self.assertEqual(
+            result['metadata']['data_freshness']['dashboard_last_week_metric_status'],
+            'OFFICIAL_WORKBOOK_IMPORTED_PERIOD_SEMANTICS_UNCONFIRMED',
+        )
         self.assertEqual(result['metadata']['data_freshness']['tag_snapshot_date'], '2026-09-28')
+        self.assertEqual(result['metadata']['content_review_count'], 0)
+        self.assertEqual(result['metadata']['workshop_updates']['matched_records'], 1)
+        self.assertEqual(result['metadata']['workshop_updates']['unmatched_wms_records'], 1)
+        self.assertEqual(
+            result['metadata']['workshop_updates']['meaningful_git_update_records'], 0,
+        )
+        self.assertEqual(
+            result['metadata']['workshop_updates']['source_counts'],
+            {
+                'workshop_specific_git_history_unreviewed': 1,
+                'repository_level_git_proxy_unreviewed': 0,
+                'wms_metadata_fallback': 0,
+                'unavailable': 1,
+            },
+        )
+        self.assertEqual(
+            result['metadata']['workshop_updates']['retained_historical_github_date_records'], 1,
+        )
+        self.assertEqual(
+            result['metadata']['data_freshness']['workshop_update_evidence_snapshot_date'],
+            '2026-08-14',
+        )
         self.assertFalse(result['metadata']['canonical_payload'])
         self.assertEqual(result['metadata']['candidate_status'], 'PRIVATE_CANDIDATE_NOT_PROMOTED')
         self.assertEqual(baseline, original)
@@ -167,7 +263,7 @@ class DataUpdateCandidateTests(unittest.TestCase):
         script = ROOT / 'dev/scripts/build-data-update-candidate.py'
         required_paths = [
             '--wms-kitchen', 'missing.xlsx', '--wms-primary', 'missing.xlsx',
-            '--wms-published', 'missing.xlsx', '--views-csv', 'missing.csv',
+            '--wms-published', 'missing.xlsx', '--views-xlsx', 'missing.xlsx',
             '--github-jsonl', 'missing.jsonl', '--github-summary', 'missing.csv',
             '--github-files', 'missing.csv', '--github-events', 'missing.csv',
             '--github-search-candidates', 'missing.csv', '--jenkins-report', 'missing.json',
@@ -187,7 +283,7 @@ class DataUpdateCandidateTests(unittest.TestCase):
         script = ROOT / 'dev/scripts/build-data-update-candidate.py'
         required_paths = [
             '--wms-kitchen', 'missing.xlsx', '--wms-primary', 'missing.xlsx',
-            '--wms-published', 'missing.xlsx', '--views-csv', 'missing.csv',
+            '--wms-published', 'missing.xlsx', '--views-xlsx', 'missing.xlsx',
             '--github-jsonl', 'missing.jsonl', '--github-summary', 'missing.csv',
             '--github-files', 'missing.csv', '--github-events', 'missing.csv',
             '--github-search-candidates', 'missing.csv', '--jenkins-report', 'missing.json',

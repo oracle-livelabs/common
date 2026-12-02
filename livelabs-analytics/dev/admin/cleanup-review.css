@@ -1,0 +1,20 @@
+.admin-inventory-page #inventory-cleanup-editor { margin:0 0 20px; padding:20px; border:1px solid var(--line-soft); border-radius:8px; background:var(--paper); }
+.admin-inventory-page .cleanup-editor { display:grid; gap:16px; }
+.admin-inventory-page .cleanup-editor-head { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.admin-inventory-page .cleanup-editor-head h3 { margin:0; }
+.admin-inventory-page .cleanup-note { color:var(--muted); font-size:13px; }
+.admin-inventory-page .cleanup-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); align-items:end; gap:12px; }
+.admin-inventory-page .cleanup-fields label { display:grid; gap:5px; }
+.admin-inventory-page .cleanup-fields .cleanup-check { display:flex; align-items:center; gap:8px; min-height:42px; }
+.admin-inventory-page .cleanup-fields .cleanup-check input { width:17px; min-height:17px; }
+.admin-inventory-page .cleanup-finding { margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--page); }
+.admin-inventory-page .cleanup-finding legend { padding:0 6px; font-weight:700; }
+.admin-inventory-page .cleanup-priority-preview { display:inline-flex; width:max-content; align-items:center; padding:3px 8px; border:1px solid var(--line); border-radius:999px; background:var(--page); font-weight:700; }
+.admin-inventory-page .cleanup-wide { grid-column:1/-1; }
+.admin-inventory-page .cleanup-save { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.admin-inventory-page .cleanup-save p { flex-basis:100%; margin:0; color:var(--muted); }
+.admin-inventory-page .cleanup-history { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.admin-inventory-page .cleanup-history summary { cursor:pointer; color:var(--oracle-teal); font-weight:700; }
+.admin-inventory-page .cleanup-history ol { padding-left:22px; }
+.admin-inventory-page .cleanup-history li { margin:8px 0; }
+@media(max-width:700px) { .admin-inventory-page #inventory-cleanup-editor { padding:14px; } .admin-inventory-page .cleanup-editor-head { align-items:flex-start; flex-direction:column; } .admin-inventory-page .cleanup-fields { grid-template-columns:1fr; } .admin-inventory-page .cleanup-wide { grid-column:auto; } }

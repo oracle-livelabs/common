@@ -11,7 +11,7 @@ for (const name of ['summary.html', 'retest-list.html']) {
   html = html.replace(/<script src="hub-client.js"><\/script>/g, '<script src="/admin-assets/jenkins-report-bridge.js"></script>')
     .replace('</head>', '<link rel="stylesheet" href="/admin-assets/jenkins-report-theme.css"></head>')
     .replace(/href="\/[^\"]*\/index.html"/g, 'href="/admin/jenkins/history"')
-    .replace(/href="\/"/g, 'href="/admin/dashboard-management"')
+    .replace(/href="\/"/g, 'href="/admin/status-settings"')
     .replace(/QA Hub home/g, 'Analytics Admin')
     .replace(/fetch\("\/api\/par-link\/resolve"/g, 'fetch("/api/admin/jenkins/par-link/resolve"')
     .replace(/livelabs-qa-review-lists:v1/g, 'livelabs-analytics-admin-qa-review:v1');

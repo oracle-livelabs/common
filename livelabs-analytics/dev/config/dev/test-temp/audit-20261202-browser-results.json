@@ -1,0 +1,1407 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\config\\playwright.config.cjs",
+    "rootDir": "C:/Users/Lucian Brinzei/Desktop/Desktop/Projects/livelabs-repos/common/livelabs-analytics/dev/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 3
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Lucian Brinzei/Desktop/Desktop/Projects/livelabs-repos/common/livelabs-analytics/dev/test-temp/audit-20261202-after",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 3
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/Lucian Brinzei/Desktop/Desktop/Projects/livelabs-repos/common/livelabs-analytics/dev/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 85000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 3,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "dashboard-management.spec.cjs",
+      "file": "dashboard-management.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Admin tables and saved Jenkins reports load the shared table theme",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20928,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:57:20.533Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-26e563325b41d17488a4",
+          "file": "dashboard-management.spec.cjs",
+          "line": 67,
+          "column": 1
+        },
+        {
+          "title": "every Admin page shares compact navigation, responsive layout and working report views",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 49127,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:57:45.466Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-0a7fb811a7f5ad9913b7",
+          "file": "dashboard-management.spec.cjs",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "Review process assigns Admin-defined findings and publishes them to author details and Disable now",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23408,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:34.632Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-a36ecefec85b6ec53a97",
+          "file": "dashboard-management.spec.cjs",
+          "line": 199,
+          "column": 1
+        },
+        {
+          "title": "Missing contact and portfolio filters stay expanded, grouped and aligned",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12246,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:58.075Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-292fc2e95a10245b9710",
+          "file": "dashboard-management.spec.cjs",
+          "line": 254,
+          "column": 1
+        },
+        {
+          "title": "Admin inventory searches, filters types, pages and opens the correct record controls",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10159,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:10.352Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-268c48f1f7806fc049ec",
+          "file": "dashboard-management.spec.cjs",
+          "line": 291,
+          "column": 1
+        },
+        {
+          "title": "Status settings defines priorities and assigns a status to a public item",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6906,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:20.541Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-de6472c72d265f4db406",
+          "file": "dashboard-management.spec.cjs",
+          "line": 369,
+          "column": 1
+        },
+        {
+          "title": "removed Review tools are unavailable while inventory cleanup review remains",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 740,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:27.456Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-d8979d95f03276f100bf",
+          "file": "dashboard-management.spec.cjs",
+          "line": 425,
+          "column": 1
+        },
+        {
+          "title": "sign-in opens Status settings and protects the Admin inventory",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15630,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:28.207Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-8aab3f9e168b3be2e1a5",
+          "file": "dashboard-management.spec.cjs",
+          "line": 440,
+          "column": 1
+        },
+        {
+          "title": "Admin missing-contact queue prioritizes the main author and groups secondary contacts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2853,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:43.855Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e75d532edbb0a32df189-d50489410e9b033fa9c9",
+          "file": "dashboard-management.spec.cjs",
+          "line": 507,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "dashboard-table-cleanup.spec.cjs",
+      "file": "dashboard-table-cleanup.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "LiveStacks stay searchable and detailed while ranked tables and Views omit them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 42770,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:57:20.661Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-e95fafec0fa66d8ed70d",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 14,
+          "column": 1
+        },
+        {
+          "title": "all dashboard tables omit focus filters and keep search, type and sorting",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 21476,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:04.913Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-cfa3ca746544626f8dd9",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 40,
+          "column": 1
+        },
+        {
+          "title": "Views sorts by clicking column headings and keeps the table controls in one toolbar",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 4168,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:26.430Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-931023bd97756b1a3e25",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 79,
+          "column": 1
+        },
+        {
+          "title": "dashboard page-size selectors keep the 10-row default when a filter returns a small result",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 13293,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:30.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-048bf5c9b0e67325e87e",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 106,
+          "column": 1
+        },
+        {
+          "title": "P1 findings remain visible without Action or Tags columns on customer-facing pages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 15346,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:43.958Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-86f1bb12693ea2f4409c",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "At risk and Top Performers show and count only their top 100 rows",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 10986,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:59.331Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-b5b5f90fd80dbf2edea0",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 170,
+          "column": 1
+        },
+        {
+          "title": "customer-facing detail pages use one GitHub workshop file update date",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 4331,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:10.346Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-7fb2c496754c158bb991",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 185,
+          "column": 1
+        },
+        {
+          "title": "public pages include the Navigate to menu links",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "timedOut",
+                  "duration": 85164,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 85000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 85000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 85000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\dashboard-table-cleanup.spec.cjs",
+                        "column": 40,
+                        "line": 196
+                      },
+                      "message": "Error: locator.click: Test timeout of 85000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-resource-links]').locator('summary')\u001b[22m\n\n\n  194 |     await page.goto(route, {waitUntil:'networkidle'});\n  195 |     const resources = page.locator('[data-resource-links]');\n> 196 |     await resources.locator('summary').click();\n      |                                        ^\n  197 |     await expect(resources.getByRole('link', {name:'Author Guide', exact:true})).toBeVisible();\n  198 |     await expect(resources.getByRole('link', {name:'NoDoc', exact:true})).toBeVisible();\n  199 |     await expect(resources.getByRole('link', {name:'LiveLabs', exact:true})).toBeVisible();\n    at C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\dashboard-table-cleanup.spec.cjs:196:40"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:14.698Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\test-temp\\audit-20261202-after\\dashboard-table-cleanup-pu-c8112--the-Navigate-to-menu-links\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-d0a06f011f37d146867a",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 192,
+          "column": 1
+        },
+        {
+          "title": "Errors Found remains N/A when the dashboard has no saved QA report",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8649,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T08:00:42.041Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-004ab7dfd90f52b3862c",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 205,
+          "column": 1
+        },
+        {
+          "title": "detail tooltips escape their card, fit the viewport and dismiss with Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3961,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T08:00:51.573Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "19754ebdd2ce3bda6411-b91830217959f1349d55",
+          "file": "dashboard-table-cleanup.spec.cjs",
+          "line": 221,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "search-navigation.spec.cjs",
+      "file": "search-navigation.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "search supports IDs, titles, owners, Unicode, empty results and browser history",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "failed",
+                  "duration": 49231,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\u001b[22m\n\n    at C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs:28:109",
+                    "location": {
+                      "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                      "column": 109,
+                      "line": 28
+                    },
+                    "snippet": "  26 |   await expect(page.locator('#portfolio-stats')).toHaveCount(0);\n  27 |   const unicode=records.find(r=>/[^\\x00-\\x7F]/.test(r.title));\n> 28 |   if(unicode){await input.fill(unicode.title);await expect(matches.filter({hasText:unicode.title}).first()).toBeVisible();}\n     |                                                                                                             ^\n  29 |   await input.fill('zz-no-such-item-<script>');\n  30 |   await expect(page.locator('[data-search-status]')).toHaveText('No matches');\n  31 |   await expect(matches).toHaveCount(0);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                        "column": 109,
+                        "line": 28
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for locator('.author-search-result').filter({ hasText: 'Como criar uma análise Ano Vigente vs Ano Passado com o mesmo conjunto de dados no Oracle Analytics Cloud (OAC)?' }).first()\u001b[22m\n\n\n  26 |   await expect(page.locator('#portfolio-stats')).toHaveCount(0);\n  27 |   const unicode=records.find(r=>/[^\\x00-\\x7F]/.test(r.title));\n> 28 |   if(unicode){await input.fill(unicode.title);await expect(matches.filter({hasText:unicode.title}).first()).toBeVisible();}\n     |                                                                                                             ^\n  29 |   await input.fill('zz-no-such-item-<script>');\n  30 |   await expect(page.locator('[data-search-status]')).toHaveText('No matches');\n  31 |   await expect(matches).toHaveCount(0);\n    at C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs:28:109"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:57:20.626Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\test-temp\\audit-20261202-after\\search-navigation-search-s-36e39-results-and-browser-history\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                    "column": 109,
+                    "line": 28
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-72c5b88b768408129961",
+          "file": "search-navigation.spec.cjs",
+          "line": 5,
+          "column": 1
+        },
+        {
+          "title": "same-document browser history restores query results after record details",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 6992,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:14.406Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-f060315530ee83b13398",
+          "file": "search-navigation.spec.cjs",
+          "line": 42,
+          "column": 1
+        },
+        {
+          "title": "serves the public Views page from its local route",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 2458,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:23.135Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-d2d7f626a7eccc0b1206",
+          "file": "search-navigation.spec.cjs",
+          "line": 67,
+          "column": 1
+        },
+        {
+          "title": "Views export status stays aligned with the current page size",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 5767,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:25.624Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-58e59c8fc7c59bdbd773",
+          "file": "search-navigation.spec.cjs",
+          "line": 75,
+          "column": 1
+        },
+        {
+          "title": "Views table keeps rank first and mirrors pagination above and below the rows",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 5328,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:31.436Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-f3b8bf00064a76faa4cd",
+          "file": "search-navigation.spec.cjs",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "clicking a Views row opens its full record detail page",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 10945,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:36.809Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-f64ce605d97aa18a92ad",
+          "file": "search-navigation.spec.cjs",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "clicking a Dashboard table row opens the full record detail page",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 9277,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:47.784Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-bc25b23910cd679db403",
+          "file": "search-navigation.spec.cjs",
+          "line": 128,
+          "column": 1
+        },
+        {
+          "title": "P1 queue rows open details directly without an Open record column or expansion rows",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 12951,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:58:57.092Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-e249e69a9b10d28e30cc",
+          "file": "search-navigation.spec.cjs",
+          "line": 142,
+          "column": 1
+        },
+        {
+          "title": "detail pages use the left navigation, full-width banner and concise metric help",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 2,
+                  "status": "failed",
+                  "duration": 19122,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Last workshop file update/ }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Last workshop file update/ }).first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Last workshop file update/ }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Last workshop file update/ }).first()\u001b[22m\n\n    at C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs:170:28",
+                    "location": {
+                      "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                      "column": 28,
+                      "line": 170
+                    },
+                    "snippet": "  168 |   await expect(page.locator('.search-overview-panel .term-help')).toHaveCount(5);\n  169 |   const updateHelp = page.getByRole('button',{name:/Last workshop file update/}).first();\n> 170 |   await expect(updateHelp).toBeVisible();\n      |                            ^\n  171 |   await expect(updateHelp).toHaveAttribute('aria-label',/Last workshop file update/);\n  172 |   const bannerWidth = await banner.evaluate(element => element.getBoundingClientRect().width);\n  173 |   const overviewWidth = await page.locator('.search-overview-panel').evaluate(element => element.getBoundingClientRect().width);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                        "column": 28,
+                        "line": 170
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('button', { name: /Last workshop file update/ }).first()\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: /Last workshop file update/ }).first()\u001b[22m\n\n\n  168 |   await expect(page.locator('.search-overview-panel .term-help')).toHaveCount(5);\n  169 |   const updateHelp = page.getByRole('button',{name:/Last workshop file update/}).first();\n> 170 |   await expect(updateHelp).toBeVisible();\n      |                            ^\n  171 |   await expect(updateHelp).toHaveAttribute('aria-label',/Last workshop file update/);\n  172 |   const bannerWidth = await banner.evaluate(element => element.getBoundingClientRect().width);\n  173 |   const overviewWidth = await page.locator('.search-overview-panel').evaluate(element => element.getBoundingClientRect().width);\n    at C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs:170:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:10.063Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\test-temp\\audit-20261202-after\\search-navigation-detail-p-7f9aa-ner-and-concise-metric-help\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Lucian Brinzei\\Desktop\\Desktop\\Projects\\livelabs-repos\\common\\livelabs-analytics\\dev\\tests\\search-navigation.spec.cjs",
+                    "column": 28,
+                    "line": 170
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-a19a442d607392efe858",
+          "file": "search-navigation.spec.cjs",
+          "line": 162,
+          "column": 1
+        },
+        {
+          "title": "score guidance omits policy caveats and keeps the useful calculation summary",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 4580,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:32.348Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c601b16084989dc694c6-48afbc1e3f0fd112886b",
+          "file": "search-navigation.spec.cjs",
+          "line": 177,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "view-period-selector.spec.cjs",
+      "file": "view-period-selector.spec.cjs",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "performance: one views column switches all six periods without changing scores",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 7363,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:37.976Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-237d7b03acaef4381cb1",
+          "file": "view-period-selector.spec.cjs",
+          "line": 14,
+          "column": 31
+        },
+        {
+          "title": "at-risk: one views column switches all six periods without changing scores",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 6587,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:45.356Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-11cb0eef6539016be404",
+          "file": "view-period-selector.spec.cjs",
+          "line": 14,
+          "column": 31
+        },
+        {
+          "title": "retirement: one views column switches all six periods without changing scores",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 6543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:51.959Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-c6c1edcf0c0c8d2dc894",
+          "file": "view-period-selector.spec.cjs",
+          "line": 14,
+          "column": 31
+        },
+        {
+          "title": "Views uses the same periods and search result actions use teal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 8576,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T07:59:58.515Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-446f595fe7ebc21cfbf6",
+          "file": "view-period-selector.spec.cjs",
+          "line": 70,
+          "column": 1
+        },
+        {
+          "title": "Dashboard and Views fall back to the exact WMS contact when the private contact API is unavailable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 3196,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T08:00:07.108Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-256263b28b18d69ca63f",
+          "file": "view-period-selector.spec.cjs",
+          "line": 99,
+          "column": 1
+        },
+        {
+          "title": "Exact LiveLabs ID view counts stay visible in Dashboard and Views without API support",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 4250,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T08:00:10.317Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-5b96691a6260baf91049",
+          "file": "view-period-selector.spec.cjs",
+          "line": 113,
+          "column": 1
+        },
+        {
+          "title": "view periods stay independent across dashboard tabs",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 85000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 3366,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T08:00:14.576Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f4ac65074840ff4cfeb8-40697ea8ab5b3d99bc7f",
+          "file": "view-period-selector.spec.cjs",
+          "line": 130,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-02T07:57:17.542Z",
+    "duration": 218114.346,
+    "expected": 33,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

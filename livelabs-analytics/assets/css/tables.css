@@ -88,7 +88,8 @@ body.analytics-primary-nav .layout .data-table th .sort-button { text-align:inhe
 .table-sort-button:focus-visible { outline:2px solid #4f7d7b; outline-offset:3px; }
 /* Keep sortable column labels looking like headers, even on Admin pages where
    ordinary buttons use the larger form-control treatment. */
-:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button) {
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button),
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > .table-header-label-row > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button) {
   display:inline-flex;
   align-items:center;
   min-height:0;
@@ -108,13 +109,15 @@ body.analytics-primary-nav .layout .data-table th .sort-button { text-align:inhe
   white-space:normal;
   cursor:pointer;
 }
-:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):hover:not(:disabled) {
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):hover:not(:disabled),
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > .table-header-label-row > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):hover:not(:disabled) {
   border:0;
   background:transparent;
   box-shadow:none;
   color:var(--table-link);
 }
-:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):focus-visible {
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):focus-visible,
+:is(body.analytics-primary-nav .layout, body.admin-page .analytics-shell-layout, body .analytics-report-layout) table:not([role="presentation"]) thead th > .table-header-label-row > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button):focus-visible {
   outline:2px solid #4f7d7b;
   outline-offset:3px;
 }
@@ -130,6 +133,49 @@ body :is(.analytics-primary-nav .layout,.admin-page .analytics-shell-layout,.ana
 .table-controls-toolbar :is([role="status"]):empty { display:none; }
 .table-controls-toolbar .pagination-range { flex:1 1 150px; min-width:120px; }
 .table-controls-toolbar [data-views-page-label],.table-controls-toolbar [data-page-label] { min-width:84px; text-align:center; white-space:nowrap; }
+
+body :is(.table-bottom-controls, .table-pagination-controls[data-pagination-position="bottom"]) {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 8px;
+  margin:8px 0 0;
+  padding:8px 0 0;
+  border:0;
+  border-top:1px solid var(--line-soft, #d8d1cb);
+  border-radius:0;
+  background:transparent;
+  font-size:12px;
+}
+body .views-table-panel > .table-bottom-controls { padding:8px 14px; }
+body .table-pagination-controls[data-pagination-position="bottom"][hidden] { display:none; }
+.table-pagination-controls[data-pagination-position="bottom"] .pagination-actions { justify-content:flex-end; gap:6px 8px; }
+.table-bottom-controls label { display:inline-flex; align-items:center; gap:7px; margin:0; white-space:nowrap; }
+.table-bottom-controls :is(button, select) { min-height:34px; }
+.table-bottom-page-label { white-space:nowrap; }
+
+.analytics-back-to-top {
+  position:fixed;
+  right:max(16px, env(safe-area-inset-right));
+  bottom:max(16px, env(safe-area-inset-bottom));
+  z-index:8;
+  min-height:40px;
+  padding:7px 12px;
+  border:1px solid #aebfbe;
+  border-radius:7px;
+  background:#fff;
+  color:#245a60;
+  box-shadow:0 2px 8px rgba(32,59,71,.12);
+  font-size:13px;
+  font-weight:600;
+  line-height:1.3;
+  font-family:inherit;
+  cursor:pointer;
+}
+.analytics-back-to-top[hidden] { display:none; }
+.analytics-back-to-top:hover { background:#e5efed; }
+.analytics-back-to-top:focus-visible { outline:2px solid #4f7d7b; outline-offset:2px; }
 body.analytics-primary-nav .layout .views-table {
   min-width:1000px;
   table-layout:fixed;
@@ -142,7 +188,7 @@ body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(4) { width:
 body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(5) { width:10%; min-width:0; }
 body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(6) { width:15%; min-width:0; }
 body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(7) { width:17%; min-width:0; }
-body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(8) { width:12%; text-align:right; }
+body.analytics-primary-nav .layout .views-table :is(th,td):nth-child(8) { width:12%; text-align:center; }
 body.analytics-primary-nav .layout :is(.views-contact-cell,.dashboard-contact-email) { display:block; }
 body.analytics-primary-nav .layout :is(.views-contact-email,.dashboard-contact-email) { display:block; margin-top:4px; overflow-wrap:anywhere; }
 body.analytics-primary-nav .layout :is(.views-contact-type,.dashboard-contact-type) {
@@ -204,13 +250,33 @@ body :is(.table-quick-filters,.views-table-toolbar,.pagination-controls,.table-t
   background:transparent;
   box-shadow:none;
 }
-body :is(.pagination-controls,.views-pagination-actions) :is(select,.page-size-select) {
+body :is(.pagination-controls,.views-pagination-actions,.table-bottom-controls,.table-pagination-controls[data-pagination-position="bottom"]) :is(select,.page-size-select) {
+  box-sizing:border-box;
   min-height:36px;
+  min-width:70px;
+  padding:7px 10px;
   border:1px solid var(--table-control-line);
   border-radius:6px;
   background:#fff;
   color:#312d2a;
   font-family:var(--table-font);
   font-size:13px;
+  line-height:1.5;
 }
 body.analytics-primary-nav .layout [data-views-page-label] { color:#312d2a; font-weight:600; }
+
+
+/* Shared Dashboard and Views table guidance and compact filters. */
+.table-header-label-row { display:inline-flex; align-items:center; justify-content:flex-start; min-width:0; max-width:100%; gap:6px; vertical-align:middle; }
+.table-header-label-row > :is(.table-sort-button,.sort-button,.admin-table-sort,button[data-assignment-sort],.result-sort-button) { flex:0 1 auto; min-width:0; max-width:calc(100% - 23px); white-space:normal; overflow-wrap:normal; text-align:left; }
+.table-header-help { display:inline-grid; flex:0 0 17px; place-items:center; width:17px; height:17px; min-height:17px; margin:0; padding:0; border:1px solid #688487; border-radius:50%; background:#fff; color:#315f63; font:600 11px/1 Arial,sans-serif; vertical-align:middle; cursor:help; }
+.table-header-help:hover { background:#e5efed; }
+.table-header-help:focus-visible { outline:2px solid #4f7d7b; outline-offset:2px; }
+.table-header-tooltip { position:fixed; z-index:10000; box-sizing:border-box; width:max-content; max-width:min(300px,calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; margin:0; padding:9px 11px; border:1px solid rgba(255,255,255,.18); border-radius:6px; background:#312d2a; box-shadow:0 4px 14px rgba(0,0,0,.22); color:#fff; font-family:var(--table-font); font-size:12px; font-weight:400; line-height:1.45; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+body .table-header-tooltip[hidden] { display:none; }
+.table-quick-filters { display:grid; grid-template-columns:minmax(200px,1.25fr) repeat(3,minmax(150px,1fr)); gap:10px 12px; align-items:end; }
+.table-quick-filters > label { display:grid; grid-template-rows:auto 40px; min-width:0; gap:5px; }
+.table-quick-filters .table-search-filter { min-width:0; }
+body.analytics-primary-nav .layout :is(.data-table,.views-table) :is(th[data-column-label="Views"],td[data-column-label="Views"],th[data-views-period-column],td[data-views-period-column]) { text-align:center !important; }
+@media (max-width: 900px) { .table-quick-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .table-quick-filters { grid-template-columns:minmax(0,1fr); } }

@@ -71,11 +71,8 @@
     const defaultPageSize = 10;
     const rankedDefaultPageSize = 10;
     const pageSizeSteps = [10, 25, 50, 100];
-    const rankedTop100TableIds = new Set(['top-performers-table', 'at-risk-table', 'retirement-review-table']);
-    const tenRowDefaultTableIds = new Set([
-      ...rankedTop100TableIds,
-      'jenkins-p1-action-table'
-    ]);
+    const rankedTop100TableIds = new Set(['top-performers-table', 'jenkins-p1-action-table', 'at-risk-table', 'retirement-review-table']);
+    const tenRowDefaultTableIds = new Set([...rankedTop100TableIds, 'at-risk-table', 'retirement-review-table']);
     function defaultPageSizeForWrapper(wrapper) {
       return tenRowDefaultTableIds.has(wrapper?.dataset?.filterTable) ? rankedDefaultPageSize : defaultPageSize;
     }
@@ -158,6 +155,10 @@
       return filters.every((control) => {
         if (control.dataset.filterMode === 'review-focus') return true;
         if (control.dataset.filterMode === 'content-type') return !control.value || control.value === row.dataset.contentType;
+        if (control.dataset.filterMode === 'admin-status') {
+          const statuses = JSON.parse(row.dataset.adminStatuses || '[]');
+          return control.value === '__none' ? statuses.length === 0 : !control.value || statuses.includes(control.value);
+        }
         if (control.dataset.filterMode === 'table-search') {
           const query = normalizeFilterText(control.value);
           if (!query) return true;
@@ -234,10 +235,10 @@
     function pageSizeOptionsFor(totalRows) {
       return pageSizeSteps;
     }
-    function normalizePageSizeValue(wrapper, totalRows) {
-      const validValues = pageSizeOptionsFor(totalRows).map((pageSize) => String(pageSize));
+    function normalizePageSizeValue(wrapper) {
+      const validValues = pageSizeOptionsFor().map((pageSize) => String(pageSize));
       const defaultSize = defaultPageSizeForWrapper(wrapper);
-      const fallback = totalRows > defaultSize && validValues.includes(String(defaultSize)) ? String(defaultSize) : "all";
+      const fallback = String(defaultSize);
       const currentValue = wrapper.dataset.pageSize || fallback;
       const normalizedValue = validValues.includes(currentValue) ? currentValue : fallback;
       wrapper.dataset.pageSize = normalizedValue;
@@ -409,12 +410,17 @@
       controls.dataset.paginationFor = tableId;
       controls.dataset.paginationPosition = position;
 
-      const range = document.createElement("span");
-      range.className = "pagination-range table-count";
-      range.dataset.paginationRangeFor = tableId;
-      range.dataset.tableCountFor = tableId;
-      range.setAttribute("aria-live", "polite");
-      controls.appendChild(range);
+      if (position === "top") {
+        const range = document.createElement("span");
+        range.className = "pagination-range table-count";
+        range.dataset.paginationRangeFor = tableId;
+        range.dataset.tableCountFor = tableId;
+        range.setAttribute("aria-live", "polite");
+        controls.appendChild(range);
+      } else {
+        controls.setAttribute("role", "group");
+        controls.setAttribute("aria-label", "Table pagination");
+      }
 
       const actions = document.createElement("div");
       actions.className = "pagination-actions";
@@ -476,11 +482,14 @@
       ensureTableExportControls(tableId);
       const totalRows = state.totalRows;
       const existing = Array.from(document.querySelectorAll(`[data-pagination-for="${tableId}"]`));
-      existing.filter((controls) => (controls.dataset.paginationPosition || "bottom") !== "top").forEach((controls) => controls.remove());
       const controlsByPosition = new Map(existing.filter((controls) => controls.isConnected).map((controls) => [controls.dataset.paginationPosition || "bottom", controls]));
       let topControls = controlsByPosition.get("top");
       if (!topControls) {
         topControls = buildPaginationControls(tableId, "top");
+      }
+      let bottomControls = controlsByPosition.get("bottom");
+      if (!bottomControls) {
+        bottomControls = buildPaginationControls(tableId, "bottom");
       }
       const tools = (wrapper.closest('.toggle-body') || wrapper.parentElement)?.querySelector('.table-tools');
       if (tools) {
@@ -489,9 +498,10 @@
         tools.querySelectorAll(`[data-table-count-for="${tableId}"]`).forEach((count) => { if (count !== activeCount) count.remove(); });
       }
       else wrapper.insertAdjacentElement("beforebegin", topControls);
-      const controlsList = [topControls].filter(Boolean);
+      if (!bottomControls.isConnected) wrapper.insertAdjacentElement("afterend", bottomControls);
+      const controlsList = [topControls, bottomControls].filter(Boolean);
       controlsList.forEach((controls) => { controls.hidden = totalRows === 0; });
-      const pageSizeValue = state.pageSizeValue || normalizePageSizeValue(wrapper, totalRows);
+      const pageSizeValue = state.pageSizeValue || normalizePageSizeValue(wrapper);
       controlsList.forEach((controls) => {
         const pageSizeSelect = controls.querySelector(`[data-page-size-for="${tableId}"]`);
         if (pageSizeSelect) syncPageSizeSelect(pageSizeSelect, totalRows, pageSizeValue);
@@ -537,10 +547,8 @@
       const panel = wrapper.closest('.ranked-table-panel');
       const panelCount = panel?.querySelector('.panel-head > span');
       const countNode = panel?.querySelector(`[data-table-count-for="${tableId}"]`);
-      const hint = wrapper.closest('.toggle-body')?.querySelector('.table-hint');
       panelCount?.remove();
       if (countNode) countNode.textContent = `${displayedRows.toLocaleString()} rows`;
-      if (hint) hint.textContent = 'Select a row to open its full details.';
     }
     function refreshRankedTableTop100(wrapper) {
       const tableId = wrapper?.dataset?.filterTable;
@@ -603,6 +611,7 @@
     function applyTableState(tableId, options = {}) {
       const wrapper = document.querySelector(`[data-filter-table="${tableId}"]`);
       if (!wrapper) return;
+      refreshRankedTableTop100(wrapper);
       if (options.resetPage) {
         wrapper.dataset.currentPage = "1";
         delete wrapper.dataset.pageRange;
@@ -618,7 +627,7 @@
       const emptyState = wrapper.querySelector('[data-empty-state="true"]');
       const matchingRows = activeRows.filter((row) => rowMatchesFilters(row, filters));
       const defaultSize = defaultPageSizeForWrapper(wrapper);
-      const pageSizeValue = normalizePageSizeValue(wrapper, activeRows.length);
+      const pageSizeValue = normalizePageSizeValue(wrapper);
       const selectedRange = pageRangeFor(wrapper, matchingRows.length, pageSizeValue);
       const rangedRows = selectedRange ? matchingRows.slice(selectedRange.start - 1, selectedRange.end) : matchingRows;
       const paginationEnabled = activeRows.length > defaultSize && !selectedRange;
@@ -693,7 +702,7 @@
       return Boolean(wrapper?.closest("details:not([open])"));
     }
     function initializeTableWrapper(wrapper, options = {}) {
-      if (!wrapper?.dataset?.filterTable || wrapper.dataset.tableInitialized === "true") return;
+      if (!wrapper?.dataset?.filterTable || (wrapper.dataset.tableInitialized === "true" && !options.force)) return;
       wrapper.dataset.sortDirection = wrapper.dataset.sortDirection || "none";
       wrapper.dataset.currentPage = wrapper.dataset.currentPage || "1";
       wrapper.dataset.tableInitialized = "true";
@@ -822,7 +831,8 @@
     }
     function sourceRowsHtml(record) {
       const rows = Array.from(record.values.entries())
-        .filter(([label, value]) => label && value && normalizeFilterText(label) !== "source" && !label.startsWith("QA ") && !/jenkins error score|analytics qa error score/i.test(label))
+        .filter(([label, value]) => label && value && normalizeFilterText(label) !== "source" && normalizeFilterText(label) !== "tags" && !label.startsWith("QA ") && !/jenkins error score|analytics qa error score/i.test(label)
+          && !/^(wms )?last update$|^latest update$|^recorded update$|^update used for scoring$|^recorded markdown update$|^last meaningful workshop update$|^latest (workshop|markdown|live repo|github|repository) (update( proxy)?|commit date)$/.test(normalizeFilterText(label)))
         .map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(displayDetailValue(label, value))}</td></tr>`);
       return rows.length ? rows.join("") : `<tr><td colspan="2">No dashboard row fields available.</td></tr>`;
     }
@@ -835,7 +845,7 @@
         ["Content Type", record.type || "Portfolio result"],
         ["IDs", ids || "N/A"],
         ["Category", record.category || "N/A"],
-        ["Latest Update", record.update || "N/A"],
+        ["Last update", workshopFileUpdate(record) || "N/A"],
         views12m ? [views12m.label, views12m.value] : null,
         views90d ? [views90d.label, views90d.value] : null,
         score ? [score.label, score.value] : null,
@@ -946,6 +956,7 @@
         qa: raw?.qa || null,
         review: raw?.review || null,
         recordKey: raw?.key || "",
+        sourceFlags: raw?.sourceFlags || {},
         row: null,
         searchable,
         source: raw?.source || "Full data layer",
@@ -1009,13 +1020,13 @@
     }
     const dashboardPageConfig = {
       performance: { sections: ["top-performers"] },
-      urgent: { sections: [] },
       "at-risk": { sections: ["at-risk-content"] },
       retirement: { sections: ["retire-now-content"] }
     };
     const dashboardSectionPage = {
       "top-performers": "performance",
-      "jenkins-p1-slot": "urgent",
+      "jenkins-p1-slot": "retirement",
+      "jenkins-p1-action-queue": "retirement",
       "at-risk-content": "at-risk",
       "retire-now-content": "retirement",
       "portfolio-stats": "performance"
@@ -1026,15 +1037,15 @@
       "retire-now-content": "retirement"
     };
     function normalizeDashboardPage(value) {
-      const normalized = String(value || "overview").trim().toLowerCase();
+      const normalized = String(value || "retirement").trim().toLowerCase();
       if (normalized === "inventory") return "inventory";
       const aliases = {
-        overview: "performance", dashboard: "performance", stats: "performance", tops: "performance",
-        errors: "at-risk", "at-risk-content": "at-risk", p1: "urgent", "p1-urgent-action": "urgent",
+        overview: "retirement", dashboard: "retirement", stats: "retirement", tops: "performance",
+        errors: "at-risk", "at-risk-content": "at-risk", urgent: "retirement", p1: "retirement", "p1-urgent-action": "retirement",
         "immediate-retirement": "retirement"
       };
       const page = aliases[normalized] || normalized;
-      return dashboardPageConfig[page] ? page : "performance";
+      return Object.hasOwn(dashboardPageConfig, page) ? page : "retirement";
     }
     function applyDashboardPageView(value) {
       const page = normalizeDashboardPage(value);
@@ -1051,6 +1062,8 @@
         tab.setAttribute("aria-selected", selected ? "true" : "false");
         tab.tabIndex = selected ? 0 : -1;
       });
+      const weeklyBanner = document.querySelector('[data-cleanup-weekly-update]');
+      if (weeklyBanner) weeklyBanner.hidden = page === 'inventory' || weeklyBanner.dataset.published !== 'true';
       return page;
     }
     const lazySectionLoads = new Map();
@@ -1074,15 +1087,25 @@
       placeholder.setAttribute("aria-busy", "true");
       const panel = placeholder.querySelector(".lazy-section-panel");
       if (panel) panel.innerHTML = "<p>Loading review queue…</p>";
-      const request = fetch(placeholder.dataset.lazySrc, { credentials: "same-origin" })
-        .then((response) => {
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          return response.text();
-        })
+      const isPerformance = sectionId === 'top-performers';
+      const sectionMarkup = isPerformance
+        ? fetch(placeholder.dataset.lazySrc, { credentials: "same-origin" }).then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.text();
+          })
+        : Promise.resolve('');
+      const request = sectionMarkup
         .then((markup) => {
-          const template = document.createElement("template");
-          template.innerHTML = markup.trim();
-          const section = template.content.firstElementChild;
+          let section = placeholder.cloneNode(false);
+          if (isPerformance) {
+            const template = document.createElement("template");
+            template.innerHTML = markup.trim();
+            section = template.content.firstElementChild;
+          } else {
+            delete section.dataset.lazySection;
+            delete section.dataset.lazySrc;
+            section.removeAttribute('aria-busy');
+          }
           if (!(section instanceof HTMLElement) || section.tagName !== "SECTION" || section.id !== sectionId) {
             throw new Error("fragment has an invalid section root");
           }
@@ -1098,9 +1121,10 @@
             section.setAttribute("aria-labelledby", tabLabels[sectionId]);
             section.tabIndex = 0;
           }
+          if (!isPerformance) prepareCleanupSection(section, placeholder.querySelector('.section-head p')?.textContent || '');
           placeholder.replaceWith(section);
           normalizeRankedTablePresentation(section);
-          updateJenkinsScoreExplanations(section);
+          if (isPerformance) updatePerformanceExplanation(section);
           applyDashboardPageView(document.body.dataset.dashboardPage || "overview");
           normalizeSectionLinks(section);
           applyRankedTableDisclosures();
@@ -1113,7 +1137,8 @@
           applySectionVisibilitySettings();
           enhanceCategoryFilters(section);
           initializeTablesIn(section);
-          applyJenkinsMergeToRankedTables();
+          if (isPerformance) applyJenkinsMergeToRankedTables();
+          else renderCleanupTables();
           tableSearchRecordsCache = null;
           refreshDashboardSearch();
           return section;
@@ -1211,10 +1236,9 @@
       return null;
     }
     const portfolioMetricTooltips = {
-      "public-count": "Counts workshops and sprints that are both Published and Public. These items are available in author search and dashboard rankings.",
-      "error-items-count": "Public items with at least one P2 or P3 finding. Each item counts once; P1-only items are covered by the separate P1 findings card. Unclassified findings remain in record details.",
-      "jenkins-p1-count": "P1 means an issue may stop a learner—for example, a required link or image is broken, or a step cannot be completed. From the Dashboard, open P1 urgent action, check the evidence, and fix confirmed issues. If you cannot reproduce one, ask a reviewer to verify it.",
-      "jenkins-match-count": "Counts public, published items matched to a row in the applied Jenkins report. A match means evidence is available; it does not mean errors were found."
+      "public-count": "Counts items that are both Public and Published. All remain available in author search; LiveStacks are search-only and are excluded from dashboard rankings.",
+      "qa-matched-items": "Public items matched to the latest Jenkins run by exact LiveLabs ID.",
+      "qa-failed-checks": "Failed checks reported by the latest Jenkins run; this is a check count, not an item count."
     };
     function addPortfolioMetricTooltips(root = document) {
       root.querySelectorAll?.(".metric-card [data-overview-metric]").forEach((metric) => {
@@ -1363,8 +1387,13 @@
     }
     let authorScoreBaselines = {};
     function recordScore(record, context = scoreContext()) {
-      const baseline = authorScoreBaselines[String(record.livelabsId)]?.[context];
-      return baseline == null ? null : mergeScoreForTable({mode: context}, baseline, jenkinsOverlayForId(record.livelabsId));
+      if (context === 'risk') return cleanupAssessment(record).score.points;
+      const projection = authorScoreBaselines[String(record.livelabsId)];
+      const components = projection?.[context + 'Components'] || [];
+      const availableComponents = components.filter(component => component.value != null && Number.isFinite(Number(component.value)));
+      if (components.length && availableComponents.length < 2) return null;
+      const baseline = projection?.[context];
+      return baseline == null ? null : baseline;
     }
     function scoreContext() { return new URLSearchParams(location.search).get('score_context') === 'risk' ? 'risk' : 'performance'; }
     function recordLink(record, context = 'performance') {
@@ -1392,10 +1421,11 @@
           portfolioInventoryMetadata = payload.metadata || null;
           publicRawRecords = Array.isArray(payload.records) ? payload.records : [];
           publicLivelabsIds = new Set(publicRawRecords.map((record) => String(record.livelabsId || "").trim()).filter(Boolean));
-          loadedFullSearchRecords = publicRawRecords.map(fullIndexRecordToSearchRecord);
-          loadedFullSearchRecords.forEach((record) => {
-            const contact = contactPayload?.items?.[String(record.livelabsId || '').trim()];
-            if (contact?.email) record.additionalContact = contact;
+          loadedFullSearchRecords = publicRawRecords.map((raw) => {
+            const record = fullIndexRecordToSearchRecord(raw);
+            const contact = globalThis.LiveLabsContactFields.resolve(raw, contactPayload);
+            if (contact) record.additionalContact = contact;
+            return record;
           });
           publicRecordByLiveLabsId = new Map(loadedFullSearchRecords.filter(record => String(record.livelabsId || '').trim())
             .map(record => [String(record.livelabsId).trim(), record]));
@@ -1462,7 +1492,7 @@
     const adminSessionDurationMs = 12 * 60 * 60 * 1000;
     const adminStateSchemaVersion = 3;
     const criteriaRuleAutomationPaused = true;
-    const authorFacingGovernanceTagsHidden = true;
+    const authorFacingGovernanceMarkersHidden = true;
     let fullSearchRecordsPromise = null;
     let fullSearchRecordsLoadState = "loading";
     let portfolioPayloadPromise = null;
@@ -1519,20 +1549,8 @@
       { key: "inactive", label: "Inactive, disabled, or event" },
       { key: "missing", label: "Missing governance data" }
     ];
-    const defaultTagDefinitions = [
-      { key: "no-author", label: "No Author", description: "Use this tag when an item does not identify an author or contact.", className: "governance-group-no-author" },
-      { key: "stale-high-demand", label: "Stale, High Demand", description: "Use this tag when content may be outdated but demand remains high.", className: "governance-group-stale-high-demand" },
-      { key: "retirement-review", label: "Retirement Review", description: "Use this tag when an item needs review for possible retirement.", className: "governance-group-retire-review" },
-      { key: "refresh", label: "Refresh", description: "Use this tag when an item should be refreshed or updated.", className: "governance-group-stale-high-demand" },
-      { key: "keep", label: "Keep", description: "Use this tag when an item should remain available.", className: "" },
-      { key: "inactive", label: "Inactive/Event", description: "Use this tag when an item is inactive or tied to a time-bound event.", className: "governance-group-inactive" },
-      { key: "missing", label: "Missing Data", description: "Use this tag when key item information is missing.", className: "governance-group-missing" },
-      { key: "manager-review", label: "Manager Review", description: "Use this tag when a manager needs to review an item or decision.", className: "" }
-    ];
-    const defaultTagClassByKey = new Map(defaultTagDefinitions.map((tag) => [tag.key, tag.className || ""]));
-    const tagKeyBlocklist = new Set(["qa-excluded"]);
     function visibleAllDataSortFields() {
-      return allDataSortFields.filter((field) => !authorFacingGovernanceTagsHidden || !field.governanceTagOnly);
+      return allDataSortFields;
     }
     const defaultQaExceptionRules = [
       {
@@ -1565,29 +1583,16 @@
       detailExpansionEnabled: true,
       qaExceptionExclusionEnabled: false,
       qaExceptionRules: defaultQaExceptionRules,
-      qaExceptionTagEnabled: false,
-      rowOverrides: [],
       sectionVisibility: defaultSectionVisibility,
-      tagDefinitions: defaultTagDefinitions
-    };
-    const adminFieldMappings = {
-      category: { details: ["Category", "Council"], headers: ["Category", "Council"] },
-      contentKind: { details: ["Content Type", "Content Kind"], headers: ["Content Type", "Content Kind"] },
-      lastUpdate: { details: ["Latest Workshop Commit Date", "Latest Markdown Commit Date", "Latest Live Repo Commit Date", "Last Meaningful Update"], headers: ["Last Meaningful Update", "Last Update", "Disabled Since"] },
-      livelabsId: { details: ["LiveLabs ID", "Current LiveLabs ID", "Candidate LiveLabs ID"], headers: ["LiveLabs ID", "Current LiveLabs ID", "Candidate LiveLabs ID"] },
-      manager: { details: ["Manager Email", "Owner Group", "Owner Email", "Author Email"], headers: ["Author Email", "Owner Group", "Manager Email", "Owner"] },
-      monthsSinceUpdate: { details: ["Months Since Update", "Months Since Last Update"], headers: ["Stale Months", "Months Since Update"] },
-      publishDate: { details: ["Publish Date Used", "First Workshop File Commit Date", "Publish Date"], headers: ["Publish Date"] },
-      score: { details: ["Score", "Best Performer Score", "Retire Score"], headers: ["Score", "Risk Score", "Retire Score"] },
-      title: { details: ["Title"], headers: ["Title", "Current Item", "Candidate Title"] },
-      views12m: { details: ["Views 12m", "Recent Views 12m", "Page Views 12m"], headers: ["Views 12m", "Recent Views 12m", "Page Views 12m"] },
-      views90d: { details: ["Views 90d", "Recent Views 90d", "Page Views 90d"], headers: ["Views 90d", "Recent Views 90d", "Page Views 90d"] },
-      wmsId: { details: ["WMS ID", "Current WMS ID", "Candidate WMS ID"], headers: ["WMS ID", "Current WMS ID", "Candidate WMS ID"] }
     };
     let dashboardAdminState = readDashboardAdminState();
     let dashboardQaReportMerge = null;
     let dashboardQaMergeLoadState = "loading";
     let dashboardStatePromise = null;
+    let cleanupByLiveLabsId = {};
+    let dashboardStatusDefinitions = [];
+    let dashboardStatusByLiveLabsId = {};
+    let cleanupStateVersion = 0;
     let refreshDashboardSearch = () => {};
     function jenkinsOverlayForId(livelabsId) {
       const overlay = dashboardQaReportMerge?.overlay?.[String(livelabsId || "")];
@@ -1671,15 +1676,10 @@
       { id: 'top-performers-table', mode: 'performance', scoreHeader: 'Score', idHeader: 'LiveLabs ID' },
       { id: 'at-risk-table', mode: 'risk', scoreHeader: 'Score', idHeader: 'LiveLabs ID' },
       { id: 'retirement-review-table', mode: 'risk', scoreHeader: 'Score', idHeader: 'LiveLabs ID' }
-    ];    function updateJenkinsScoreExplanations(root = document) {
-      const policy = dashboardQaReportMerge?.summary?.scorePolicy || {};
-      const configuredShare = Number(policy.tableShare ?? 0.25);
-      const jenkinsShare = Math.min(0.45, Math.max(0.05, Number.isFinite(configuredShare) ? configuredShare : 0.25));
-      const shares = { analytics: `${Math.round((1 - jenkinsShare) * 100)}%`, jenkins: `${Math.round(jenkinsShare * 100)}%` };
-      root.querySelectorAll("[data-score-share]").forEach((node) => {
-        const label = shares[node.dataset.scoreShare];
-        if (label) node.textContent = label;
-      });
+    ];
+    function updatePerformanceExplanation(section) {
+      const methodology = section.querySelector('.review-methodology');
+      if (methodology) methodology.innerHTML = '<p>Performance score: 12-month view percentile 45%, 90-day view percentile 35%, and verified GitHub freshness 20%. A score needs at least two inputs. When one is missing, the remaining weights are rebalanced.</p><p>Check Errors Found for open findings. Confirmed P1 findings lead the Disable now queue.</p>';
     }
     function dashboardTableHeaderLabel(cell) {
       return normalizeFilterText(cell?.querySelector("button")?.textContent || cell?.textContent || "");
@@ -1696,7 +1696,7 @@
       return index < 0 ? null : row.querySelectorAll("td[data-filter-value]")[index] || null;
     }
     // Keep identity/contact order and display one selected demand period.
-    const rankedTableColumnOrder = ['#', 'LiveLabs ID', 'WMS ID', 'Title', 'Council', 'Production URL', 'Completion Date', 'WMS Last Update', 'Last Update', 'Author', 'Author Email', 'Author / owner', 'Additional contact email', 'Support Contact Email', 'Type', 'Review status', 'Views', 'Score', 'Errors Found'];
+    const rankedTableColumnOrder = ['#', 'LiveLabs ID', 'WMS ID', 'Title', 'Council', 'Production URL', 'Completion Date', 'Last update', 'Author', 'Author Email', 'Author / owner', 'Additional contact', 'Support Contact Email', 'Type', 'Status', 'Review status', 'Views', 'Review priority', 'Score', 'Errors Found'];
     function nextRankedSourceColumnIndex(header) {
       return Math.max(-1, ...Array.from(header.children, (cell, index) => Number(cell.dataset.rankedSourceColumnIndex ?? index))) + 1;
     }
@@ -1761,7 +1761,7 @@
         cell.dataset.additionalContactColumn = 'true';
         cell.dataset.rankedSourceColumnIndex = String(nextRankedSourceColumnIndex(header));
         cell.dataset.sortType = 'text';
-        cell.innerHTML = `<button class="sort-button" type="button" data-sort-table="${tableId}" data-default-direction="asc">Additional contact email</button>`;
+        cell.innerHTML = `<button class="sort-button" type="button" data-sort-table="${tableId}" data-default-direction="asc">Additional contact</button>`;
         header.append(cell);
       }
       table.querySelectorAll('tbody tr[data-filter-row="true"]').forEach(row => {
@@ -1795,9 +1795,9 @@
     }
     function sizeRankedTableColumns(table, entries) {
       const weights = {'#':4.5, 'LiveLabs ID':8.5, 'WMS ID':7.5, Title:22, Council:10,
-        'WMS Last Update':8, 'Last Update':8, Author:15, 'Author Email':15, 'Author / owner':15,
-        'Additional contact email':15, Type:9, 'Review status':10, Views:8,
-        Score:6, 'Errors Found':8, Issues:26};
+        'Last update':8, Author:15, 'Author Email':15, 'Author / owner':15,
+        'Additional contact':15, 'Additional contact email':15, Type:9, Status:14, 'Review status':10, Views:8,
+        Score:6, 'Review priority':10, 'Errors Found':8};
       const total = entries.reduce((sum, entry) => sum + (weights[entry.label] || 10), 0);
       let group = table.querySelector(':scope > colgroup[data-ranked-widths]');
       if (!group) {
@@ -1816,14 +1816,72 @@
     function rankedTableDisplayLabel(label) {
       const normalized = normalizeFilterText(label);
       if (["category", "council area"].includes(normalized)) return "Council";
-      if (normalized === "last meaningful update") return "WMS Last Update";
+      if (normalized === "additional contact email") return "Additional contact";
+      if (["last meaningful update", "wms last update", "last update", "last workshop file update", "latest github update", "latest workshop commit date"].includes(normalized)) return "Last update";
       if (["score", "review score", "retire score"].includes(normalized)) return "Score";
       if (normalized === "jenkins priority") return "Errors Found";
       return label;
     }
+    function githubWorkshopUpdateDate(id) {
+      return String(window.LiveLabsGitHubWorkshopUpdates?.dates?.[String(id || "")] || "").trim();
+    }
+    function updateRankedWorkshopUpdateCells(table) {
+      table?.querySelectorAll('tbody tr[data-filter-row="true"]').forEach(row => {
+        const cell = Array.from(row.cells).find(item => normalizeFilterText(item.dataset.columnLabel || "") === "last update");
+        if (!cell) return;
+        const date = githubWorkshopUpdateDate(row.dataset.livelabsId);
+        const value = date || "N/A";
+        cell.textContent = value;
+        cell.dataset.filterValue = normalizeFilterText(value);
+        cell.dataset.sortValue = date;
+        const content = detailContentFor(row);
+        const detailRow = content && Array.from(content.querySelectorAll(".detail-table tbody tr"))
+          .find(item => rankedTableDisplayLabel(item.querySelector("th")?.textContent || "") === "Last update");
+        if (detailRow) detailRow.querySelector("th").textContent = "Last update";
+        const detailCell = detailRow?.querySelector("td");
+        if (detailCell) detailCell.textContent = value;
+      });
+    }
+    function adminStatusLabelsForReview(review) {
+      if (!review || typeof review !== "object") return [];
+      const reviewStatuses = {todo:"To do", in_progress:"In progress", reviewed:"Reviewed", wms_updated:"WMS updated"};
+      const retirementStatuses = {retire_now:"Retire now", at_risk:"At risk of disablement", retired:"Retired"};
+      const labels = [];
+      if (review.status) labels.push(reviewStatuses[review.status] || String(review.status).replaceAll("_", " "));
+      if (review.inReview) labels.push("In review");
+      if (review.retirementStatus) labels.push(retirementStatuses[review.retirementStatus] || String(review.retirementStatus).replaceAll("_", " "));
+      return [...new Set(labels)];
+    }
+    function dashboardStatusForId(id) {
+      const assignment = dashboardStatusByLiveLabsId[String(id || "")];
+      if (!assignment) return null;
+      return dashboardStatusDefinitions.find(item => item.code === assignment.code) || null;
+    }
+    function adminStatusLabelsForId(id) {
+      const status = dashboardStatusForId(id);
+      return status ? [status.label] : [];
+    }
+    function refreshRankedAdminStatusFilter(wrapper) {
+      const tableId = wrapper?.dataset?.filterTable;
+      const selector = '[data-table-filter="' + tableId + '"][data-filter-mode="admin-status"]';
+      const select = wrapper?.closest(".toggle-body")?.querySelector(selector);
+      if (!select) return;
+      const current = select.value;
+      const rows = [...wrapper.querySelectorAll('tbody tr[data-filter-row="true"]')];
+      const values = [...new Set(rows.flatMap(row => JSON.parse(row.dataset.adminStatuses || "[]")))].sort(textSortCollator.compare);
+      const options = [["", "All statuses"], ["__none", "No Admin status"], ...values.map(value => [value, value])];
+      select.replaceChildren(...options.map(([value,label]) => { const option = document.createElement("option"); option.value = value; option.textContent = label; return option; }));
+      if (options.some(([value]) => value === current)) select.value = current;
+    }
+    function refreshRankedAdminStatusFilters() {
+      document.querySelectorAll("[data-filter-table]").forEach(wrapper => {
+        wrapper.querySelectorAll('tbody tr[data-filter-row="true"][data-livelabs-id]').forEach(row => { row.dataset.adminStatuses = JSON.stringify(adminStatusLabelsForId(row.dataset.livelabsId)); });
+        refreshRankedAdminStatusFilter(wrapper);
+      });
+    }
     function normalizeRankedTablePresentation(root = document) {
       if (!root?.querySelector) return;
-      [...jenkinsRankedTableConfigs, {id:'jenkins-p1-action-table', mode:'urgent'}].forEach((config) => {
+      jenkinsRankedTableConfigs.forEach((config) => {
         const selector = `[data-filter-table="${config.id}"]`;
         const wrapper = root.matches?.(selector) ? root : root.querySelector(selector);
         const table = wrapper?.querySelector("table");
@@ -1870,6 +1928,8 @@
           orderedCells.forEach((cell, index) => { cell.dataset.columnLabel = entries[index].label; row.appendChild(cell); });
           row.dataset.rankedColumnOrder = targetColumnOrder.join(",");
         });
+        updateRankedWorkshopUpdateCells(table);
+        table.querySelectorAll('tbody tr[data-filter-row="true"][data-livelabs-id]').forEach(row => { row.dataset.adminStatuses = JSON.stringify(adminStatusLabelsForId(row.dataset.livelabsId)); });
         wrapper.closest(".toggle-body")?.querySelectorAll(`[data-table-filter="${config.id}"]`).forEach((control) => {
           if (control.dataset.columnIndex === undefined) return;
           const oldIndex = Number(control.dataset.columnIndex);
@@ -1902,7 +1962,10 @@
           quickFilters = document.createElement('div');
           quickFilters.className = 'table-quick-filters';
           quickFilters.setAttribute('aria-label', 'Search, filter, and sort this table');
-          body.insertBefore(quickFilters, body.querySelector('.review-table-controls') || wrapper);
+        }
+        if (body && quickFilters) {
+          const anchor = body.querySelector('.table-tools') || body.querySelector('.review-table-controls') || wrapper;
+          if (anchor?.parentElement === body && anchor !== quickFilters) body.insertBefore(quickFilters, anchor);
         }
         let typeSelect = body?.querySelector(`[data-table-filter="${config.id}"][data-filter-mode="content-type"]`);
         if (!typeSelect && body) {
@@ -1922,6 +1985,20 @@
           const label = typeSelect.closest('label');
           label.classList.add('table-quick-filter-field', 'table-type-filter');
           quickFilters.append(label);
+        }
+        let statusSelect = body?.querySelector('[data-table-filter="' + config.id + '"][data-filter-mode="admin-status"]');
+        if (!statusSelect && body) {
+          const field = document.createElement("label");
+          field.className = "table-quick-filter-field table-status-filter";
+          field.innerHTML = '<span>Status</span><select aria-label="Status" data-table-filter="' + config.id + '" data-filter-mode="admin-status"><option value="">All statuses</option></select>';
+          statusSelect = field.querySelector("select");
+        }
+        if (statusSelect) {
+          statusSelect.closest("label").classList.add("table-quick-filter-field", "table-status-filter");
+          if (statusSelect.dataset.bound !== "true") {
+            statusSelect.addEventListener("change", () => preserveViewportDuringTableUpdate(config.id, () => applyTableState(config.id, {resetPage:true})));
+            statusSelect.dataset.bound = "true";
+          }
         }
         let searchControl = body?.querySelector(`[data-table-filter="${config.id}"][data-filter-mode="table-search"], [data-table-filter="${config.id}"][data-filter-mode="record-contact"]`);
         let searchField = searchControl?.closest('label');
@@ -1973,8 +2050,15 @@
           }));
           quickFilters.append(periodField);
         }
-        if (quickFilters && searchField && typeSelect) {
-          quickFilters.append(searchField, typeSelect.closest('label'), periodField);
+        const statusField = statusSelect?.closest('label');
+        if (quickFilters && searchField && typeSelect && statusField) {
+          quickFilters.append(searchField, typeSelect.closest('label'), statusField, periodField);
+          refreshRankedAdminStatusFilter(wrapper);
+        }
+        const reviewBandFilter = body?.querySelector('.review-band-filter');
+        if (quickFilters && reviewBandFilter) {
+          reviewBandFilter.classList.add('table-quick-filter-field');
+          quickFilters.append(reviewBandFilter);
         }
         body?.querySelectorAll('.review-table-controls').forEach(control => control.remove());
         table.querySelectorAll('tbody tr[data-filter-row="true"]').forEach(row => {
@@ -2006,8 +2090,8 @@
         const cell = document.createElement('th');
         cell.dataset.jenkinsColumn = 'priority';
         cell.dataset.rankedSourceColumnIndex = String(nextRankedSourceColumnIndex(header));
-        cell.dataset.sortType = 'text';
-        cell.innerHTML = `<button class="sort-button" type="button" data-sort-table="${wrapper.dataset.filterTable}" data-column-index="${index}" data-default-direction="asc">Errors Found</button>`;
+        cell.dataset.sortType = 'number';
+        cell.innerHTML = `<button class="sort-button" type="button" data-sort-table="${wrapper.dataset.filterTable}" data-column-index="${index}" data-default-direction="desc">Errors Found</button>`;
         header.append(cell);
       }
       table.querySelectorAll('tbody tr[data-filter-row="true"]').forEach(row => {
@@ -2023,20 +2107,6 @@
     }
     function tableRecordId(row, columnIndex) {
       return String(row?.querySelectorAll('td[data-filter-value]')?.[columnIndex]?.dataset?.filterValue || "").trim();
-    }
-    function mergeScoreForTable(config, baseline, sourceOverlay) {
-      if (!Number.isFinite(baseline)) return null;
-      const configuredShare = Number(dashboardQaReportMerge?.summary?.scorePolicy?.tableShare ?? 0.25);
-      const jenkinsShare = Math.min(0.45, Math.max(0.05, Number.isFinite(configuredShare) ? configuredShare : 0.25));
-      if (config.mode === "performance") {
-        const error = sourceOverlay?.jenkinsErrorScore == null ? null : Number(sourceOverlay.jenkinsErrorScore);
-        return error != null && Number.isFinite(error) ? baseline * (1 - jenkinsShare) + (100 - error) * jenkinsShare : baseline;
-      }
-      if (config.mode === "risk") {
-        const error = sourceOverlay?.jenkinsErrorScore == null ? null : Number(sourceOverlay.jenkinsErrorScore);
-        return error != null && Number.isFinite(error) ? baseline * (1 - jenkinsShare) + error * jenkinsShare : baseline;
-      }
-      return null;
     }
     function focusBadges(tags) {
       return `<span class="review-focus-tags">${tags.map(tag => `<span class="review-focus-tag">${escapeHtml(tag)}</span>`).join('') || '<span class="muted">—</span>'}</span>`;
@@ -2063,41 +2133,18 @@
       if (!label || issue?.label) return label;
       return label.replace(/[_-]+/g, " ").toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
     }
-    function jenkinsColumnValue(overlay, withScore = false) {
-      if (!overlay) return withScore ? "" : "N/A";
-      const score = overlay.jenkinsErrorScore;
-      if (withScore) return score == null ? "N/A" : Number(score).toFixed(2);
-      const counts = overlay.priorityCounts || {};
-      const findings = Array.isArray(overlay.findings) ? overlay.findings : [];
-      const reportedCount = ['p1', 'p2', 'p3', 'unmapped'].reduce((sum, key) => sum + Math.max(0, Number(counts[key]) || 0), 0);
-      const findingCount = Math.max(findings.length, reportedCount);
-      return findingCount ? `${findingCount} ${findingCount === 1 ? 'error' : 'errors'}` : "N/A";
+    function errorsFound({ counts, qaComplete }) {
+      const count = Object.values(counts).reduce((sum, value) => sum + value, 0);
+      return count || qaComplete ? count : null;
     }
-    function rankedTableSourceScoreCell(row, config) {
-      if (!config.scoreHeader) return null;
-      const index = dashboardTableColumnIndex(row.closest("[data-filter-table]"), config.scoreHeader);
-      const cell = index < 0 ? null : row.querySelectorAll('td[data-filter-value]')[index];
-      if (!cell) return null;
-      if (cell.dataset.analyticsBaseline === undefined) cell.dataset.analyticsBaseline = cell.dataset.sortValue || cell.textContent.trim();
-      return cell;
+    function errorsFoundLabel(count) {
+      return count === null ? "N/A" : `${count} ${count === 1 ? "error" : "errors"}`;
     }
     function applyJenkinsMergeToRankedTables() {
-      if (!dashboardQaReportMerge) {
-        jenkinsRankedTableConfigs.forEach(config => {
-          const wrapper = document.querySelector(`[data-filter-table="${config.id}"]`);
-          if (!wrapper) return;
-          ensureJenkinsTableColumns(wrapper);
-          wrapper.querySelectorAll('td[data-jenkins-column="priority"]').forEach(cell => {
-            cell.textContent = 'N/A';
-            cell.dataset.filterValue = 'n a';
-            cell.dataset.sortValue = '';
-          });
-        });
-        return;
-      }
-      const mergeId = String(dashboardQaReportMerge.id || dashboardQaReportMerge.appliedAt || "active");
+      const performanceTables = jenkinsRankedTableConfigs.filter(config => config.mode === 'performance');
+      const mergeId = String(dashboardQaReportMerge?.id || dashboardQaReportMerge?.appliedAt || "no-report") + ':' + cleanupStateVersion;
       let anyUpdated = false;
-      jenkinsRankedTableConfigs.forEach((config) => {
+      performanceTables.forEach((config) => {
         const wrapper = document.querySelector(`[data-filter-table="${config.id}"]`);
         if (!wrapper || wrapper.dataset.jenkinsMergeId === mergeId) return;
         const columns = ensureJenkinsTableColumns(wrapper);
@@ -2110,11 +2157,13 @@
           const sourceId = tableRecordId(row, idIndex);
           const sourceOverlay = jenkinsOverlayForId(sourceId);
           updateRowReviewFocus(row, sourceOverlay);
-          const priorityLabel = jenkinsColumnValue(sourceOverlay);
+          const manualFindings = cleanupReviewFor({livelabsId: sourceId})?.findings;
+          const findingCount = errorsFound(window.LiveLabsAuthor.reviewFindings(sourceOverlay, manualFindings));
+          const priorityLabel = errorsFoundLabel(findingCount);
           const priorityCell = row.querySelector('[data-jenkins-column="priority"]');
           if (!priorityCell) return;
           priorityCell.dataset.filterValue = normalizeFilterText(priorityLabel);
-          priorityCell.dataset.sortValue = normalizeFilterText(priorityLabel);
+          priorityCell.dataset.sortValue = findingCount ?? '';
           priorityCell.textContent = priorityLabel;
           if (config.scoreHeader) {
             const baseCell = row.querySelectorAll('td[data-filter-value]')[originalIndex];
@@ -2122,13 +2171,6 @@
               baseCell.dataset.analyticsBaseline = baseCell.dataset.sortValue || baseCell.textContent.trim();
               baseCell.dataset.analyticsFilterValue = baseCell.dataset.filterValue || "";
               baseCell.dataset.analyticsSortValue = baseCell.dataset.sortValue || "";
-            }
-            const baseline = Number.parseFloat(baseCell.dataset.analyticsBaseline);
-          const blended = mergeScoreForTable(config, baseline, sourceOverlay);
-            if (blended != null) {
-              baseCell.textContent = blended.toFixed(2);
-              baseCell.dataset.filterValue = normalizeFilterText(blended.toFixed(2));
-              baseCell.dataset.sortValue = blended.toFixed(4);
             }
           }
         });
@@ -2165,137 +2207,196 @@
       if (!anyUpdated) return;
       refreshInitializedTableStates({ resetPage: true });
     }
-    function clearJenkinsRankedTableMerge() {
-      let cleared = false;
-      jenkinsRankedTableConfigs.forEach((config) => {
-        const wrapper = document.querySelector(`[data-filter-table="${config.id}"][data-jenkins-merge-id]`);
-        const table = wrapper?.querySelector("table");
-        const headerRow = table?.querySelector("thead tr:first-child");
-        if (!wrapper || !table || !headerRow) return;
-        cleared = true;
-        const scoreIndex = config.scoreHeader ? dashboardTableColumnIndex(wrapper, config.scoreHeader) : -1;
-        table.querySelectorAll('tbody tr[data-filter-row="true"]').forEach((row) => {
-          if (config.scoreHeader && scoreIndex >= 0) {
-            const scoreCell = row.querySelectorAll('td[data-filter-value]')[scoreIndex];
-            if (scoreCell?.dataset.analyticsBaseline !== undefined) {
-              scoreCell.textContent = scoreCell.dataset.analyticsBaseline;
-              scoreCell.dataset.filterValue = scoreCell.dataset.analyticsFilterValue || "";
-              scoreCell.dataset.sortValue = scoreCell.dataset.analyticsSortValue || "";
-              delete scoreCell.dataset.analyticsBaseline;
-              delete scoreCell.dataset.analyticsFilterValue;
-              delete scoreCell.dataset.analyticsSortValue;
-            }
-          }
-          const rankCell = row.querySelector('td[data-column-label="#"]');
-          if (rankCell?.dataset.analyticsRank !== undefined) {
-            rankCell.textContent = rankCell.dataset.analyticsRank;
-            rankCell.dataset.filterValue = rankCell.dataset.analyticsRankFilter || rankCell.dataset.analyticsRank;
-            rankCell.dataset.sortValue = rankCell.dataset.analyticsRankSort || rankCell.dataset.analyticsRank;
-            delete rankCell.dataset.analyticsRank;
-            delete rankCell.dataset.analyticsRankFilter;
-            delete rankCell.dataset.analyticsRankSort;
-          }
-          row.dataset.originalIndex = row.dataset.analyticsOriginalIndex || "0";
-          delete row.dataset.analyticsOriginalIndex;
-          updateRowReviewFocus(row, null);
-          row.querySelectorAll('[data-jenkins-column]').forEach((cell) => cell.remove());
-        });
-        headerRow.querySelectorAll('[data-jenkins-column]').forEach((cell) => cell.remove());
-        const staticColumnOrder = Array.from(headerRow.children, (cell) => cell.dataset.rankedSourceColumnIndex).join(",");
-        table.querySelectorAll('tbody tr[data-filter-row="true"]').forEach((row) => { row.dataset.rankedColumnOrder = staticColumnOrder; });
-        wrapper.closest(".toggle-body")?.querySelectorAll("[data-jenkins-filter]").forEach((field) => field.remove());
-        table.querySelectorAll("tbody tr.detail-row").forEach((row) => {
-          const colspan = row.querySelector("td[colspan]");
-          if (colspan) colspan.colSpan = Number(wrapper.dataset.analyticsColumnCount || headerRow.children.length);
-        });
-        if (wrapper.dataset.analyticsSortColumnIndex) wrapper.dataset.sortColumnIndex = wrapper.dataset.analyticsSortColumnIndex;
-        else delete wrapper.dataset.sortColumnIndex;
-        wrapper.dataset.sortDirection = wrapper.dataset.analyticsSortDirection || "none";
-        ["analyticsColumnCount", "analyticsSortColumnIndex", "analyticsSortDirection", "jenkinsMergeId"].forEach((key) => { delete wrapper.dataset[key]; });
-        refreshRankedTableTop100(wrapper);
+    function cleanupReviewFor(record) {
+      const id = String(record?.livelabsId || '');
+      return Object.hasOwn(cleanupByLiveLabsId, id) ? cleanupByLiveLabsId[id] : null;
+    }
+    function cleanupAssessment(record) {
+      const cleanup = cleanupReviewFor(record);
+      const review = record.review || {};
+      const manualFindings = Array.isArray(cleanup?.findings) ? cleanup.findings : [];
+      const overlay = jenkinsOverlayForId(record.livelabsId);
+      const components = authorScoreBaselines[String(record.livelabsId)]?.riskComponents || [];
+      const component = label => components.find(input => input.label === label)?.value ?? null;
+      const normalizedKeys = ['Owner Email', 'Workshop Owner Email', 'Author Email'];
+      const hasAuthor = normalizedKeys.some(key => [record.values.get(key), record.details.get(key)]
+        .some(value => /[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/.test(String(value ?? ''))));
+      const score = window.LiveLabsAuthor.reviewScore({
+        demand: window.LiveLabsViews.metric(record, window.LiveLabsViews.defaultKey) !== null
+          ? component('Low demand') ?? (review.demandPercentile == null ? null : 100 - Number(review.demandPercentile))
+          : null,
+        age:component('Update age'),
+        authorMissing:!hasAuthor,
+        overlay,
+        manualFindings,
       });
-      if (cleared) refreshInitializedTableStates({ resetPage: true });
+      const retirementStatus = cleanup && Object.hasOwn(cleanup, 'retirementStatus')
+        ? cleanup.retirementStatus
+        : review.sourceRetirementConfirmed ? 'retired'
+          : review.reviewState === 'approved_retirement' ? 'retire_now' : '';
+      const retired = retirementStatus === 'retired' || review.sourceRetirementConfirmed;
+      const approved = retirementStatus === 'retire_now' && !retired;
+      const urgent = score.counts.P1 > 0;
+      const actions = [];
+      if (approved) actions.push('Retire');
+      if (urgent) actions.push('Urgent fix');
+      if (!actions.length) {
+        if (retired) actions.push('Retired');
+        else if (score.verificationCount) actions.push('Verify QA');
+        else if (retirementStatus === 'at_risk') actions.push('At risk of disablement');
+        else actions.push(review.tierLabel || 'Review');
+      }
+      return { cleanup, score, approved, urgent, retired, actions, manualFindings };
     }
-    function ownersForJenkinsQueue() {
-      const owners = new Map();
-      [inventoryRecordByKey, searchRecordByKey].forEach((records) => records.forEach((record) => {
-        const id = String(record?.livelabsId || "").trim();
-        if (id && record?.owner && !owners.has(id)) owners.set(id, record.owner);
-      }));
-      document.querySelectorAll('tr[data-filter-row="true"]').forEach((row) => {
-        const values = rowValuesByHeader(row);
-        const id = String(values.get("LiveLabs ID") || "").trim();
-        const owner = values.get("Author Email") || values.get("Owner Email") || values.get("Owner");
-        if (id && owner && !owners.has(id)) owners.set(id, owner);
+    const cleanupQueueColumns = [
+      ['#','number'], ['LiveLabs ID','number'], ['WMS ID','number'], ['Title','text'],
+      ['Council','text'], ['Last update','date'], ['Author / owner','text'],
+      ['Additional contact','text'], ['Type','text'], ['Status','text'], ['Views','number'],
+      ['Review priority','number'], ['Errors Found','number'],
+    ];
+    function workshopFileUpdate(record) {
+      return githubWorkshopUpdateDate(record?.livelabsId) || "N/A";
+    }
+    function isLiveStackRecord(record) {
+      return window.LiveLabsContentScope?.isLiveStack(record) === true;
+    }
+    function prepareCleanupSection(section, description) {
+      const retirement = section.id === 'retire-now-content';
+      const id = retirement ? 'retirement-review-table' : 'at-risk-table';
+      const title = retirement ? 'Disable now' : 'At risk of disablement';
+      const headers = cleanupQueueColumns.map(([label,type], index) => `<th scope="col" data-column-label="${label}" data-sort-column-index="${index}" data-sort-type="${type}"${label === 'Views' ? ' data-views-period-column="true"' : ''}${label === 'Additional contact' ? ' data-additional-contact-column="true"' : ''}><button class="sort-button" type="button" data-sort-table="${id}" data-column-index="${index}" data-default-direction="${type === 'number' ? 'desc' : 'asc'}">${label}</button></th>`).join('');
+      const methodology = retirement
+        ? '<p>Review priority is 0%–100%; higher means review sooner. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, missing author 3%.</p><p>Disable now lists confirmed P1 items first, then up to 100 Analytics retirement candidates. P2/P3 alone do not qualify an item. Missing evidence makes the score provisional; Admin approval is required.</p>'
+        : '<p>Review priority is 0%–100%; higher scores appear first. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, missing author 3%.</p><p>At risk lists up to 100 items by score, excluding retired, approved, and confirmed P1 items. Missing evidence makes the score provisional.</p>';
+      section.innerHTML = `<div class="section-head"><h2>${title}</h2><p>${escapeHtml(description)}</p></div>
+        <details class="panel toggle-panel"><summary class="panel-head"><h3>What drives the score</h3></summary><div class="toggle-body review-methodology">${methodology}</div></details>
+        <details class="panel toggle-panel ranked-table-panel ranked-table-disclosure" open><summary class="panel-head"><h3>${title}</h3></summary>
+          <div class="toggle-body"><div class="table-tools"><span class="table-count" data-table-count-for="${id}"></span><button class="filter-reset" type="button" data-clear-filters-for="${id}">Clear filters</button></div>
+            <div class="table-wrap" data-filter-table="${id}"><table id="${id}" class="data-table"><thead><tr>${headers}</tr></thead><tbody><tr data-empty-state="true"><td class="empty" colspan="${cleanupQueueColumns.length}">Loading review queue…</td></tr></tbody></table></div>
+          </div>
+        </details>`;
+    }
+    function cleanupQueueRow({record, assessment}, index, wrapper, headings) {
+      const { score } = assessment;
+      const total = errorsFound(score);
+      const metric = window.LiveLabsViews.metric(record, wrapper.dataset.viewPeriod);
+      const contact = record.additionalContact;
+      const reviewPriority = score.points === null ? "N/A" : `${score.points.toFixed(2)}%`;
+      const qaSummary = errorsFoundLabel(total);
+      const manualFindingLabels = [...new Set((assessment.manualFindings || [])
+        .filter(finding => finding.status === 'open')
+        .map(finding => [finding.priority, finding.type || finding.title].filter(Boolean).join(' · ')))];
+      const values = {
+        "#":index + 1, "LiveLabs ID":record.livelabsId, "WMS ID":record.wmsId, "Title":record.title,
+        "Council":record.category, "Last update":workshopFileUpdate(record), "Author / owner":record.owner,
+        "Additional contact":contact?.email, "Type":record.type, "Views":metric,
+        "Review priority":score.points, "Errors Found":qaSummary,
+      };
+      const status = dashboardStatusForId(record.livelabsId);
+      const statuses = adminStatusLabelsForId(record.livelabsId);
+      values["Status"] = status ? status.label : "Unassigned";
+      const cells = headings.map(heading => {
+        const label = heading.dataset.columnLabel;
+        const value = values[label];
+        const sortValue = label === "Errors Found" ? total ?? "" : value ?? "";
+        let display = escapeHtml(String(value || value === 0 ? value : "N/A"));
+        if (label === "Title") display = `<a href="${escapeHtml(recordLink(record, "risk"))}">${escapeHtml(record.title || "Untitled item")}</a>`;
+        if (label === "Views") display = escapeHtml(window.LiveLabsViews.format(metric));
+        if (label === "Review priority") display = `${reviewPriority}${score.provisional ? '<br><small>Provisional</small>' : ""}`;
+        if (label === "Errors Found" && manualFindingLabels.length) display = `${display}<br><small>Manual: ${manualFindingLabels.map(escapeHtml).join(', ')}</small>`;
+        if (label === "Status") display = status ? '<span class="dashboard-status-badge priority-' + escapeHtml(status.priority || "standard") + '" title="' + escapeHtml(status.description || "") + '">' + escapeHtml(status.label) + '</span>' : '<span class="dashboard-status-unassigned">Unassigned</span>';
+        const marker = label === "Views" ? ' data-views-period-column="true"'
+          : label === "Additional contact" ? ` data-additional-contact-column="true" data-contact-email="${escapeHtml(contact?.email || "")}" data-contact-type="${escapeHtml(contact?.type || "")}"` : "";
+        if (label === "Additional contact" && contact?.email) {
+          display = `<span class="dashboard-contact-type">${escapeHtml(contact.type || "Contact")}</span> <span class="dashboard-contact-email">${escapeHtml(contact.email)}</span>`;
+        }
+        const filterValue = label === "Errors Found" ? [value ?? "", ...manualFindingLabels].join(' ') : String(value ?? "");
+        return `<td data-column-label="${label}" data-filter-value="${escapeHtml(filterValue)}" data-sort-value="${escapeHtml(String(sortValue))}"${marker}>${display}</td>`;
+      }).join("");
+      const source = assessment.urgent ? "confirmed-p1" : "analytics-retirement-candidate";
+      return `<tr class="record-navigation-row" data-filter-row="true" data-livelabs-id="${escapeHtml(record.livelabsId)}" data-wms-id="${escapeHtml(record.wmsId)}" data-content-type="${escapeHtml(record.type)}" data-admin-statuses="${escapeHtml(JSON.stringify(statuses))}" data-disable-source="${source}" data-review-focus="${escapeHtml(JSON.stringify(reviewFocusForRecord(record)))}" data-ranked-column-order="${headings.map(heading => heading.dataset.rankedSourceColumnIndex).join(",")}" data-original-index="${index}" tabindex="0">${cells}</tr>`;
+    }
+    function renderCleanupTables() {
+      if (!["loaded", "unavailable"].includes(fullSearchRecordsLoadState) || dashboardQaMergeLoadState === "loading") return;
+      for (const id of ["retirement-review-table", "at-risk-table"]) {
+        const wrapper = document.querySelector('[data-filter-table="' + id + '"]');
+        if (!wrapper || wrapper.dataset.cleanupVersion === String(cleanupStateVersion)) continue;
+        wrapper.dataset.cleanupVersion = String(cleanupStateVersion);
+        const retirement = id === "retirement-review-table";
+        const headings = [...wrapper.querySelectorAll("thead th")];
+        const body = wrapper.querySelector("tbody");
+        const records = [...publicRecordByLiveLabsId.values()]
+          .filter(record => !isLiveStackRecord(record))
+          .map(record => ({record, assessment:cleanupAssessment(record)}));
+        const priorityOrder = (left, right) => (right.assessment.score.points ?? -1) - (left.assessment.score.points ?? -1)
+          || textSortCollator.compare(left.record.title, right.record.title);
+        let tableRecords;
+        if (retirement) {
+          const retirementQueues = new Set(["lifecycle", "retirement", "evidence"]);
+          const eligible = records.filter(({record, assessment}) => !assessment.retired
+            && (assessment.urgent || assessment.approved || retirementQueues.has(normalizeFilterText(record.review?.queue))));
+          const p1Items = eligible.filter(({assessment}) => assessment.urgent).sort(priorityOrder);
+          const analyticsCandidates = eligible.filter(({assessment}) => !assessment.urgent).sort(priorityOrder);
+          tableRecords = [...p1Items, ...analyticsCandidates].slice(0, 100);
+        } else {
+          tableRecords = records.filter(({assessment}) => !assessment.retired && !assessment.approved && !assessment.urgent)
+            .sort(priorityOrder).slice(0, 100);
+        }
+        const emptyMessage = fullSearchRecordsLoadState === "unavailable"
+          ? "Portfolio records are unavailable." : "No items match this view.";
+        body.innerHTML = tableRecords.map((item, index) => cleanupQueueRow(item, index, wrapper, headings)).join("")
+          + `<tr data-empty-state="true"><td class="empty" colspan="${headings.length}">${emptyMessage}</td></tr>`;
+        if (!wrapper.dataset.sortColumnIndex) {
+          wrapper.dataset.sortColumnIndex = String(dashboardTableColumnIndex(wrapper, "Review priority"));
+          wrapper.dataset.sortDirection = "desc";
+        }
+        initializeTableWrapper(wrapper, {force:true});
+        refreshRankedAdminStatusFilter(wrapper);
+      }
+    }
+    function applyCleanupPayload(payload) {
+      const source = payload?.cleanupReview;
+      cleanupByLiveLabsId = source && typeof source === 'object' && !Array.isArray(source) ? source : {};
+      const publicState = payload?.state && typeof payload.state === "object" ? payload.state : {};
+      dashboardStatusDefinitions = Array.isArray(publicState.statusDefinitions) ? publicState.statusDefinitions : [];
+      dashboardStatusByLiveLabsId = {};
+      (Array.isArray(publicState.statusAssignments) ? publicState.statusAssignments : []).forEach(item => {
+        const id = String(item?.livelabsId || "");
+        if (id) dashboardStatusByLiveLabsId[id] = item;
       });
-      return owners;
-    }
-    function jenkinsPriorityGuideMarkup() {
-      return `<details class="panel toggle-panel jenkins-priority-guide"><summary class="panel-head"><h3>What P1 priority means</h3></summary><div class="toggle-body"><p>P1 findings may stop learners. <strong>Author fix</strong> means check the evidence and fix the issue. <strong>Verify report</strong> means confirm the finding first.</p><p>One row represents one item. Open it for individual findings. P1 does not change the score or approve retirement.</p></div></details>`;
-    }
-    function renderJenkinsP1ActionQueue() {
-      const anchor = document.getElementById('jenkins-p1-slot');
-      if (!anchor) return;
-      let section = document.getElementById('jenkins-p1-action-queue');
-      if (!section) {
-        section = document.createElement('section'); section.id = 'jenkins-p1-action-queue';
-        section.className = 'section jenkins-p1-section'; section.dataset.dashboardPage = 'urgent'; anchor.append(section);
+      cleanupStateVersion++;
+      refreshRankedAdminStatusFilters();
+      applyAdminRowOverrides();
+      refreshRenderedSearchDetail();
+      const banner = document.querySelector('[data-cleanup-weekly-update]');
+      const date = new Date(payload?.cleanupPublishedAt || '');
+      if (banner) {
+        banner.hidden = !Number.isFinite(date.getTime()) || document.body.dataset.dashboardPage === 'inventory';
+        if (Number.isFinite(date.getTime())) {
+          banner.textContent = `Review updates published ${new Intl.DateTimeFormat('en', {dateStyle:'medium', timeZone:'Europe/Bucharest'}).format(date)}.`;
+          banner.dataset.published = 'true';
+        } else delete banner.dataset.published;
       }
-      const mergeId = String(dashboardQaReportMerge?.id || dashboardQaReportMerge?.appliedAt || 'no-report');
-      if (section.dataset.mergeId === mergeId) return;
-      if (!dashboardQaReportMerge) {
-        section.innerHTML = `<div class="section-head"><h2>P1 urgent action</h2><p>Review findings that may stop learners.</p></div>${jenkinsPriorityGuideMarkup()}<section class="panel"><h3>QA report unavailable</h3><p role="status">This dashboard has no QA report loaded. Finding counts are unknown. Analytics rankings remain available.</p></section>`;
-        section.dataset.mergeId = mergeId;
-        applyDashboardPageView(document.body.dataset.dashboardPage || 'performance');
-        return;
-      }
-      const tableId = 'jenkins-p1-action-table';
-      const records = new Map(loadedFullSearchRecords.map(record => [String(record.livelabsId), record]));
-      const items = Object.entries(dashboardQaReportMerge?.overlay || {}).filter(([id]) => publicLivelabsIds.has(id))
-        .map(([id, overlay]) => ({id, overlay, record:records.get(id), findings:(overlay.findings || []).filter(issue => issue.priority === 'P1')})).filter(item => item.findings.length);
-      const needsFix = issue => !(issue.group === 'verification-required' || /verify/i.test(issue.priorityLabel || ''));
-      items.sort((a,b) => Number(b.findings.some(needsFix)) - Number(a.findings.some(needsFix)) || b.findings.length-a.findings.length || a.id.localeCompare(b.id));
-      const columns = ['#', 'Title', 'Type', 'Issues', 'Author / owner', 'LiveLabs ID'];
-      const headers = columns.map((label,index) => `<th data-column-label="${label}" data-sort-column-index="${index}" data-sort-type="${[0,3,5].includes(index) ? 'number':'text'}"><button class="sort-button" type="button" data-sort-table="${tableId}" data-column-index="${index}" data-default-direction="${index === 3 ? 'desc':'asc'}">${label}</button></th>`).join('');
-      const rows = items.map((item,index) => {
-        const {id,overlay,record,findings} = item;
-        const tags = reviewFocusForRecord(record); if (!tags.includes('QA issues')) tags.push('QA issues');
-        const actions = [...new Set(findings.map(issue => needsFix(issue) ? 'Author fix' : 'Verify report'))];
-        const occurrences = findings.reduce((sum,issue) => sum + Math.max(0,Number(issue.count || 0)),0);
-        const issueLabels = [...new Set(findings.map(humanReadableJenkinsFinding).filter(Boolean))];
-        const summary = issueLabels.slice(0, 2).join('; ') + (issueLabels.length > 2 ? `; +${issueLabels.length - 2} more` : '');
-        const issueCounts = `${findings.length} ${findings.length === 1 ? 'finding' : 'findings'} · ${occurrences} ${occurrences === 1 ? 'occurrence' : 'occurrences'} · ${actions.join(' · ')}`;
-        const values = [index + 1,record?.title || overlay.itemTitle || 'LiveLabs item',record?.type || 'Unknown',`${summary} ${issueCounts}`,record?.owner || 'Reviewer assignment needed',id];
-        const cells = values.map((value,i) => `<td data-column-label="${columns[i]}" data-filter-value="${escapeHtml(String(value).toLowerCase())}" data-sort-value="${escapeHtml(i === 3 ? findings.length : value)}">${i === 3 ? `<span class="urgent-issue-summary">${escapeHtml(summary)}</span> <small class="urgent-issue-counts">${escapeHtml(issueCounts)}</small>` : escapeHtml(value)}</td>`).join('');
-        return `<tr class="record-navigation-row" data-filter-row="true" data-livelabs-id="${id}" data-wms-id="${escapeHtml(record?.wmsId || '')}" data-content-type="${escapeHtml(record?.type || '')}" data-review-focus="${escapeHtml(JSON.stringify(tags))}" data-original-index="${index}" tabindex="0">${cells}</tr>`;
-      }).join('');
-      const findingCount = items.reduce((sum,item)=>sum+item.findings.length,0);
-      section.innerHTML = `<div class="section-head"><h2>P1 urgent action</h2><p>Review findings that may stop learners.</p></div>${jenkinsPriorityGuideMarkup()}<section class="panel ranked-table-panel"><div class="panel-head"><h3>P1 urgent action</h3><span>${items.length} rows · ${findingCount} findings</span></div><div class="toggle-body"><div class="table-tools"><span class="table-count" data-table-count-for="${tableId}">${items.length} rows</span><button class="filter-reset" data-clear-filters-for="${tableId}">Clear filters</button></div><div class="table-wrap" data-filter-table="${tableId}"><table class="data-table" id="${tableId}"><thead><tr>${headers}</tr></thead><tbody>${rows || `<tr><td colspan="${columns.length}">${dashboardQaReportMerge ? 'No P1 findings in the applied report.' : 'Add a Jenkins report in Admin to see P1 findings.'}</td></tr>`}</tbody></table></div></div></section>`;
-      section.dataset.mergeId = mergeId;
-      normalizeRankedTablePresentation(section);
-      applyRankedTableDisclosures(); decorateDashboardCopyTargets(section);
-      applyDashboardPageView(document.body.dataset.dashboardPage || 'performance');
-      initializeTablesIn(section, {force:true});
     }
     function applyJenkinsDashboardMerge() {
       applyJenkinsMergeToLoadedRecords();
-      updateJenkinsScoreExplanations();
-      if (!dashboardQaReportMerge) clearJenkinsRankedTableMerge();
-      renderJenkinsP1ActionQueue();
       applyJenkinsMergeToRankedTables();
+      renderCleanupTables();
       applyPortfolioStatsSummary();
       tableSearchRecordsCache = null;
       refreshDashboardSearch();
       if (loadedFullSearchRecords.length && document.body.classList.contains("dashboard-inventory-active")) renderAllDataTable();
-      if (dashboardQaReportMerge) refreshRenderedSearchDetail();
+      refreshRenderedSearchDetail();
     }
     function fetchDashboardState({ refresh = false } = {}) {
       if (dashboardStatePromise && !refresh) return dashboardStatePromise;
       dashboardStatePromise = (async () => {
-        try {
-          const response = await fetch('/api/dashboard-admin-state', {cache:'no-store'});
-          if (response.ok) return await response.json();
-        } catch { /* A static release has no API. */ }
+        if (document.documentElement.dataset.analyticsDelivery !== 'static') {
+          try {
+            const response = await fetch('/api/dashboard-admin-state', {cache:'no-store'});
+            if (response.ok) return await response.json();
+          } catch { /* A preview can also read the bundled projection. */ }
+        }
         try {
           const response = await fetch(new URL('./assets/data/dashboard-state.json', document.baseURI), {cache:'no-store'});
           return response.ok ? await response.json() : null;
@@ -2309,6 +2410,7 @@
       applyPortfolioStatsSummary();
       return fetchDashboardState()
         .then((payload) => {
+          applyCleanupPayload(payload);
           dashboardQaReportMerge = payload?.qaReportMerge || null;
           dashboardQaMergeLoadState = dashboardQaReportMerge ? "loaded" : "unavailable";
           applyPortfolioStatsSummary();
@@ -2335,6 +2437,7 @@
       }
       fetchDashboardState({ refresh: true })
         .then((payload) => {
+          applyCleanupPayload(payload);
           dashboardQaReportMerge = payload?.qaReportMerge || null;
           dashboardQaMergeLoadState = dashboardQaReportMerge ? "loaded" : "unavailable";
           applyJenkinsDashboardMerge();
@@ -2348,7 +2451,6 @@
       if (window.__jenkinsDashboardMergeObserver || !document.body) return;
       window.__jenkinsDashboardMergeObserver = new MutationObserver(() => {
         if (!dashboardQaReportMerge) return;
-        renderJenkinsP1ActionQueue();
         applyJenkinsMergeToRankedTables();
       });
       window.__jenkinsDashboardMergeObserver.observe(document.body, { childList: true, subtree: true });
@@ -2399,104 +2501,17 @@
         value
       };
     }
-    function sanitizeFieldEdits(fieldEdits = {}) {
-      const allowed = new Set(Object.keys(adminFieldMappings));
-      return Object.fromEntries(Object.entries(fieldEdits || {})
-        .filter(([key, value]) => allowed.has(key) && String(value ?? "").trim())
-        .map(([key, value]) => [key, String(value).trim()]));
-    }
-    function tagKeyFor(value) {
-      return normalizeFilterText(value).replace(/\s+/g, "-");
-    }
-    function uniqueTagKey(baseKey, existingKeys) {
-      const base = tagKeyBlocklist.has(baseKey) ? "tag" : (baseKey || "tag");
-      let key = base;
-      let index = 2;
-      while (existingKeys.has(key) || tagKeyBlocklist.has(key)) {
-        key = `${base}-${index}`;
-        index += 1;
-      }
-      return key;
-    }
-    function sanitizeTagDefinitions(tags = defaultTagDefinitions) {
-      const seen = new Set();
-      const allowedColors = new Set(["teal", "blue", "purple", "green", "amber", "red", "slate"]);
-      return (Array.isArray(tags) ? tags : [])
-        .map((tag) => {
-          const label = String(tag?.label || formatOverrideStatus(tag?.key || "")).trim();
-          const requestedKey = tagKeyFor(tag?.key || label);
-          if (!label || !requestedKey || tagKeyBlocklist.has(requestedKey)) return null;
-          const key = uniqueTagKey(requestedKey, seen);
-          seen.add(key);
-          const requestedColor = String(tag?.color || "teal").toLowerCase();
-          return {
-            key,
-            label,
-            description: String(tag?.description || tag?.note || ""),
-            className: String(tag?.className || defaultTagClassByKey.get(key) || ""),
-            color: allowedColors.has(requestedColor) ? requestedColor : "teal"
-          };
-        })
-        .filter(Boolean);
-    }
-    function tagDefinitionsForState(candidate) {
-      return Array.isArray(candidate?.tagDefinitions) ? candidate.tagDefinitions : defaultTagDefinitions;
-    }
-    function sanitizeAssignedTags(tags = [], definitions = defaultTagDefinitions) {
-      const allowed = new Set(tagDefinitionsForState({ tagDefinitions: definitions }).map((tag) => tag.key));
-      const source = Array.isArray(tags) ? tags : String(tags || "").split(",");
-      return Array.from(new Set(source
-        .map((tag) => normalizeFilterText(tag).replace(/\s+/g, "-"))
-        .filter((tag) => allowed.has(tag))));
-    }
-    function tagDefinitionFor(key) {
-      return tagDefinitionsForState(dashboardAdminState).find((tag) => tag.key === key) || { key, label: formatOverrideStatus(key), description: "", className: "", color: "teal" };
-    }
-    function tagPillsHtml(tags = []) {
-      const cleaned = sanitizeAssignedTags(tags, tagDefinitionsForState(dashboardAdminState));
-      if (!cleaned.length) return "";
-      return `<span class="governance-group-list">${cleaned.map((tagKey) => {
-        const tag = tagDefinitionFor(tagKey);
-        return `<span class="governance-group-pill ${escapeHtml(tag.className || "")} tag-tone-${escapeHtml(tag.color || "teal")}" data-admin-tag="${escapeHtml(tag.key)}"${tag.description ? ` title="${escapeHtml(tag.description)}"` : ""}>${escapeHtml(tag.label)}</span>`;
-      }).join("")}</span>`;
-    }
-    function adminTagsForRecord(record) {
-      return sanitizeAssignedTags(adminOverrideForRecord(record)?.tags || [], tagDefinitionsForState(dashboardAdminState));
-    }
-    function sanitizeOverride(override, tagDefinitions = defaultTagDefinitions) {
-      const legacyQaStatus = override?.status === "qa_excluded";
-      const statusValues = ["pending", "approved", "archived", "manager_review", "keep_active", "retire_candidate", "refresh_candidate"];
-      const status = legacyQaStatus ? "manager_review" : (statusValues.includes(override?.status) ? override.status : "pending");
-      return {
-        enabled: override?.enabled !== false,
-        fieldEdits: sanitizeFieldEdits(override?.fieldEdits),
-        id: String(override?.id || `override-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`),
-        note: String(override?.note || ""),
-        qaExcluded: false,
-        status,
-        tagsOnly: override?.tagsOnly === true,
-        tags: sanitizeAssignedTags(override?.tags, tagDefinitions),
-        target: ["title", "wms_id", "livelabs_id"].includes(override?.target) ? override.target : "wms_id",
-        value: String(override?.value || "").trim()
-      };
-    }
     function sanitizeDashboardAdminState(state) {
       const sectionVisibility = { ...defaultSectionVisibility, ...(state?.sectionVisibility || {}) };
       const rawRules = Array.isArray(state?.qaExceptionRules) && state.qaExceptionRules.length ? state.qaExceptionRules : defaultQaExceptionRules;
       const isCurrentSchema = Number(state?.schemaVersion || 0) >= adminStateSchemaVersion;
-      const tagDefinitions = Array.isArray(state?.tagDefinitions)
-        ? sanitizeTagDefinitions(state.tagDefinitions)
-        : sanitizeTagDefinitions(defaultTagDefinitions);
       return {
         schemaVersion: adminStateSchemaVersion,
         contentMode: "analyst",
         detailExpansionEnabled: true,
         qaExceptionExclusionEnabled: criteriaRuleAutomationPaused ? false : (isCurrentSchema ? state?.qaExceptionExclusionEnabled === true : false),
         qaExceptionRules: rawRules.map(sanitizeRule).filter((rule) => rule.type === "criteria" ? criteriaHasValues(rule.criteria) : rule.value),
-        qaExceptionTagEnabled: false,
-        rowOverrides: Array.isArray(state?.rowOverrides) ? state.rowOverrides.map((override) => sanitizeOverride(override, tagDefinitions)).filter((override) => override.value) : [],
-        sectionVisibility,
-        tagDefinitions
+        sectionVisibility
       };
     }
     function readDashboardAdminState() {
@@ -2671,7 +2686,7 @@
       return !isDisabledContentRow(row) && (tableId.startsWith("at-risk-") || tableId.startsWith("retire-now-"));
     }
     function addQaExceptionDetail(row, rule) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const detailRow = detailRowFor(row);
       const detailBody = detailRow?.querySelector(".detail-table tbody");
       if (!detailBody || detailBody.querySelector("[data-qa-exception-detail]")) return;
@@ -2686,7 +2701,7 @@
       detailBody.prepend(note);
     }
     function addQaExceptionBadge(row, label = "QA Review", extraClass = "") {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const titleCell = dashboardTableCellForHeader(row, "Title");
       if (!titleCell || titleCell.querySelector(".qa-exception-badge")) return;
       const badge = document.createElement("span");
@@ -3052,7 +3067,7 @@
       return `${contactCoverageText(coverage)} ${ladder.join(" ")}`;
     }
     function addNoAuthorBadge(row) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const titleCell = dashboardTableCellForHeader(row, "Title");
       if (!titleCell || titleCell.querySelector(".no-author-badge")) return;
       const badge = document.createElement("span");
@@ -3067,7 +3082,7 @@
       titleCell.dataset.filterValue = `${titleCell.dataset.noAuthorBaseFilterValue} no author no individual author`.trim();
     }
     function addNoAuthorDetail(row) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const detailBody = detailRowFor(row)?.querySelector(".detail-table tbody");
       if (!detailBody || detailBody.querySelector("[data-no-author-detail]")) return;
       const detail = document.createElement("tr");
@@ -3090,7 +3105,7 @@
       detailRowFor(row)?.querySelectorAll("[data-no-author-detail]").forEach((detail) => detail.remove());
     }
     function addNoAuthorFilter(tableId) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const wrapper = document.querySelector(`[data-filter-table="${tableId}"]`);
       const grid = wrapper?.closest(".toggle-body")?.querySelector(".filter-grid");
       if (!grid || grid.querySelector(`[data-filter-mode="no-author"][data-table-filter="${tableId}"]`)) return;
@@ -3101,7 +3116,7 @@
       grid.prepend(field);
     }
     function applyNoAuthorGovernanceFlags() {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       noAuthorRetirementTableIds.forEach((tableId) => {
         addNoAuthorFilter(tableId);
         document.querySelectorAll(`#${tableId} tbody tr[data-filter-row="true"][data-detail-row-id]`).forEach((row) => {
@@ -3137,7 +3152,7 @@
       return `Stale threshold match: ${months}. Demand protection: ${reasonText}. Review for refresh or keep-active handling before treating this as a clean retirement candidate.`;
     }
     function addDemandProtectedBadge(row) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const titleCell = dashboardTableCellForHeader(row, "Title");
       if (!titleCell || titleCell.querySelector(".demand-protected-badge")) return;
       const badge = document.createElement("span");
@@ -3148,7 +3163,7 @@
       titleCell.appendChild(badge);
     }
     function addDemandProtectedDetail(row) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const detailBody = detailRowFor(row)?.querySelector(".detail-table tbody");
       if (!detailBody || detailBody.querySelector("[data-demand-protected-detail]")) return;
       const detail = document.createElement("tr");
@@ -3167,7 +3182,7 @@
       detailRowFor(row)?.querySelectorAll("[data-demand-protected-detail]").forEach((detail) => detail.remove());
     }
     function addDemandProtectedFilter(tableId) {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       const wrapper = document.querySelector(`[data-filter-table="${tableId}"]`);
       const grid = wrapper?.closest(".toggle-body")?.querySelector(".filter-grid");
       if (!grid || grid.querySelector(`[data-filter-mode="demand-protected"][data-table-filter="${tableId}"]`)) return;
@@ -3180,7 +3195,7 @@
       grid.prepend(field);
     }
     function applyDemandProtectedGovernanceFlags() {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       demandProtectedReviewTableIds.forEach((tableId) => {
         addDemandProtectedFilter(tableId);
         document.querySelectorAll(`#${tableId} tbody tr[data-filter-row="true"][data-detail-row-id]`).forEach((row) => {
@@ -3195,7 +3210,7 @@
       });
     }
     function applyQaExceptionPrototype() {
-      if (authorFacingGovernanceTagsHidden) return;
+      if (authorFacingGovernanceMarkersHidden) return;
       document.querySelectorAll("tr[data-filter-row='true'][data-detail-row-id]").forEach((row) => {
         removeQaExceptionMarkers(row);
         const matchedRule = qaExceptionRuleFor(row);
@@ -3210,146 +3225,19 @@
         }
       });
     }
-    function activeRowOverrides() {
-      return dashboardAdminState.rowOverrides.filter((override) => {
-        return override?.enabled !== false && override?.value && override?.status !== "archived";
-      });
-    }
-    function adminTargetMatchesRecord(record, override) {
-      const needle = normalizeFilterText(override?.value || "");
-      if (!needle || !record) return false;
-      if (override.target === "livelabs_id") return normalizeFilterText(record.livelabsId || "") === needle;
-      if (override.target === "title") return override.tagsOnly
-        ? normalizeFilterText(record.title || "") === needle
-        : normalizeFilterText(record.title || "").includes(needle);
-      return normalizeFilterText(record.wmsId || "") === needle;
-    }
-    function adminOverrideForRecord(record) {
-      return activeRowOverrides().find((override) => adminTargetMatchesRecord(record, override)) || null;
-    }
-    function adminSortValueFor(value) {
-      const text = String(value || "").trim();
-      const number = adminNumberOrNull(text);
-      const dateMatch = text.match(/\d{4}-\d{2}-\d{2}/);
-      if (dateMatch) return dateMatch[0];
-      return number === null ? text : String(number);
-    }
-    function updateAdminCell(row, labels, value) {
-      const text = String(value || "").trim();
-      if (!text) return;
-      const normalizedLabels = labels.map((label) => normalizeFilterText(label));
-      const headers = headerLabelsFor(row);
-      const cells = Array.from(row.querySelectorAll("td[data-filter-value]"));
-      const index = headers.findIndex((label) => normalizedLabels.some((target) => normalizeFilterText(label).includes(target)));
-      const cell = index >= 0 ? cells[index] : null;
-      if (!cell) return;
-      cell.textContent = text;
-      cell.dataset.filterValue = normalizeFilterText(text);
-      cell.dataset.sortValue = adminSortValueFor(text);
-    }
-    function updateAdminDetail(row, labels, value) {
-      const text = String(value || "").trim();
-      if (!text) return;
-      const detailBody = detailRowFor(row)?.querySelector(".detail-table tbody");
-      if (!detailBody) return;
-      const normalizedLabels = labels.map((label) => normalizeFilterText(label));
-      const existingRow = Array.from(detailBody.querySelectorAll("tr")).find((detailLine) => {
-        const key = detailLine.querySelector("th")?.textContent || "";
-        return normalizedLabels.some((label) => normalizeFilterText(key).includes(label));
-      });
-      if (existingRow) {
-        existingRow.querySelector("td").textContent = text;
-        return;
-      }
-      const detail = document.createElement("tr");
-      detail.innerHTML = `<th>${escapeHtml(labels[0])}</th><td>${escapeHtml(text)}</td>`;
-      detailBody.prepend(detail);
-    }
-    function applyAdminFieldEdits(row, override) {
-      const edits = sanitizeFieldEdits(override?.fieldEdits);
-      Object.entries(edits).forEach(([key, value]) => {
-        const mapping = adminFieldMappings[key];
-        if (!mapping) return;
-        updateAdminCell(row, mapping.headers || [], value);
-        updateAdminDetail(row, mapping.details || mapping.headers || [], value);
-      });
-      if (edits.title) {
-        const detailTitle = detailRowFor(row)?.querySelector(".detail-title");
-        if (detailTitle) detailTitle.textContent = `Details for ${edits.title}.`;
-      }
-    }
-    function removeAdminTagBadges(row) {
-      const titleCell = dashboardTableCellForHeader(row, "Title");
-      if (titleCell?.dataset.adminTagBaseFilterValue !== undefined) {
-        titleCell.dataset.filterValue = titleCell.dataset.adminTagBaseFilterValue;
-        delete titleCell.dataset.adminTagBaseFilterValue;
-      }
-      row.querySelectorAll(".admin-tag-badges").forEach((badgeGroup) => {
-        const previous = badgeGroup.previousSibling;
-        badgeGroup.remove();
-        if (previous && previous.nodeType === 3 && !previous.textContent.trim()) previous.remove();
-      });
-    }
-    function addAdminTagBadges(row, tags = []) {
-      const cleaned = sanitizeAssignedTags(tags, tagDefinitionsForState(dashboardAdminState));
-      if (!cleaned.length) return;
-      const titleCell = dashboardTableCellForHeader(row, "Title");
-      if (!titleCell || titleCell.querySelector(".admin-tag-badges")) return;
-      const labels = cleaned.map((tagKey) => tagDefinitionFor(tagKey).label);
-      const baseFilterValue = titleCell.dataset.filterValue || "";
-      titleCell.dataset.adminTagBaseFilterValue = baseFilterValue;
-      titleCell.dataset.filterValue = `${baseFilterValue} ${normalizeFilterText(labels.join(" "))}`.trim();
-      const wrapper = document.createElement("span");
-      wrapper.className = "admin-tag-badges";
-      wrapper.innerHTML = tagPillsHtml(cleaned);
-      titleCell.appendChild(document.createTextNode(" "));
-      titleCell.appendChild(wrapper);
-    }
     function applyAdminRowOverrides() {
-      document.querySelectorAll("tr[data-filter-row='true'][data-detail-row-id]").forEach((row) => {
-        delete row.dataset.adminOverride;
-        delete row.dataset.adminStatus;
-        delete row.dataset.adminQaExcluded;
-        removeAdminTagBadges(row);
-        row.querySelectorAll(".admin-override-badge").forEach((badge) => {
-          const previous = badge.previousSibling;
-          badge.remove();
-          if (previous && previous.nodeType === 3 && !previous.textContent.trim()) previous.remove();
-        });
-        detailRowFor(row)?.querySelectorAll("[data-admin-override-detail]").forEach((detail) => detail.remove());
-        detailRowFor(row)?.querySelectorAll("[data-admin-tags-detail]").forEach((detail) => detail.remove());
-        const override = activeRowOverrides().find((item) => item.tagsOnly && item.target === "title"
-          ? normalizeFilterText(adminMatchContextFor(row).title) === normalizeFilterText(item.value)
-          : adminTargetMatches(row, item.target || "wms_id", item.value));
-        if (!override) return;
-        applyAdminFieldEdits(row, override);
-        row.dataset.adminOverride = "true";
-        if (!override.tagsOnly) row.dataset.adminStatus = override.status || "pending";
-        const tags = sanitizeAssignedTags(override.tags, tagDefinitionsForState(dashboardAdminState));
-        addAdminTagBadges(row, tags);
-        const detailBody = detailRowFor(row)?.querySelector(".detail-table tbody");
-        if (!detailBody) return;
-        if (!override.tagsOnly) {
-          const detail = document.createElement("tr");
-          detail.dataset.adminOverrideDetail = "true";
-          const status = override.status || "pending";
-          const note = override.note || "No note provided.";
-          detail.innerHTML = `<th>Admin Override</th><td>${escapeHtml(`${formatOverrideStatus(status)}. ${note}`)}</td>`;
-          detailBody.prepend(detail);
-        }
-        if (tags.length) {
-          const tagDetail = document.createElement("tr");
-          tagDetail.dataset.adminTagsDetail = "true";
-          tagDetail.innerHTML = `<th>Tags</th><td>${tagPillsHtml(tags)}</td>`;
-          detailBody.prepend(tagDetail);
-        }
+      document.querySelectorAll("tr[data-filter-row='true'][data-detail-row-id]").forEach(row => {
+        const detail = detailRowFor(row);
+        detail?.querySelectorAll("[data-admin-status-detail]").forEach(item => item.remove());
+        const status = dashboardStatusForId(row.dataset.livelabsId);
+        const detailBody = detail?.querySelector(".detail-table tbody");
+        if (!status || !detailBody) return;
+        const statusRow = document.createElement("tr");
+        statusRow.dataset.adminStatusDetail = "true";
+        statusRow.innerHTML = '<th>Status</th><td><span class="dashboard-status-badge priority-' + escapeHtml(status.priority || "standard") + '">' + escapeHtml(status.label) + '</span>' +
+          (status.description ? '<p class="dashboard-status-description">' + escapeHtml(status.description) + '</p>' : '') + '</td>';
+        detailBody.prepend(statusRow);
       });
-    }
-    function formatOverrideStatus(value) {
-      return String(value || "pending")
-        .replace(/_/g, " ")
-        .replace(/\b\w/g, (match) => match.toUpperCase())
-        .replace(/\bQa\b/g, "QA");
     }
     function applySectionVisibilitySettings() {
       const mappings = [
@@ -3433,11 +3321,8 @@
       const includeTableRecords = options.includeTableRecords ?? fullRecords.length === 0;
       return mergeSearchRecords(fullRecords, includeTableRecords ? cachedTableSearchRecords() : []);
     }
-    function recordAdminTagText(record) {
-      return adminTagsForRecord(record).map((tagKey) => tagDefinitionFor(tagKey).label).join(" ");
-    }
     function recordSearchableText(record) {
-      return normalizeFilterText([record.searchable, recordAdminTagText(record)].filter(Boolean).join(" "));
+      return normalizeFilterText(record.searchable || "");
     }
     function recordMatchesSearch(record, normalizedQuery) {
       const tokens = normalizedQuery.split(" ").filter(Boolean);
@@ -3449,17 +3334,14 @@
       const title = normalizeFilterText(record.title);
       const wmsId = normalizeFilterText(record.wmsId);
       const livelabsId = normalizeFilterText(record.livelabsId);
-      const tagText = normalizeFilterText(recordAdminTagText(record));
       let score = 0;
       if (livelabsId && livelabsId === normalizedQuery) score += 1000;
       if (wmsId && wmsId === normalizedQuery) score += 900;
       if (title === normalizedQuery) score += 500;
       if (title.includes(normalizedQuery)) score += 250;
-      if (tagText && tagText.includes(normalizedQuery)) score += 150;
       tokens.forEach((token) => {
         if (title.includes(token)) score += 35;
         if (livelabsId === token || wmsId === token) score += 120;
-        if (tagText.includes(token)) score += 20;
       });
       if (normalizeFilterText(record.source).includes("dashboard")) score += 5;
       return score;
@@ -3484,15 +3366,6 @@
         "Update Evidence",
         "Update Confidence",
         "Update Scope",
-        "Latest GitHub Update",
-        "Last Meaningful Workshop Update",
-        "Latest Repository Update Proxy",
-        "Latest Workshop Commit Date",
-        "Latest Workshop Markdown Commit Date",
-        "Latest Markdown Commit Date",
-        "Latest Live Repo Commit Date",
-        "First Workshop Commit Date",
-        "First Workshop File Commit Date",
         "Acknowledgement Date",
         "Acknowledgement Author",
         "Acknowledgement Updater",
@@ -3523,9 +3396,13 @@
         "Ownership Review Evidence",
         "Author Coverage"
       ];
-      const rows = preferredFields
+      const updateValue = workshopFileUpdate(record);
+      const rows = [
+        ...(updateValue ? [`<tr><th>Last update</th><td>${escapeHtml(updateValue)}</td></tr>`] : []),
+        ...preferredFields
         .filter((field) => record.details.has(field))
-        .map((field) => `<tr><th>${escapeHtml(field)}</th><td>${escapeHtml(displayDetailValue(field, record.details.get(field)))}</td></tr>`);
+        .map((field) => `<tr><th>${escapeHtml(field)}</th><td>${escapeHtml(displayDetailValue(field, record.details.get(field)))}</td></tr>`)
+      ];
       return rows.length ? rows.join("") : `<tr><td colspan="2">No detail fields available.</td></tr>`;
     }
     function fileUpdatesHtml(record) {
@@ -3566,14 +3443,29 @@
       const count = record.family?.siblings?.length || 0;
       return count ? `<details class="search-detail-panel search-detail-panel-wide search-family-panel" data-family-disclosure><summary><h3>Related records</h3><span>${count} with WMS ${escapeHtml(record.wmsId)}</span></summary><div class="search-family-records"></div></details>` : '';
     }
-    function adminTagsPanelHtml(record) {
-      const tags = adminTagsForRecord(record);
-      if (!tags.length) return "";
-      return `
-        <section class="search-detail-panel">
-          <h3>Tags</h3>
-          ${tagPillsHtml(tags)}
-        </section>`;
+    function liveStackDetailsHtml(record) {
+      const industry = String(record.details?.get("LiveStack Industry") || "").trim();
+      const contentRole = String(record.details?.get("LiveStack Content Role") || "").trim();
+      const repository = String(record.details?.get("LiveStack Repository") || "").trim();
+      const repositoryPath = String(record.details?.get("LiveStack Repository Path") || "").trim();
+      let githubUrl = "";
+      try {
+        const parsed = new URL(String(record.details?.get("LiveStack GitHub URL") || ""));
+        if (parsed.protocol === "https:" && parsed.hostname === "github.com"
+          && parsed.pathname.split("/").filter(Boolean)[0] === "oracle-livelabs") githubUrl = parsed.href;
+      } catch { /* Ignore invalid or non-GitHub source links. */ }
+      if (!industry && !contentRole && !repository && !repositoryPath && !githubUrl) return "";
+      const facts = [
+        ["Industry", industry],
+        ["LiveStack record", contentRole],
+        ["GitHub repository", repository],
+        ["Repository path", repositoryPath]
+      ].filter(([, value]) => value);
+      return `<section class="search-detail-panel search-detail-panel-wide livestack-source-panel" data-livestack-source>
+        <h3>LiveStack details</h3>
+        <dl class="search-meta-list">${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+        ${githubUrl ? `<a class="author-button" href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">Open GitHub source</a>` : ""}
+      </section>`;
     }
     function readSearchUrlState() {
       const params = new URLSearchParams(location.search);
@@ -3648,6 +3540,18 @@
     function qaReportOverlayHtml(record) {
       return window.LiveLabsAuthor.evidenceHtml(jenkinsOverlayForId(record.livelabsId));
     }
+    function cleanupDetailHtml(assessment) {
+      const { cleanup, actions, manualFindings } = assessment;
+      const statuses = {to_do:'To do', in_progress:'In progress', reviewed:'Reviewed', wms_updated:'WMS updated'};
+      const status = statuses[cleanup?.status];
+      const badge = assessment.approved || assessment.urgent || assessment.retired || cleanup?.retirementStatus === 'at_risk' ? actions.join(' · ') : '';
+      if (!badge && !cleanup?.inReview && !status && !cleanup?.authorNote && !manualFindings.length) return '';
+      const findingCards = manualFindings.map(finding => {
+        const status = {open:'Open', verification_required:'Verify first', resolved:'Resolved'}[finding.status] || 'Review';
+        return `<details class="author-finding-group"><summary><span class="author-priority" data-priority="${escapeHtml(finding.priority)}">${escapeHtml(finding.priority)}</span>${finding.type ? `<span class="author-finding-type">${escapeHtml(finding.type)}</span>` : ''}<strong>${escapeHtml(finding.title)}</strong><span>${status}</span></summary><div class="author-finding-body">${finding.location ? `<p><strong>Location</strong> ${escapeHtml(finding.location)}</p>` : ''}${finding.description ? `<p>${escapeHtml(finding.description)}</p>` : ''}</div></details>`;
+      }).join('');
+      return `<section class="search-detail-panel search-detail-panel-wide cleanup-detail" aria-label="Review updates"><h3>Review updates</h3>${[badge, cleanup?.inReview ? 'In review' : '', status].filter(Boolean).length ? `<p>${escapeHtml([badge, cleanup?.inReview ? 'In review' : '', status].filter(Boolean).join(' · '))}</p>` : ''}${cleanup?.authorNote ? `<p>${escapeHtml(cleanup.authorNote)}</p>` : ''}${findingCards ? `<h4>Manual review findings</h4>${findingCards}` : ''}</section>`;
+    }
     function initializeDetailTooltips(view) {
       view.termTooltipController?.abort();
       const controller = new AbortController();
@@ -3672,9 +3576,44 @@
         if (!button.isConnected || (event && document.activeElement !== button && (anchor.bottom < 0 || anchor.top > innerHeight))) { close(); return; }
         const box = tooltip.getBoundingClientRect();
         const padding = 12;
-        const preferredTop = anchor.top - box.height - 8;
-        tooltip.style.left = `${Math.max(padding, Math.min(anchor.left + anchor.width / 2 - box.width / 2, innerWidth - box.width - padding))}px`;
-        tooltip.style.top = `${Math.max(padding, Math.min(preferredTop >= padding ? preferredTop : anchor.bottom + 8, innerHeight - box.height - padding))}px`;
+        // Leave enough clearance from neighboring summary cards. Their stacking
+        // contexts can cover the last few pixels of a tooltip that only clears
+        // its own trigger card.
+        const tooltipGap = 16;
+        const preferredTop = anchor.top - box.height - tooltipGap;
+        const clamp = (value, maximum) => Math.max(padding, Math.min(value, maximum));
+        const centered = clamp(anchor.left + anchor.width / 2 - box.width / 2, innerWidth - box.width - padding);
+        const below = anchor.bottom + tooltipGap + box.height <= innerHeight - padding
+          ? anchor.bottom + tooltipGap
+          : clamp(preferredTop, innerHeight - box.height - padding);
+        const above = preferredTop >= padding ? preferredTop : below;
+        const leftCandidates = [...new Set([
+          centered,
+          clamp(anchor.right + tooltipGap, innerWidth - box.width - padding),
+          clamp(anchor.left - box.width - tooltipGap, innerWidth - box.width - padding),
+          padding,
+          innerWidth - box.width - padding,
+        ])];
+        const topCandidates = [...new Set([above, below, clamp(preferredTop, innerHeight - box.height - padding)])];
+        let fallback = null;
+        let placed = false;
+        for (const top of topCandidates) {
+          for (const left of leftCandidates) {
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+            const rect = tooltip.getBoundingClientRect();
+            const clearCorners = [[rect.left + 2, rect.top + 2], [rect.right - 2, rect.top + 2],
+              [rect.left + 2, rect.bottom - 2], [rect.right - 2, rect.bottom - 2]]
+              .every(([x, y]) => tooltip.contains(document.elementFromPoint(x, y)));
+            fallback ||= {left, top};
+            if (clearCorners) { placed = true; break; }
+          }
+          if (placed) break;
+        }
+        if (!placed && fallback) {
+          tooltip.style.left = `${fallback.left}px`;
+          tooltip.style.top = `${fallback.top}px`;
+        }
       };
       view.querySelectorAll('.term-help').forEach((button, index) => {
         const tooltip = button.querySelector('.term-tooltip');
@@ -3720,30 +3659,37 @@
         document.body.classList.remove("dashboard-inventory-active", "dashboard-tops-active");
       }
       const view = ensureSearchView();
-      const score = recordScore(record);
       const activeScoreMode = scoreContext();
+      const assessment = cleanupAssessment(record);
+      const score = activeScoreMode === 'risk' ? assessment.score.points : recordScore(record);
       const scoreNote = activeScoreMode === 'risk'
-        ? 'Review score: higher means higher review priority.'
-        : 'Performance score: higher means stronger performance.';
+        ? `Review priority ranges from 0% to 100%; higher means sooner.${assessment.score.provisional ? ' Incomplete evidence makes it provisional.' : ''}`
+        : 'Performance score combines view percentiles and GitHub freshness.';
+      const scoreUnavailableNote = score == null && activeScoreMode === 'performance'
+        ? ' A numeric score needs at least two available inputs; missing data is unknown, not zero. See Score and evidence for details.'
+        : '';
       const dataValue = (labels) => labeledValue(record, labels)?.value || '';
+      const latestGitHubUpdate = dataValue(['Latest GitHub Update', 'Last Meaningful Workshop Update', 'Latest Workshop Commit Date', 'Latest Markdown Commit Date']);
+      const githubUpdateDisplay = githubWorkshopUpdateDate(record?.livelabsId) || latestGitHubUpdate || 'N/A';
       const publishParts = [dataValue(['Publish Status']), dataValue(['Publish Type'])].filter(Boolean);
+      const cleanupStatus = dashboardStatusForId(record.livelabsId);
       const overviewItems = [
-        [activeScoreMode === 'risk' ? 'Review score' : 'Performance score', score == null ? 'N/A' : score.toFixed(2), 'score'],
+        [activeScoreMode === 'risk' ? 'Review priority' : 'Performance score', score == null ? 'N/A' : `${score.toFixed(2)}%`, 'score'],
         ['Views · 12 months', dataValue(['Views - Last 12 Months', 'Views 12m', 'Recent Views 12m', 'Page Views 12m']) || 'Not reported', 'views'],
         ['Views · 90 days', dataValue(['Views - Last 90 Days', 'Views 90d', 'Recent Views 90d', 'Page Views 90d']) || 'Not reported', 'views'],
         ['Owner / author', record.owner || dataValue(['Author Email', 'Owner Email']) || 'Not reported', 'owner'],
         ['Additional contact', record.additionalContact?.email ? `${record.additionalContact.type}: ${record.additionalContact.email}` : dataValue(['Support Contact Email', 'Support Contact', 'Tech Contact Email']) || 'Not reported', 'contact'],
         ['Category', record.category || dataValue(['Council Area', 'Category']) || 'Not reported', 'category'],
-        ['WMS last update', record.update || dataValue(['WMS Last Update', 'Last Update']) || 'Not reported', 'update'],
-        ['Latest GitHub update', dataValue(['Latest GitHub Update', 'Last Meaningful Workshop Update', 'Latest Workshop Commit Date', 'Latest Markdown Commit Date']) || 'Not reported', 'github'],
+        ['Last update', githubUpdateDisplay, 'github'],
         ['Publishing', publishParts.join(' · ') || 'Not reported', 'publishing'],
+        ['Cleanup status', cleanupStatus ? cleanupStatus.label : 'Not assigned', 'status'],
       ];
       const metricHelp = {
-        score: 'Ranks this item within its content type. P1 findings remain a separate urgent action.',
+        score: activeScoreMode === 'risk' ? 'Views, age, open QA findings, and missing authorship contribute to this score.' : 'Combines demand and freshness within the content type.',
         contact: 'A second WMS contact, such as support, technical, or manager, when available.',
-        update: 'Most recent update date recorded in WMS.',
-        github: 'Most recent update found in the linked workshop or sprint repository.',
+        github: 'Most recent update to a workshop or sprint file in GitHub.',
         publishing: 'Shows whether the item is published and who can access it.',
+        status: cleanupStatus ? cleanupStatus.description : 'Admin-assigned cleanup status.',
       };
       const review = record.review;
       const reviewContext = review ? [
@@ -3753,17 +3699,15 @@
         ['Demand mapping', review.metricScope],
         ['Within-type demand percentile', review.demandPercentile == null ? '' : review.demandPercentile],
         ['Review state', review.reviewState],
-        ['Recorded update', review.recordedUpdate],
-        ['Update used for scoring', review.scoringUpdate],
         ['Update evidence', review.updateEvidence],
-        ['Recorded Markdown update', review.markdownUpdate],
         ['First publication verified', review.firstPublishedDate],
         ['Keep-active expiry', review.keepUntil],
         ['Source snapshot', review.snapshotDate],
       ].filter(([, value]) => value !== undefined && value !== null && value !== '') : [];
       const reviewContextHtml = reviewContext.length ? `<details class="search-detail-panel search-detail-panel-wide search-review-context"><summary><h3>Review context</h3><span>${escapeHtml(review.tierLabel || 'Available')}</span></summary><div class="search-disclosure-body"><table class="search-detail-table"><tbody>${reviewContext.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(String(value))}</td></tr>`).join('')}</tbody></table></div></details>` : '';
       const qaReportHtml = qaReportOverlayHtml(record);
-      const scoreEvidenceHtml = window.LiveLabsAuthor.scoreHtml(authorScoreBaselines[String(record.livelabsId)], jenkinsOverlayForId(record.livelabsId), scoreContext());
+      const scoreEvidenceHtml = (activeScoreMode === 'performance' ? window.LiveLabsAuthor.scoreHtml(authorScoreBaselines[String(record.livelabsId)]) : '')
+        + window.LiveLabsAuthor.reviewScoreHtml(assessment.score);
       const subtitle = [record.status || '', record.ownership?.status === 'disputed' ? 'Ownership needs review' : ''].filter(Boolean).join(' · ');
       const identifiers = [
         record.livelabsId ? `LiveLabs ID ${record.livelabsId}` : '',
@@ -3785,12 +3729,14 @@
           </nav>
         </header>
         <section class="search-summary-section search-overview-panel" aria-labelledby="search-overview-heading">
-          <div class="search-overview-heading"><h3 id="search-overview-heading">Ownership, publishing &amp; performance</h3><p class="author-score-note">${escapeHtml(scoreNote)} P1 findings stay in the urgent action queue.${score == null ? ' Score unavailable for this item.' : ''}</p></div>
-          <dl class="search-result-summary">${overviewItems.map(([label, value, key]) => `<div class="search-result-card" data-summary-key="${escapeHtml(key)}"><dt>${escapeHtml(label)}${metricHelp[key] ? `<button class="term-help" type="button" aria-label="${escapeHtml(label)} help"><span aria-hidden="true">i</span><span class="term-tooltip" role="tooltip">${escapeHtml(metricHelp[key])}</span></button>` : ''}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>
+          <div class="search-overview-heading"><h3 id="search-overview-heading">Ownership, publishing &amp; performance</h3><p class="author-score-note">${escapeHtml(scoreNote + scoreUnavailableNote)}</p></div>
+          <dl class="search-result-summary">${overviewItems.map(([label, value, key]) => `<div class="search-result-card" data-summary-key="${escapeHtml(key)}"><dt>${escapeHtml(label)}${metricHelp[key] ? `<button class="term-help" type="button" aria-label="${escapeHtml(label)} help"><span aria-hidden="true">i</span><span class="term-tooltip" role="tooltip">${escapeHtml(metricHelp[key])}</span></button>` : ''}</dt><dd>${key === 'status' && cleanupStatus ? '<span class="dashboard-status-badge priority-' + escapeHtml(cleanupStatus.priority || 'standard') + '">' + escapeHtml(value) + '</span>' : escapeHtml(value)}</dd></div>`).join('')}</dl>
         </section>
 
         <div class="search-detail-grid${qaReportHtml ? " search-qa-source-grid" : ""}">
+          ${cleanupDetailHtml(assessment)}
           ${qaReportHtml}
+          ${liveStackDetailsHtml(record)}
           ${scoreEvidenceHtml}
           ${reviewContextHtml}
           <details class="search-detail-panel search-detail-panel-wide search-source-panel" data-report-section><summary><h3>Source details</h3></summary>
@@ -3799,7 +3745,6 @@
           </details>
         </div>
         <div class="search-detail-grid">
-          ${fileUpdatesHtml(record)}
           ${familyHtml(record)}
         </div>`;
       initializeDetailTooltips(view);
@@ -3868,12 +3813,12 @@
       }
       if (clearButton) clearButton.hidden = true;
     }
-    function showDashboardView({ clearUrl = true } = {}) {
+    function showDashboardView({ clearUrl = true, clearSearch = true } = {}) {
       const view = document.querySelector("#search-workshop-view");
       if (view) view.hidden = true;
       document.body.classList.remove("dashboard-search-active");
       document.documentElement.classList.remove("analytics-record-requested");
-      clearGlobalSearchUi();
+      if (clearSearch) clearGlobalSearchUi();
       if (clearUrl) writeSearchUrl();
     }
     function mountPrimarySearch() {
@@ -3926,7 +3871,7 @@
         const disclosure = document.createElement("details");
         disclosure.className = "panel toggle-panel ranked-table-panel ranked-table-disclosure";
         disclosure.dataset.generatedDisclosure = "true";
-        disclosure.open = false;
+        disclosure.open = Boolean(panel.querySelector('[data-filter-table="top-performers-table"]'));
         const summary = document.createElement("summary");
         summary.className = "panel-head";
         while (panelHead.firstChild) summary.appendChild(panelHead.firstChild);
@@ -3952,9 +3897,9 @@
       const navList = document.querySelector(".nav-list");
       if (navList) {
         navList.querySelectorAll('[data-dashboard-view="tops"]').forEach((item) => item.remove());
-        const dashboardLink = navList.querySelector('[data-dashboard-view="performance"]') || navList.querySelector('[data-dashboard-view="overview"]') || navList.querySelector('a[href="#overview"]');
+        const dashboardLink = navList.querySelector('[data-dashboard-view="retirement"]') || navList.querySelector('[data-dashboard-view="overview"]') || navList.querySelector('a[href="#overview"]');
         if (dashboardLink) {
-          dashboardLink.dataset.dashboardView = "performance";
+          dashboardLink.dataset.dashboardView = "retirement";
           const label = dashboardLink.querySelector("span");
           if (label) label.textContent = "Dashboard";
         }
@@ -4270,12 +4215,12 @@
       });
     }
     function allDataRecordMatchesReviewGroup(record, filterValue) {
-      if (authorFacingGovernanceTagsHidden) return true;
+      if (authorFacingGovernanceMarkersHidden) return true;
       if (!filterValue) return true;
       return allDataReviewGroups(record).some((group) => group.key === filterValue);
     }
     function allDataReviewGroupHtml(record) {
-      if (authorFacingGovernanceTagsHidden) return "";
+      if (authorFacingGovernanceMarkersHidden) return "";
       return `<span class="governance-group-list">${allDataReviewGroups(record)
         .map((group) => `<span class="governance-group-pill ${escapeHtml(group.className || "")}" data-review-group="${escapeHtml(group.key)}">${escapeHtml(group.label)}</span>`)
         .join("")}</span>`;
@@ -4599,25 +4544,28 @@
       const section = document.querySelector("#portfolio-stats");
       if (!section) return;
       const records = publicRawRecords;
-      const overlay = dashboardQaReportMerge?.overlay || {};
-      const matched = Object.entries(overlay).filter(([id]) => publicLivelabsIds.has(String(id).trim()));
-      const scored = matched.filter(([, item]) => item?.findings?.some(finding => ["P2", "P3"].includes(finding.priority)));
-      const p1Count = matched.reduce((total, [, item]) => total + (Array.isArray(item?.findings) ? item.findings.filter((finding) => finding.priority === "P1").length : 0), 0);
+      const QA = window.LiveLabsAuthor;
+      const reportedCounts = loadedFullSearchRecords.map(record => QA.reviewFindings(
+        jenkinsOverlayForId(record.livelabsId), cleanupReviewFor(record)?.findings).counts);
+      const counted = reportedCounts.filter(counts => counts.P1 || counts.P2 || counts.P3);
+      const p1Count = counted.reduce((sum, counts) => sum + counts.P1, 0);
       const countByType = (type) => records.filter((record) => record.type === type).length;
+      const qaSummary = dashboardQaReportMerge?.summary || {};
+      const qaScope = qaSummary.publicScope || {};
+      const qaReport = qaSummary.report || {};
+      const qaRunCounts = qaReport.runCounts || {};
       const values = {
         "public-count": records.length,
-        "jenkins-p1-count": p1Count,
         "workshop-count": countByType("Workshop"),
         "sprint-count": countByType("Sprint"),
-        "error-items-count": scored.length,
-        "p1-count": p1Count
+        "qa-matched-items": Number(qaScope.matchedItems) || 0,
+        "qa-failed-checks": Number(qaRunCounts.failed) || 0
       };
       const portfolioLoading = fullSearchRecordsLoadState === "idle" || fullSearchRecordsLoadState === "loading";
       const qaLoading = dashboardQaMergeLoadState === "loading";
       Object.entries(values).forEach(([key, value]) => {
         document.querySelectorAll(`[data-overview-metric="${key}"], [data-public-stat="${key}"]`).forEach((node) => {
-          const isQaMetric = ["jenkins-p1-count", "error-items-count"].includes(key);
-          const qaUnavailable = isQaMetric && !dashboardQaReportMerge;
+          const isQaMetric = ["qa-matched-items", "qa-failed-checks"].includes(key);
           const isLoading = key === "public-count" ? portfolioLoading : isQaMetric && qaLoading;
           if (isLoading) {
             node.setAttribute("aria-busy", "true");
@@ -4625,16 +4573,23 @@
             return;
           }
           node.removeAttribute("aria-busy");
-          node.textContent = key === "public-count" && fullSearchRecordsLoadState === "unavailable" ? "Unavailable"
-            : qaUnavailable ? "Unavailable"
-              : Number(value).toLocaleString();
+          const hasQaReport = Boolean(dashboardQaReportMerge);
+          node.textContent = key === "public-count" && fullSearchRecordsLoadState === "unavailable"
+            ? "N/A" : isQaMetric && !hasQaReport ? "N/A" : Number(value).toLocaleString();
         });
       });
-      const qaStatus = section.querySelector("[data-qa-metrics-status]");
-      if (qaStatus) {
-        const qaUnavailable = dashboardQaMergeLoadState === "unavailable" && !dashboardQaReportMerge;
-        qaStatus.hidden = !qaUnavailable;
-        qaStatus.textContent = qaUnavailable ? "Jenkins findings are unavailable." : "";
+      const matchNote = section.querySelector('[data-overview-note="qa-match"]');
+      if (matchNote) {
+        const matched = Number(qaScope.matchedItems) || 0;
+        const eligible = Number(qaScope.eligibleItems) || 0;
+        const coverage = Number(qaScope.coveragePercent) || 0;
+        matchNote.textContent = eligible ? `${matched.toLocaleString()} of ${eligible.toLocaleString()} public items · ${coverage.toFixed(1)}% exact-ID coverage` : "Exact-ID report coverage";
+      }
+      const failedNote = section.querySelector('[data-overview-note="qa-failed"]');
+      if (failedNote) {
+        const total = Number(qaRunCounts.total) || 0;
+        const runDate = String(qaReport.startedAt || "").slice(0, 10);
+        failedNote.textContent = [total ? `${total.toLocaleString()} total checks` : "Latest report totals", runDate].filter(Boolean).join(" · ");
       }
       const cohortNote = section.querySelector('[data-overview-note="public-breakdown"]');
       if (cohortNote) cohortNote.textContent = fullSearchRecordsLoadState === "unavailable"
@@ -4746,7 +4701,7 @@
       const setDashboardMode = (mode = "overview", options = {}) => {
         if (typeof options === "string") options = { targetHash: options };
         const targetHash = options.targetHash || "";
-        showDashboardView({ clearUrl: false });
+        showDashboardView({ clearUrl: false, clearSearch: !options.preserveSearch });
         const normalizedMode = normalizeDashboardPage(mode);
         document.body.classList.toggle("dashboard-inventory-active", normalizedMode === "inventory");
         document.body.classList.remove("dashboard-tops-active");
@@ -4806,8 +4761,8 @@
           return;
         }
         const targetHash = location.hash === "#overview" ? "" : location.hash;
-        const requestedPage = new URLSearchParams(location.search).get("view") || dashboardSectionPage[targetHash.slice(1)] || "performance";
-        setDashboardMode(requestedPage, { targetHash, updateUrl: false });
+        const requestedPage = new URLSearchParams(location.search).get("view") || dashboardSectionPage[targetHash.slice(1)] || "retirement";
+        setDashboardMode(requestedPage, { targetHash, updateUrl: false, preserveSearch: true });
         if (location.hash === "#overview") {
           const canonical = new URL(location.href);
           canonical.searchParams.set("view", normalizeDashboardPage(requestedPage));
@@ -4819,7 +4774,7 @@
         link.addEventListener("click", (event) => {
           if (directRecordRoute) return;
           event.preventDefault();
-          setDashboardMode("performance", { updateUrl: true });
+          setDashboardMode("retirement", { updateUrl: true });
         });
       });
       const normalizedPath = location.pathname.replace(/\/+$/, "").toLowerCase();
@@ -4843,14 +4798,14 @@
       } else {
         const normalizedPathForRoute = location.pathname.replace(/\/+$/, "").toLowerCase();
         const isDashboardRoute = normalizedPathForRoute.endsWith("/dashboard") || normalizedPathForRoute.endsWith("/dashboard/index.html") || normalizedPathForRoute === "";
-        const requestedPage = initialParams.get("view") || dashboardSectionPage[location.hash.slice(1)] || "performance";
+        const requestedPage = initialParams.get("view") || dashboardSectionPage[location.hash.slice(1)] || "retirement";
         const normalizedRequestedPage = normalizeDashboardPage(requestedPage);
         const targetHash = location.hash === "#overview" ? "" : location.hash;
-        setDashboardMode(requestedPage, { targetHash, updateUrl: false });
+        setDashboardMode(requestedPage, { targetHash, updateUrl: false, preserveSearch: true });
         if (isDashboardRoute && normalizedRequestedPage !== "inventory") {
           const canonical = new URL(location.href);
           canonical.searchParams.set("view", normalizedRequestedPage);
-          if (location.hash === "#overview") canonical.hash = "";
+          if (['#overview', '#jenkins-p1-slot', '#jenkins-p1-action-queue'].includes(location.hash)) canonical.hash = "";
           history.replaceState(null, "", `${canonical.pathname}${canonical.search}${canonical.hash}`);
         }
       }
@@ -4919,8 +4874,9 @@
         allDataState.wmsId = state.wmsId;
         ensurePortfolioInventoryLoaded({ render: true });
       };
-      const restoreSearchFromUrl = () => {
+      const restoreSearchFromUrl = ({ initial = false } = {}) => {
         const state = readSearchUrlState();
+        if (initial && searchInput && !state.query && !hasSearchIdentity(state)) state.query = searchInput.value;
         if (searchInput) searchInput.value = state.query;
         const identityRequested = hasSearchIdentity(state);
         const inventoryWmsFilterOnly = inventoryRouteRequested() && state.wmsId && !state.livelabsId && !state.contentKey;
@@ -4996,7 +4952,7 @@
             searchInput.focus();
           });
         }
-        restoreSearchFromUrl();
+        restoreSearchFromUrl({ initial:true });
       }
       applyInventoryUrlState();
       document.addEventListener("click", (event) => {
@@ -5132,25 +5088,14 @@
       if (!directRecordRoute) {
         const dashboardStartup = Promise.all([loadFullSearchRecords(), fetchDashboardState()])
         .then(([, state]) => {
+          applyCleanupPayload(state);
           dashboardQaReportMerge = state?.qaReportMerge || null;
           dashboardQaMergeLoadState = dashboardQaReportMerge ? "loaded" : "unavailable";
           applyJenkinsDashboardMerge();
-          if (!state?.configured || !state.state) return;
-          const tagDefinitions = Array.isArray(state.state.tagDefinitions) ? state.state.tagDefinitions : [];
-          const remoteAssignments = Array.isArray(state.state.rowOverrides) ? state.state.rowOverrides : [];
-          const rowOverrides = dashboardAdminState.rowOverrides.map((override) => ({ ...override, tags: [], tagsOnly: false }));
-          remoteAssignments.forEach((remote) => {
-            const existing = rowOverrides.find((item) => item.target === remote.target
-              && normalizeFilterText(item.value) === normalizeFilterText(remote.value));
-            if (existing) existing.tags = remote.tags || [];
-            else rowOverrides.push({ ...remote, fieldEdits: {}, note: "", tagsOnly: true });
-          });
-          dashboardAdminState = sanitizeDashboardAdminState({ ...dashboardAdminState, tagDefinitions, rowOverrides });
-          window.localStorage.setItem(adminStorageKey, JSON.stringify(dashboardAdminState));
-          reloadDashboardAdminState();
         })
         .catch(() => {
           dashboardQaMergeLoadState = dashboardQaReportMerge ? "loaded" : "unavailable";
+          renderCleanupTables();
           applyPortfolioStatsSummary();
         });
         window.LiveLabsLoading.track(dashboardStartup, "Loading dashboard data…");

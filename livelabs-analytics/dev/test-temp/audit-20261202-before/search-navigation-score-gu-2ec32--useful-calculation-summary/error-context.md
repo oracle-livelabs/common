@@ -1,0 +1,404 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "Skip to dashboard content" [ref=e2] [cursor=pointer]:
+    - /url: http://127.0.0.1:4175/dashboard/?view=at-risk#dashboard-top
+  - status [ref=e3]
+  - generic [ref=e4]:
+    - complementary "Main menu" [ref=e5]:
+      - generic [ref=e6]:
+        - link "Back to LiveLabs Analytics dashboard" [ref=e7] [cursor=pointer]:
+          - /url: ./dashboard/?view=retirement
+          - img "Oracle" [ref=e8]
+        - generic [ref=e9]: LiveLabs Analytics
+      - region "Analytics" [ref=e10]:
+        - generic [ref=e11]:
+          - img [ref=e12]
+          - generic [ref=e13]: Analytics
+          - img [ref=e14]
+        - navigation "Analytics" [ref=e16]:
+          - list [ref=e17]:
+            - listitem [ref=e18]:
+              - link "Dashboard" [ref=e19] [cursor=pointer]:
+                - /url: ./dashboard/?view=retirement
+                - img [ref=e20]
+                - generic [ref=e25]: Dashboard
+            - listitem [ref=e26]:
+              - link "Views" [ref=e27] [cursor=pointer]:
+                - /url: ./views/
+                - img [ref=e28]
+                - generic [ref=e30]: Views
+      - region "Navigate to" [ref=e31]:
+        - generic [ref=e32]:
+          - img [ref=e33]
+          - generic [ref=e36]: Navigate to
+          - img [ref=e37]
+        - navigation "Navigate to" [ref=e39]:
+          - list [ref=e40]:
+            - listitem [ref=e41]:
+              - link "LiveLabs" [ref=e42] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/
+                - img [ref=e43]
+                - generic [ref=e46]: LiveLabs
+            - listitem [ref=e47]:
+              - link "WMS" [ref=e48] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/wms
+                - img [ref=e49]
+                - generic [ref=e52]: WMS
+            - listitem [ref=e53]:
+              - link "Author Guide" [ref=e54] [cursor=pointer]:
+                - /url: http://livelabs.oracle.com/author-guide
+                - img [ref=e55]
+                - generic [ref=e58]: Author Guide
+            - listitem [ref=e59]:
+              - link "NoDoc" [ref=e60] [cursor=pointer]:
+                - /url: https://nodoc.oraclecorp.com/
+                - img [ref=e61]
+                - generic [ref=e64]: NoDoc
+    - main [ref=e65]:
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - generic "LiveLabs" [ref=e68]:
+            - img "LiveLabs" [ref=e69]
+          - heading "LiveLabs Analytics" [level=1] [ref=e70]
+          - paragraph [ref=e71]: Find your workshop or sprint to see what needs attention.
+          - paragraph [ref=e72]: Review recommendations are published every two weeks on Mondays after Admin approval.
+        - region "Search public workshops and sprints" [ref=e73]:
+          - heading "Find a workshop or sprint" [level=2] [ref=e76]
+          - region "Search" [ref=e78]:
+            - searchbox "Search" [ref=e80]
+      - tablist "Dashboard sections" [ref=e82]:
+        - tab "Disable now" [ref=e83] [cursor=pointer]:
+          - img [ref=e85]
+          - generic [ref=e88]: Disable now
+        - tab "At risk of disablement" [selected] [ref=e89] [cursor=pointer]:
+          - img [ref=e91]
+          - generic [ref=e94]: At risk of disablement
+        - tab "Top Performers" [ref=e95] [cursor=pointer]:
+          - img [ref=e97]
+          - generic [ref=e99]: Top Performers
+      - tabpanel "At risk of disablement" [ref=e100]:
+        - generic [ref=e101]:
+          - heading "At risk of disablement" [level=2] [ref=e102]
+          - paragraph
+        - group [ref=e103]:
+          - generic "What drives the score" [active] [ref=e104] [cursor=pointer]:
+            - heading "What drives the score" [level=3] [ref=e105]
+          - generic [ref=e106]:
+            - paragraph [ref=e107]: "Review priority is 0%–100%; higher scores appear first. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, missing author 3%."
+            - paragraph [ref=e108]: At risk lists up to 100 items by score, excluding retired, approved, and confirmed P1 items. Missing evidence makes the score provisional.
+        - group [ref=e109]:
+          - generic "At risk of disablement" [ref=e110] [cursor=pointer]:
+            - heading "At risk of disablement" [level=3] [ref=e111]
+          - generic [ref=e112]:
+            - generic "Search, filter, and sort this table" [ref=e113]:
+              - generic [ref=e114]:
+                - generic [ref=e115]: Search this table
+                - searchbox "Search this table" [ref=e116]
+              - generic [ref=e117]:
+                - generic [ref=e118]: Content type
+                - combobox "Content type" [ref=e119]:
+                  - option "All items" [selected]
+                  - option "Workshops only"
+                  - option "Sprints only"
+              - generic [ref=e120]:
+                - generic [ref=e121]: Status
+                - combobox "Status" [ref=e122]:
+                  - option "All statuses" [selected]
+                  - option "No Admin status"
+              - generic [ref=e123]:
+                - generic [ref=e124]: View period
+                - combobox "View period" [ref=e125]:
+                  - option "Last 7 Days"
+                  - option "Last 14 Days"
+                  - option "Last 30 Days"
+                  - option "Last 90 Days"
+                  - option "Last 180 Days"
+                  - option "Last 12 Months" [selected]
+            - generic [ref=e126]:
+              - button "Clear filters" [ref=e127] [cursor=pointer]
+              - group [ref=e128]:
+                - generic "Export visible rows" [ref=e129] [cursor=pointer]
+              - status
+              - generic [ref=e130]:
+                - generic [ref=e131]: 1-10 of 100 rows
+                - generic [ref=e132]:
+                  - generic [ref=e133]:
+                    - text: Rows per page
+                    - combobox "Rows per page" [ref=e134]:
+                      - option "10" [selected]
+                      - option "25"
+                      - option "50"
+                      - option "100"
+                  - button "Previous" [disabled] [ref=e135]
+                  - generic [ref=e136]: Page 1 of 10
+                  - button "Next" [ref=e137] [cursor=pointer]
+            - table [ref=e139]:
+              - rowgroup [ref=e154]:
+                - row [ref=e155]:
+                  - columnheader "#" [ref=e156]:
+                    - button "#" [ref=e157] [cursor=pointer]
+                  - columnheader "LiveLabs ID LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item." [ref=e158]:
+                    - generic [ref=e159]:
+                      - button "LiveLabs ID" [ref=e160] [cursor=pointer]
+                      - button "LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item." [ref=e161]:
+                        - generic [ref=e162]: i
+                  - columnheader "WMS ID WMS ID. WMS identifier for the source record. A WMS ID can be shared by related LiveLabs items." [ref=e163]:
+                    - generic [ref=e164]:
+                      - button "WMS ID" [ref=e165] [cursor=pointer]
+                      - button "WMS ID. WMS identifier for the source record. A WMS ID can be shared by related LiveLabs items." [ref=e166]:
+                        - generic [ref=e167]: i
+                  - columnheader "Title Title. Workshop or sprint title from the portfolio record." [ref=e168]:
+                    - generic [ref=e169]:
+                      - button "Title" [ref=e170] [cursor=pointer]
+                      - button "Title. Workshop or sprint title from the portfolio record." [ref=e171]:
+                        - generic [ref=e172]: i
+                  - columnheader "Council Council. Council or product area assigned to this item in WMS." [ref=e173]:
+                    - generic [ref=e174]:
+                      - button "Council" [ref=e175] [cursor=pointer]
+                      - button "Council. Council or product area assigned to this item in WMS." [ref=e176]:
+                        - generic [ref=e177]: i
+                  - columnheader "Last update Last update. Date of the latest captured commit that changed this item's mapped GitHub workshop path. This can include maintenance changes; it does not by itself prove that workshop content changed. A date appears only when the GitHub item path is mapped and matched by LiveLabs ID, WMS ID, and type." [ref=e178]:
+                    - generic [ref=e179]:
+                      - button "Last update" [ref=e180] [cursor=pointer]
+                      - button "Last update. Date of the latest captured commit that changed this item's mapped GitHub workshop path. This can include maintenance changes; it does not by itself prove that workshop content changed. A date appears only when the GitHub item path is mapped and matched by LiveLabs ID, WMS ID, and type." [ref=e181]:
+                        - generic [ref=e182]: i
+                  - columnheader "Author / owner Author / owner. Main author or owner listed for this item." [ref=e183]:
+                    - generic [ref=e184]:
+                      - button "Author / owner" [ref=e185] [cursor=pointer]
+                      - button "Author / owner. Main author or owner listed for this item." [ref=e186]:
+                        - generic [ref=e187]: i
+                  - columnheader "Additional contact Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address." [ref=e188]:
+                    - generic [ref=e189]:
+                      - button "Additional contact" [ref=e190] [cursor=pointer]
+                      - button "Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address." [ref=e191]:
+                        - generic [ref=e192]: i
+                  - 'columnheader "Type Type. Content type: Workshop or Sprint." [ref=e193]':
+                    - generic [ref=e194]:
+                      - button "Type" [ref=e195] [cursor=pointer]
+                      - 'button "Type. Content type: Workshop or Sprint." [ref=e196]':
+                        - generic [ref=e197]: i
+                  - columnheader "Status Status. Cleanup status set by an Admin. Its color reflects priority. Unassigned items have no status." [ref=e198]:
+                    - generic [ref=e199]:
+                      - button "Status" [ref=e200] [cursor=pointer]
+                      - button "Status. Cleanup status set by an Admin. Its color reflects priority. Unassigned items have no status." [ref=e201]:
+                        - generic [ref=e202]: i
+                  - columnheader "Views Views. Number of recorded views in the selected period. The period is shown in the header or filter." [ref=e203]:
+                    - generic [ref=e204]:
+                      - button "Views" [ref=e205] [cursor=pointer]
+                      - button "Views. Number of recorded views in the selected period. The period is shown in the header or filter." [ref=e206]:
+                        - generic [ref=e207]: i
+                  - 'columnheader "Review priority Review priority. Review priority ranges from 0% to 100%; higher means sooner. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, and missing main author 3%. Incomplete evidence makes the score provisional." [ref=e208]':
+                    - generic [ref=e209]:
+                      - button "Review priority" [ref=e210] [cursor=pointer]
+                      - 'button "Review priority. Review priority ranges from 0% to 100%; higher means sooner. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, and missing main author 3%. Incomplete evidence makes the score provisional." [ref=e211]':
+                        - generic [ref=e212]: i
+                  - columnheader "Errors Found Errors Found. Count of confirmed author-facing QA findings for this item." [ref=e213]:
+                    - generic [ref=e214]:
+                      - button "Errors Found" [ref=e215] [cursor=pointer]
+                      - button "Errors Found. Count of confirmed author-facing QA findings for this item." [ref=e216]:
+                        - generic [ref=e217]: i
+              - rowgroup [ref=e218]:
+                - row "1 3353 11219 My First MicroProfile Application with Helidon MP Database 2026-04-07 Other Product Management Support kwan.wan@oracle.com Workshop Unassigned 305 39.98% Provisional 2 errors" [ref=e219] [cursor=pointer]:
+                  - cell "1" [ref=e220]
+                  - cell "3353" [ref=e221]
+                  - cell "11219" [ref=e222]
+                  - cell "My First MicroProfile Application with Helidon MP" [ref=e223]:
+                    - link "My First MicroProfile Application with Helidon MP" [ref=e224]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3353&score_context=risk&wms_id=11219
+                  - cell "Database" [ref=e225]
+                  - cell "2026-04-07" [ref=e226]
+                  - cell "Other Product Management" [ref=e227]
+                  - cell "Support kwan.wan@oracle.com" [ref=e228]:
+                    - generic [ref=e229]: Support
+                    - generic [ref=e230]: kwan.wan@oracle.com
+                  - cell "Workshop" [ref=e231]
+                  - cell "Unassigned" [ref=e232]
+                  - cell "305" [ref=e233]
+                  - cell "39.98% Provisional" [ref=e234]:
+                    - text: 39.98%
+                    - text: Provisional
+                  - cell "2 errors" [ref=e235]
+                - row "2 4192 11874 RAG App with MySQL On-Premise MySQL 2026-04-03 perside.foster@oracle.com N/A Workshop Unassigned 321 38.72% Provisional 3 errors" [ref=e236] [cursor=pointer]:
+                  - cell "2" [ref=e237]
+                  - cell "4192" [ref=e238]
+                  - cell "11874" [ref=e239]
+                  - cell "RAG App with MySQL On-Premise" [ref=e240]:
+                    - link "RAG App with MySQL On-Premise" [ref=e241]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4192&score_context=risk&wms_id=11874
+                  - cell "MySQL" [ref=e242]
+                  - cell "2026-04-03" [ref=e243]
+                  - cell "perside.foster@oracle.com" [ref=e244]
+                  - cell "N/A" [ref=e245]
+                  - cell "Workshop" [ref=e246]
+                  - cell "Unassigned" [ref=e247]
+                  - cell "321" [ref=e248]
+                  - cell "38.72% Provisional" [ref=e249]:
+                    - text: 38.72%
+                    - text: Provisional
+                  - cell "3 errors" [ref=e250]
+                - row "3 4405 12077 Create an Oracle Autonomous AI Database on Dedicated Exadata Infrastructure on Oracle AI Database@AWS DB Multicloud N/A devinder.p.singh@oracle.com N/A Workshop Unassigned 322 38.67% Provisional 3 errors" [ref=e251] [cursor=pointer]:
+                  - cell "3" [ref=e252]
+                  - cell "4405" [ref=e253]
+                  - cell "12077" [ref=e254]
+                  - cell "Create an Oracle Autonomous AI Database on Dedicated Exadata Infrastructure on Oracle AI Database@AWS" [ref=e255]:
+                    - link "Create an Oracle Autonomous AI Database on Dedicated Exadata Infrastructure on Oracle AI Database@AWS" [ref=e256]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4405&score_context=risk&wms_id=12077
+                  - cell "DB Multicloud" [ref=e257]
+                  - cell "N/A" [ref=e258]
+                  - cell "devinder.p.singh@oracle.com" [ref=e259]
+                  - cell "N/A" [ref=e260]
+                  - cell "Workshop" [ref=e261]
+                  - cell "Unassigned" [ref=e262]
+                  - cell "322" [ref=e263]
+                  - cell "38.67% Provisional" [ref=e264]:
+                    - text: 38.67%
+                    - text: Provisional
+                  - cell "3 errors" [ref=e265]
+                - 'row "4 3327 11021 Quickstart your records disposition program with WebCenter Content : Records WebCenter 2026-04-07 NA License SE N/A Workshop Unassigned 261 38.59% Provisional 1 error" [ref=e266] [cursor=pointer]':
+                  - cell "4" [ref=e267]
+                  - cell "3327" [ref=e268]
+                  - cell "11021" [ref=e269]
+                  - 'cell "Quickstart your records disposition program with WebCenter Content : Records" [ref=e270]':
+                    - 'link "Quickstart your records disposition program with WebCenter Content : Records" [ref=e271]':
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3327&score_context=risk&wms_id=11021
+                  - cell "WebCenter" [ref=e272]
+                  - cell "2026-04-07" [ref=e273]
+                  - cell "NA License SE" [ref=e274]
+                  - cell "N/A" [ref=e275]
+                  - cell "Workshop" [ref=e276]
+                  - cell "Unassigned" [ref=e277]
+                  - cell "261" [ref=e278]
+                  - cell "38.59% Provisional" [ref=e279]:
+                    - text: 38.59%
+                    - text: Provisional
+                  - cell "1 error" [ref=e280]
+                - row "5 4085 11805 Migrate WebLogic Server to OCI Weblogic 2026-04-07 Other Product Management Technical kwan.wan@oracle.com Workshop Unassigned 406 38.28% Provisional 2 errors" [ref=e281] [cursor=pointer]:
+                  - cell "5" [ref=e282]
+                  - cell "4085" [ref=e283]
+                  - cell "11805" [ref=e284]
+                  - cell "Migrate WebLogic Server to OCI" [ref=e285]:
+                    - link "Migrate WebLogic Server to OCI" [ref=e286]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4085&score_context=risk&wms_id=11805
+                  - cell "Weblogic" [ref=e287]
+                  - cell "2026-04-07" [ref=e288]
+                  - cell "Other Product Management" [ref=e289]
+                  - cell "Technical kwan.wan@oracle.com" [ref=e290]:
+                    - generic [ref=e291]: Technical
+                    - generic [ref=e292]: kwan.wan@oracle.com
+                  - cell "Workshop" [ref=e293]
+                  - cell "Unassigned" [ref=e294]
+                  - cell "406" [ref=e295]
+                  - cell "38.28% Provisional" [ref=e296]:
+                    - text: 38.28%
+                    - text: Provisional
+                  - cell "2 errors" [ref=e297]
+                - row "6 4490 12098 Oracle Linux Virtualization Manager (OLVM) on OCI OCI 2026-08-05 perside.foster@oracle.com Technical shawn.kelley@oracle.com Workshop Unassigned 178 38.22% Provisional 2 errors" [ref=e298] [cursor=pointer]:
+                  - cell "6" [ref=e299]
+                  - cell "4490" [ref=e300]
+                  - cell "12098" [ref=e301]
+                  - cell "Oracle Linux Virtualization Manager (OLVM) on OCI" [ref=e302]:
+                    - link "Oracle Linux Virtualization Manager (OLVM) on OCI" [ref=e303]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4490&score_context=risk&wms_id=12098
+                  - cell "OCI" [ref=e304]
+                  - cell "2026-08-05" [ref=e305]
+                  - cell "perside.foster@oracle.com" [ref=e306]
+                  - cell "Technical shawn.kelley@oracle.com" [ref=e307]:
+                    - generic [ref=e308]: Technical
+                    - generic [ref=e309]: shawn.kelley@oracle.com
+                  - cell "Workshop" [ref=e310]
+                  - cell "Unassigned" [ref=e311]
+                  - cell "178" [ref=e312]
+                  - cell "38.22% Provisional" [ref=e313]:
+                    - text: 38.22%
+                    - text: Provisional
+                  - cell "2 errors" [ref=e314]
+                - row "7 4436 12088 Create a Base Database on Oracle AI Database@Google Cloud DB Multicloud N/A devinder.p.singh@oracle.com N/A Workshop Unassigned 215 37.99% Provisional 2 errors" [ref=e315] [cursor=pointer]:
+                  - cell "7" [ref=e316]
+                  - cell "4436" [ref=e317]
+                  - cell "12088" [ref=e318]
+                  - cell "Create a Base Database on Oracle AI Database@Google Cloud" [ref=e319]:
+                    - link "Create a Base Database on Oracle AI Database@Google Cloud" [ref=e320]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4436&score_context=risk&wms_id=12088
+                  - cell "DB Multicloud" [ref=e321]
+                  - cell "N/A" [ref=e322]
+                  - cell "devinder.p.singh@oracle.com" [ref=e323]
+                  - cell "N/A" [ref=e324]
+                  - cell "Workshop" [ref=e325]
+                  - cell "Unassigned" [ref=e326]
+                  - cell "215" [ref=e327]
+                  - cell "37.99% Provisional" [ref=e328]:
+                    - text: 37.99%
+                    - text: Provisional
+                  - cell "2 errors" [ref=e329]
+                - row "8 4005 11644 Access protected applications with Oracle Universal Authenticator Other - I don't see it 2026-04-07 Other Product Management Support indiradarshni.balasundaram@oracle.com Workshop Unassigned 1 37.97% Provisional N/A" [ref=e330] [cursor=pointer]:
+                  - cell "8" [ref=e331]
+                  - cell "4005" [ref=e332]
+                  - cell "11644" [ref=e333]
+                  - cell "Access protected applications with Oracle Universal Authenticator" [ref=e334]:
+                    - link "Access protected applications with Oracle Universal Authenticator" [ref=e335]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4005&score_context=risk&wms_id=11644
+                  - cell "Other - I don't see it" [ref=e336]
+                  - cell "2026-04-07" [ref=e337]
+                  - cell "Other Product Management" [ref=e338]
+                  - cell "Support indiradarshni.balasundaram@oracle.com" [ref=e339]:
+                    - generic [ref=e340]: Support
+                    - generic [ref=e341]: indiradarshni.balasundaram@oracle.com
+                  - cell "Workshop" [ref=e342]
+                  - cell "Unassigned" [ref=e343]
+                  - cell "1" [ref=e344]
+                  - cell "37.97% Provisional" [ref=e345]:
+                    - text: 37.97%
+                    - text: Provisional
+                  - cell "N/A" [ref=e346]
+                - row "9 4411 12085 Create an Autonomous AI Database on Oracle AI Database@Google Cloud DB Multicloud N/A devinder.p.singh@oracle.com N/A Workshop Unassigned 231 37.76% Provisional 2 errors" [ref=e347] [cursor=pointer]:
+                  - cell "9" [ref=e348]
+                  - cell "4411" [ref=e349]
+                  - cell "12085" [ref=e350]
+                  - cell "Create an Autonomous AI Database on Oracle AI Database@Google Cloud" [ref=e351]:
+                    - link "Create an Autonomous AI Database on Oracle AI Database@Google Cloud" [ref=e352]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=4411&score_context=risk&wms_id=12085
+                  - cell "DB Multicloud" [ref=e353]
+                  - cell "N/A" [ref=e354]
+                  - cell "devinder.p.singh@oracle.com" [ref=e355]
+                  - cell "N/A" [ref=e356]
+                  - cell "Workshop" [ref=e357]
+                  - cell "Unassigned" [ref=e358]
+                  - cell "231" [ref=e359]
+                  - cell "37.76% Provisional" [ref=e360]:
+                    - text: 37.76%
+                    - text: Provisional
+                  - cell "2 errors" [ref=e361]
+                - row "10 3843 11420 Learn to apply custom image maps with Premier League penalty goals Analytics 2026-04-07 N/A N/A Workshop Unassigned 331 37.55% Provisional 1 error" [ref=e362] [cursor=pointer]:
+                  - cell "10" [ref=e363]
+                  - cell "3843" [ref=e364]
+                  - cell "11420" [ref=e365]
+                  - cell "Learn to apply custom image maps with Premier League penalty goals" [ref=e366]:
+                    - link "Learn to apply custom image maps with Premier League penalty goals" [ref=e367]:
+                      - /url: http://127.0.0.1:4175/search/?livelabs_id=3843&score_context=risk&wms_id=11420
+                  - cell "Analytics" [ref=e368]
+                  - cell "2026-04-07" [ref=e369]
+                  - cell "N/A" [ref=e370]
+                  - cell "N/A" [ref=e371]
+                  - cell "Workshop" [ref=e372]
+                  - cell "Unassigned" [ref=e373]
+                  - cell "331" [ref=e374]
+                  - cell "37.55% Provisional" [ref=e375]:
+                    - text: 37.55%
+                    - text: Provisional
+                  - cell "1 error" [ref=e376]
+            - group "Table pagination" [ref=e377]:
+              - generic [ref=e378]:
+                - generic [ref=e379]:
+                  - text: Rows per page
+                  - combobox "Rows per page" [ref=e380]:
+                    - option "10" [selected]
+                    - option "25"
+                    - option "50"
+                    - option "100"
+                - button "Previous" [disabled] [ref=e381]
+                - generic [ref=e382]: Page 1 of 10
+                - button "Next" [ref=e383] [cursor=pointer]
+      - generic [ref=e384]: Powered by Oracle LiveLabs Team © 2026
+```

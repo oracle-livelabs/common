@@ -2,6 +2,8 @@
   "use strict";
 
   const viewPeriods = globalThis.LiveLabsViews;
+  const contactFields = globalThis.LiveLabsContactFields;
+  const contentScope = globalThis.LiveLabsContentScope;
   const WINDOWS = viewPeriods.periods;
   const byId = (id) => document.getElementById(id);
   const pairsToMap = (pairs) => new Map(Array.isArray(pairs)
@@ -60,29 +62,29 @@
 
   function prepareRecords(records, contactPayload) {
     const contactById = new Map(Object.entries(contactPayload?.items || {}));
-    const prepared = records.filter(publicRecord).map((record) => {
+    const prepared = records.filter((record) => publicRecord(record) && contentScope?.isLiveStack(record) !== true).map((record) => {
       const values = pairsToMap(record.values);
       const details = pairsToMap(record.details);
       const council = String(record.category || details.get("Council Area") || values.get("Council Area")
         || details.get("Category") || values.get("Category") || "").trim() || "Not reported";
+      const id = String(record.livelabsId || "").trim();
+      const contact = contactFields.resolve({...record, livelabsId: id, values, details}, contactPayload);
       return {
         title: String(record.title || "Untitled record"),
-        id: String(record.livelabsId || "").trim(),
+        id,
         wmsId: String(record.wmsId || "").trim(),
         type: String(record.type || ""),
         council,
         values,
         details,
         authorEmail: "",
-        additionalContactEmail: "",
-        additionalContactType: "",
+        additionalContactEmail: String(contact?.email || "").trim(),
+        additionalContactType: String(contact?.type || "").trim(),
       };
     });
     return prepared.map((record) => ({
       ...record,
       authorEmail: emailValue(record, ["Author Email", "Workshop Owner Email", "Owner Email"], ["authorEmail", "workshopOwnerEmail", "ownerEmail", "owner"]),
-      additionalContactEmail: String(contactById.get(record.id)?.email || "").trim(),
-      additionalContactType: String(contactById.get(record.id)?.type || "").trim(),
     }));
   }
 
@@ -104,7 +106,6 @@
     const pageLabels = Array.from(document.querySelectorAll("[data-views-page-label]"));
     const countHeading = byId("views-count-heading");
 
-    const statusOf = (record) => String(record.details.get("Dashboard Metric Status") || "");
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
     Array.from(new Set(records.map((record) => record.council))).sort(collator.compare).forEach((council) => {
       const option = document.createElement("option");
@@ -154,10 +155,8 @@
         && (!authorQuery || record.authorEmail.toLocaleLowerCase().includes(authorQuery))
         && (!additionalContactQuery || record.additionalContactEmail.toLocaleLowerCase().includes(additionalContactQuery)));
       const rows = filtered.map((record) => {
-        const status = statusOf(record);
-        const uniqueTitle = status === "available_unique_title_scope";
         const metric = viewPeriods.metric(record, window.key);
-        const rank = uniqueTitle ? countValue(record.details.get(`${window.key} Rank`)) : null;
+        const rank = viewPeriods.isMetricAvailable(record) ? countValue(record.details.get(`${window.key} Rank`)) : null;
         return { record, metric, rank };
       });
       const key = sortKey;
@@ -189,7 +188,7 @@
       const start = (currentPage - 1) * pageSize;
       const pageRows = rows.slice(start, start + pageSize);
       const end = start + pageRows.length;
-      const columns = ["#", "Title", "LiveLabs ID", "Type", "Council", "Author / owner email", "Additional contact email", `Views · ${window.label}`];
+      const columns = ["#", "Title", "LiveLabs ID", "Type", "Council", "Author / owner email", "Additional contact", `Views · ${window.label}`];
       exportRecords = pageRows.map(({ record, metric, rank }) => ({
         [columns[0]]: rank,
         [columns[1]]: record.title,
@@ -255,7 +254,7 @@
           makeCell(item.record.council),
           makeCell(item.record.authorEmail || "—"),
           makeContactCell(item.record.additionalContactEmail, item.record.additionalContactType),
-          makeCell(formatNumber(item.metric), "views-number"),
+          makeCell(formatNumber(item.metric), "views-number views-count"),
         );
         body.append(row);
       }

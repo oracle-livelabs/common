@@ -98,33 +98,36 @@ function checkDashboardScripts() {
   pass("Admin Inventory script parse", "protected inventory page script parses");
   new vm.Script(fs.readFileSync(path.join(root, "dev/admin/author-contributor-gaps.js"), "utf8"), { filename: "dev/admin/author-contributor-gaps.js" });
   pass("Admin author/contributor coverage script parse", "protected coverage page script parses");
-  new vm.Script(fs.readFileSync(path.join(root, "dev/admin/weekly-update.js"), "utf8"), { filename: "dev/admin/weekly-update.js" });
-  pass("Admin Weekly Update script parse", "protected weekly update page script parses");
+  new vm.Script(fs.readFileSync(path.join(root, "dev/admin/status-settings.js"), "utf8"), { filename: "dev/admin/status-settings.js" });
+  pass("Admin Status settings script parse", "protected status settings page script parses");
+  new vm.Script(fs.readFileSync(path.join(root, "dev/admin/review-process.js"), "utf8"), { filename: "dev/admin/review-process.js" });
+  pass("Admin Review process script parse", "protected manual finding workflow script parses");
+  new vm.Script(fs.readFileSync(path.join(root, "dev/admin/cleanup-review.js"), "utf8"), { filename: "dev/admin/cleanup-review.js" });
+  pass("Admin cleanup review script parse", "inventory cleanup review editor script parses");
 }
 
 function checkAuthorContributorCoverageContract() {
   const html = fs.readFileSync(path.join(root, "dev/admin/author-contributor-gaps.html"), "utf8");
   const script = fs.readFileSync(path.join(root, "dev/admin/author-contributor-gaps.js"), "utf8");
   const server = fs.readFileSync(path.join(root, "dev/scripts/admin-server.py"), "utf8");
-  const adminShell = fs.readFileSync(path.join(root, "dev/scripts/admin_shell.py"), "utf8");
   const builder = fs.readFileSync(path.join(root, "dev/scripts/build-admin-service.py"), "utf8");
   const required = [
     [html, 'id="author-contributor-results"'], [html, 'id="author-status"'], [html, 'id="additional-contact-status"'],
     [html, 'id="author-contributor-rows"'], [html, '<option value="missing" selected>Missing email</option>'],
+    [html, 'class="coverage-filter-groups'], [html, 'data-filter-group="publishing"'],
     [script, "/api/admin/inventory"], [script, "author:['Owner Email','Workshop Owner Email','Author Email']"],
     [script, "supportContact:['Support Contact Email','Support Email']"], [script, "techContact:['Tech Contact Email','Technical Contact Email']"],
     [script, "hasAdditionalContact:Boolean(supportContact || techContact)"],
     [script, "contactStatus === 'missing' && data.hasAdditionalContact"],
     [script, "contactStatus === 'present' && !data.hasAdditionalContact"],
     [server, "'/admin/inventory/author-contributor-gaps': 'author-contributor-gaps.html'"],
-    [server, "'author-contributor-gaps.js', 'author-contributor-gaps.css'"],
-    [builder, "'author-contributor-gaps.html', 'author-contributor-gaps.js', 'author-contributor-gaps.css'"]
+    [server, "'author-contributor-gaps.js'"], [server, "'author-contributor-gaps.css'"],
+    [builder, "'author-contributor-gaps.html'"], [builder, "'author-contributor-gaps.js'"], [builder, "'author-contributor-gaps.css'"]
   ];
   const missing = required.filter(([source, marker]) => !source.includes(marker)).map(([, marker]) => marker);
-  const navigationOrder = /\('\/admin\/inventory', 'Portfolio inventory'\),\s*\('\/admin\/inventory\/author-contributor-gaps', 'Missing contact'\)/.test(adminShell);
-  if (!navigationOrder) missing.push("Missing contact navigation below Portfolio inventory");
+  if (!script.includes("id === 'gap-type' && fold(value) === 'unknown'")) missing.push("Unknown content type exclusion");
   const privateRoute = server.includes("'/admin/inventory/author-contributor-gaps': 'author-contributor-gaps.html'")
-    && /if page_path in admin_pages:[\s\S]*?if not self\.session\(\):[\s\S]*?return self\.file\(PRIVATE \/ 'login\.html'\)/.test(server);
+    && /if page_path in admin_pages:[\s\S]*?session = self\.session\(\)[\s\S]*?if not session:[\s\S]*?return self\.file\(PRIVATE \/ 'login\.html'\)/.test(server);
   const safeAuthorRule = script.includes("author:field(record,aliases.author)") && script.includes("author:['Owner Email','Workshop Owner Email','Author Email']")
     && !/author\s*:\s*(?:clean\()?record\.owner/.test(script);
   const currentCoverageRule = script.includes("authorStatus === 'missing' && data.author")
@@ -142,7 +145,7 @@ function checkInventoryPageContract() {
   const html = fs.readFileSync(filePath, "utf8");
   const script = fs.readFileSync(path.join(root, "dev/admin/inventory.js"), "utf8");
   const server = fs.readFileSync(path.join(root, "dev/scripts/admin-server.py"), "utf8");
-  const required = ["/admin-assets/inventory.js", 'id="inventory-jenkins-priority"', 'id="inventory-scope"', 'class="inventory-filter-disclosure"', "Workshop Owner, Support Contact", "Jenkins Error Score", 'id="inventory-table"'];
+  const required = ["/admin-assets/inventory.js", 'id="inventory-jenkins-priority"', 'id="inventory-scope"', 'class="inventory-filter-groups"', 'class="inventory-filter-group"', "Workshop Owner, Support Contact", "Jenkins Error Score", 'id="inventory-table"'];
   const missing = required.filter((marker) => !html.includes(marker));
   const scriptMarkers = ["/api/admin/inventory", "/api/admin/qa-overlay", "jenkinsState(record)", "Outside Jenkins public scan scope"];
   const missingScript = scriptMarkers.filter((marker) => !script.includes(marker));
@@ -154,22 +157,28 @@ function checkInventoryPageContract() {
   }
 }
 
-function checkWeeklyUpdateContract() {
-  const html = fs.readFileSync(path.join(root, "dev/admin/weekly-update.html"), "utf8");
-  const script = fs.readFileSync(path.join(root, "dev/admin/weekly-update.js"), "utf8");
-  const login = fs.readFileSync(path.join(root, "dev/admin/login.js"), "utf8");
+function checkAdminPageSurface() {
+  const adminShell = fs.readFileSync(path.join(root, "dev/scripts/admin_shell.py"), "utf8");
   const server = fs.readFileSync(path.join(root, "dev/scripts/admin-server.py"), "utf8");
   const builder = fs.readFileSync(path.join(root, "dev/scripts/build-admin-service.py"), "utf8");
-  const required = [
-    [html, 'id="weekly-steps"'], [html, "monthly view history"], [html, "video watching minutes"],
-    [script, "/api/admin/weekly-runs"], [login, "'/admin/weekly-update'"], [server, "'/admin/weekly-update': 'weekly-update.html'"],
-    [server, "if path == '/api/admin/weekly-runs':"], [server, "X-CSRF-Token"],
-    [builder, "weekly-update.html"], [builder, "weeklyUpdatePage"]
+  const pages = adminShell.match(/PAGES\s*=\s*\(([\s\S]*?)\n\)/)?.[1] || "";
+  const declared = [...pages.matchAll(/\('([^']+)',\s*'([^']+)',\s*'[^']+'\)/g)].map((match) => [match[1], match[2]]);
+  const expected = [
+    ["/admin/status-settings", "Status settings"], ["/admin/review-process", "Review process"], ["/admin/inventory", "Portfolio inventory"],
+    ["/admin/inventory/author-contributor-gaps", "Missing contact"], ["/admin/jenkins", "Jenkins reports"]
   ];
-  const missing = required.filter(([source, marker]) => !source.includes(marker)).map(([, marker]) => marker);
-  missing.length
-    ? fail("Weekly update workflow contract", `missing: ${missing.join(", ")}`)
-    : pass("Weekly update workflow contract", "dated checklist is protected, CSRF guarded, retained in Admin storage, and packaged for the service release");
+  const reviewProcessProtected = server.includes("'/admin/review-process': 'review-process.html'")
+    && server.includes("'review-process.js'") && server.includes("'review-process.css'")
+    && builder.includes("'review-process.html'") && builder.includes("'review-process.js'") && builder.includes("'review-process.css'")
+    && /if page_path in admin_pages:[\s\S]*?session = self\.session\(\)[\s\S]*?if not session:[\s\S]*?return self\.file\(PRIVATE \/ 'login\.html'\)/.test(server);
+  const retiredSurface = ["/admin/governance", "/admin/panel", "/admin/weekly-update"].some(route => server.includes(`'${route}':`))
+    || ["panel.html", "panel.js", "weekly-update.html", "weekly-update.js"].some(file => builder.includes(file));
+  const retiredFilesRemain = ["panel.html", "panel.js"].some(file => fs.existsSync(path.join(root, "dev/admin", file)));
+  if (JSON.stringify(declared) !== JSON.stringify(expected) || !reviewProcessProtected || retiredSurface || retiredFilesRemain) {
+    fail("Admin page surface", `pages=${JSON.stringify(declared)}; Review process protected/package=${reviewProcessProtected}; retired page route or package=${retiredSurface}; retired Admin files remain=${retiredFilesRemain}`);
+  } else {
+    pass("Admin page surface", "Status settings, Review process, Portfolio inventory, Missing contact, and Jenkins reports are the navigable Admin pages");
+  }
 }
 
 function checkDashboardExportAndContactContract() {
@@ -221,11 +230,13 @@ function checkUpdateEvidenceAndNaContracts() {
   const latestGithubCount = (search.records || []).filter((record) => detailValue(record, "Latest GitHub Update")).length;
   const metadata = search.metadata?.workshop_updates || {};
   const sourceCount = Object.values(metadata.source_counts || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  const unavailableEvidence = Number(metadata.evidence_unavailable_records || metadata.unmatched_wms_records || 0);
+  const classifiedEvidence = Number(metadata.matched_records || 0) + unavailableEvidence;
   const machinePathLeak = /[A-Z]:\\Users\\/i.test(inventoryText);
 
   if (
     updateEvidenceCount !== search.records.length
-    || Number(metadata.matched_records || 0) + Number(metadata.unmatched_wms_records || 0) !== search.records.length
+    || classifiedEvidence !== search.records.length
     || sourceCount !== search.records.length
   ) {
     fail(
@@ -233,12 +244,15 @@ function checkUpdateEvidenceAndNaContracts() {
       `${updateEvidenceCount}/${search.records.length} details; ${metadata.matched_records || 0} metadata matches; ${sourceCount} classified sources`,
     );
   } else {
-    pass("Update evidence coverage", `${updateEvidenceCount}/${search.records.length} records classified`);
+    pass("Update evidence coverage", `${updateEvidenceCount}/${search.records.length} records have explicit evidence or unavailability; unavailable=${unavailableEvidence}`);
   }
-  if (latestGithubCount !== metadata.meaningful_git_update_records) {
-    fail("Latest GitHub update coverage", `${latestGithubCount} details vs ${metadata.meaningful_git_update_records || 0} metadata rows`);
+  const declaredHistoricalGitDates = Number(
+    metadata.retained_historical_github_date_records ?? metadata.meaningful_git_update_records ?? 0,
+  );
+  if (latestGithubCount !== declaredHistoricalGitDates) {
+    fail("Latest GitHub update coverage", `${latestGithubCount} retained dates vs ${declaredHistoricalGitDates} metadata rows`);
   } else {
-    pass("Latest GitHub update coverage", `${latestGithubCount} evidence-backed dates; ${metadata.wms_metadata_fallback_records || 0} explicit WMS fallbacks`);
+    pass("Latest GitHub update coverage", `${latestGithubCount} retained historical dates; ${metadata.meaningful_git_update_records || 0} currently revalidated; ${metadata.wms_metadata_fallback_records || 0} WMS fallbacks`);
   }
   pass("Admin inventory source coverage", `${search.records.length} full-scope records remain available through the protected Admin inventory API`);
   machinePathLeak
@@ -520,7 +534,7 @@ function checkStaticBoundary() {
 
   // Source documentation is allowed here; the packaged-site preflight still
   // rejects README/docs and all private or developer content in website/.
-  const forbiddenPaths = ["admin", "admin.html", "login.html", "app", "api", "database", "dataset", "server", "ops", "health", "health.html", "_local", "docs"];
+  const forbiddenPaths = ["admin", "admin.html", "login.html", "app", "api", "database", "dataset", "server", "ops", "health", "health.html", "_local"];
   const retainedForbidden = forbiddenPaths.filter((file) => fs.existsSync(path.join(root, file)));
   retainedForbidden.length ? fail("static-only boundary", `forbidden paths present: ${retainedForbidden.join(", ")}`) : pass("static-only boundary", "admin, backend, database, dataset, and local runtime paths absent");
 
@@ -583,6 +597,7 @@ function checkRankingFormulaContracts() {
   const top = fs.readFileSync(path.join(root, "dev/scripts/refresh-top-performers.py"), "utf8");
   const review = fs.readFileSync(path.join(root, "dev/scripts/build-public-review-fragments.py"), "utf8");
   const dashboard = fs.readFileSync(path.join(root, "assets/js/dashboard.js"), "utf8");
+  const author = fs.readFileSync(path.join(root, "assets/js/author-report.js"), "utf8");
   const scoreBlock = dashboard.match(/function jenkinsOverlayForId\([\s\S]*?\n    function jenkinsPrioritySummary/)?.[0] || "";
   const requirements = [
     [top, 'record.get("publishStatus") == "Published"', "Top Performer public/published gate"],
@@ -592,14 +607,16 @@ function checkRankingFormulaContracts() {
     [review, "components.append((0.50, 100 - view_percentile))", "review demand input weight"],
     [review, "components.append((0.35, min(100, age_months / 36 * 100)))", "review update-age input weight"],
     [review, "components.append((0.15, 100 if missing_author else 0))", "review author-coverage input weight"],
-    [dashboard, "baseline * (1 - jenkinsShare) + (100 - error) * jenkinsShare", "performance score Jenkins blend"],
-    [dashboard, "baseline * (1 - jenkinsShare) + error * jenkinsShare", "review score Jenkins blend"],
+    [author, "Object.freeze({ demand:35, age:25, P1:22, P2:10, P3:5, author:3 })", "unified lifecycle review weights"],
+    [author, "findingsInput('P1', counts.P1 ? 1 : 0)", "P1 lifecycle priority input"],
+    [author, "findingsInput('P2', Math.min(counts.P2 / 5, 1))", "P2 lifecycle priority input"],
+    [author, "findingsInput('P3', Math.min(counts.P3 / 5, 1))", "P3 lifecycle priority input"],
   ];
   const missing = requirements.filter(([source, marker]) => !source.includes(marker)).map(([, , label]) => label);
   const p1Excluded = scoreBlock.includes('occurrenceCount("P1")') || scoreBlock.includes("priorityCounts.p1");
   if (!scoreBlock.includes('occurrenceCount("P2")') || !scoreBlock.includes('occurrenceCount("P3")') || p1Excluded) missing.push("P2/P3-only Jenkins Error Score inputs");
   if (missing.length) fail("rank calculation contracts", `missing or invalid: ${missing.join(", ")}`);
-  else pass("rank calculation contracts", "available Analytics inputs stay in baseline scores; P2/P3 Jenkins burden adjusts applicable rankings and P1 stays separate");
+  else pass("rank calculation contracts", "retirement and at-risk review priority combines views, age, P1, P2, P3 and missing-author inputs; performance remains its own score");
 }
 
 function requestGetStatus(url) {
@@ -632,7 +649,7 @@ async function checkHttpSmoke() {
     ["/inventory/data/public_portfolio_inventory.json", 200], ["/inventory/data/portfolio_inventory.json", 404],
     ["/?q=autonomous%20database", 302], ["/?livelabs_id=4074", 302],
     ["/search/?livelabs_id=4074", 200], ["/inventory/?wms_id=11040", 302],
-    ["/admin", 200], ["/admin/inventory", 200], ["/admin/inventory/author-contributor-gaps", 200], ["/admin/weekly-update", 200], ["/api/admin/inventory", 401], ["/api/admin/weekly-runs", 401], ["/api/dashboard-admin-state", 200],
+    ["/admin", 200], ["/admin/inventory", 200], ["/admin/inventory/author-contributor-gaps", 200], ["/admin/weekly-update", 404], ["/admin/governance", 404], ["/admin/panel", 404], ["/api/admin/inventory", 401], ["/api/admin/weekly-runs", 401], ["/api/dashboard-admin-state", 200],
     ["/assets/images/oracle-logo-white.svg", 200], ["/assets/images/livelabs-logo-white.svg", 200],
     ["/assets/images/ill-abst-000109-16x9.png", 200], ["/assets/images/color-strip.png", 200],
     ["/assets/fonts/OracleSans_Rg.ttf", 200], ["/assets/fonts/OracleSans_SBd.ttf", 200], ["/assets/fonts/OracleSans_Bd.ttf", 200],
@@ -675,7 +692,7 @@ function checkDataConfidenceAndInventoryNavigation() {
   const unresolvedPublishType = records.filter((record) => (
     record.livelabsId
     && !record.publishType
-    && record.sourceFlags?.publish_type_resolution_status !== "not_assigned_in_current_wms_workflow"
+    && !["not_assigned_in_current_wms_workflow", "unknown_not_supplied_by_current_wms"].includes(record.sourceFlags?.publish_type_resolution_status)
   ));
   const unavailableRepositories = records.filter((record) => record.sourceFlags?.repository_evidence_status === "live_repository_unavailable");
 
@@ -759,7 +776,7 @@ try {
   checkDashboardScripts();
   checkInventoryPageContract();
   checkAuthorContributorCoverageContract();
-  checkWeeklyUpdateContract();
+  checkAdminPageSurface();
   checkDashboardExportAndContactContract();
   checkHtmlReferences();
   checkStylesheetReferences();

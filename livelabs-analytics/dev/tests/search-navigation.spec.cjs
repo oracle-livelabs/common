@@ -20,10 +20,13 @@ test('search supports IDs, titles, owners, Unicode, empty results and browser hi
   await page.goBack();await expect(input).toHaveValue('modern data warehouse');
   await expect(matches.filter({hasText:target.title}).first()).toBeVisible();
   await page.goForward();await expect(page.locator('.search-view-header h2')).toHaveText(target.title);
-  await page.locator('.rail .nav-list').getByRole('link',{name:'Dashboard',exact:true}).click();
-  await expect(page).toHaveURL(/\/dashboard\//);
+  await Promise.all([
+    page.waitForURL(/\/dashboard\//, {waitUntil:'networkidle'}),
+    page.locator('.rail .nav-list').getByRole('link',{name:'Dashboard',exact:true}).click(),
+  ]);
   await expect(page.locator('.page-loading-overlay')).toBeHidden();
-  await expect(page.locator('[data-overview-metric="public-count"]')).toHaveText(String(records.length));
+  await expect(page.locator('.primary-search-panel #global-workshop-search')).toBeVisible();
+  await expect(page.locator('#portfolio-stats')).toHaveCount(0);
   const unicode=records.find(r=>/[^\x00-\x7F]/.test(r.title));
   if(unicode){await input.fill(unicode.title);await expect(matches.filter({hasText:unicode.title}).first()).toBeVisible();}
   await input.fill('zz-no-such-item-<script>');
@@ -81,10 +84,10 @@ test('Views export status stays aligned with the current page size', async ({ pa
   const firstFile = await firstDownload;
   const firstPayload = JSON.parse(fs.readFileSync(await firstFile.path(), 'utf8'));
   expect(firstPayload.rowCount).toBe(10);
-  await expect(status).toHaveText('Exported 10 rows from page 1 of 89.');
+  await expect(status).toHaveText('Exported 10 rows from page 1 of 88.');
 
   await page.locator('#views-page-size').selectOption('100');
-  await expect(page.locator('#views-table-count')).toHaveText('Showing 1–100 of 889 records');
+  await expect(page.locator('#views-table-count')).toHaveText('Showing 1–100 of 872 records');
   await expect(status).toBeEmpty();
 
   await page.getByText('Export visible rows', { exact: true }).click();
@@ -100,17 +103,19 @@ test('Views export status stays aligned with the current page size', async ({ pa
 test('Views table keeps rank first and mirrors pagination above and below the rows', async ({ page }) => {
   await page.goto('/views/', { waitUntil: 'networkidle' });
   const headers = page.locator('.views-table thead th');
-  await expect(headers.nth(0)).toHaveText('#');
-  await expect(headers.nth(1)).toHaveText('Title');
-  await expect(page.locator('[data-views-pagination="top"]')).toBeVisible();
-  await expect(page.locator('[data-views-pagination="bottom"]')).toBeVisible();
-  await page.locator('#views-page-size-bottom').selectOption('25');
+  await expect(headers.nth(0)).toHaveAttribute('data-column-label','#');
+  await expect(headers.nth(1)).toHaveAttribute('data-column-label','Title');
+  await expect(page.locator('#views-table-count')).toHaveText('Showing 1–10 of 872 records');
+  const bottom = page.locator('.views-table-panel > .table-bottom-controls');
+  await expect(bottom).toBeVisible();
+  await expect(bottom.locator('select')).toHaveCount(1);
+  await bottom.locator('select').selectOption('25');
   await expect(page.locator('#views-page-size')).toHaveValue('25');
-  await expect(page.locator('#views-table-count')).toContainText('Showing 1–25 of 889 records');
-  await page.locator('#views-next-bottom').click();
-  await expect(page.locator('#views-page-label')).toHaveText('Page 2 of 36');
-  await page.locator('#views-previous').click();
-  await expect(page.locator('#views-page-label')).toHaveText('Page 1 of 36');
+  await expect(page.locator('#views-table-count')).toContainText('Showing 1–25 of 872 records');
+  await bottom.getByRole('button', {name:'Next'}).click();
+  await expect(page.locator('#views-page-label')).toHaveText('Page 2 of 35');
+  await bottom.getByRole('button', {name:'Previous'}).click();
+  await expect(page.locator('#views-page-label')).toHaveText('Page 1 of 35');
 });
 
 test('clicking a Views row opens its full record detail page', async ({ page }) => {
@@ -127,7 +132,7 @@ test('clicking a Dashboard table row opens the full record detail page', async (
   await page.goto('/dashboard/?view=performance', { waitUntil: 'networkidle' });
   const table = page.locator('#top-performers-table');
   await expect(table.locator('tbody tr.detail-row')).toHaveCount(0);
-  await page.locator('details.ranked-table-disclosure').filter({ has: table }).locator('summary').first().click();
+  await expect(page.locator('details.ranked-table-disclosure').filter({ has: table })).toHaveJSProperty('open', true);
   const row = table.locator('tbody tr[data-filter-row="true"]').first();
   await expect(row).toBeVisible();
   const liveLabsId = await row.getAttribute('data-livelabs-id');
@@ -139,8 +144,9 @@ test('clicking a Dashboard table row opens the full record detail page', async (
 
 test('P1 queue rows open details directly without an Open record column or expansion rows', async ({ page }) => {
   await page.goto('/dashboard/?view=urgent', { waitUntil: 'networkidle' });
-  const table = page.locator('#jenkins-p1-action-table');
-  await page.locator('details.ranked-table-disclosure').filter({ has: table }).locator('summary').first().click();
+  const table = page.locator('#retirement-review-table');
+  const panel = page.locator('details.ranked-table-disclosure').filter({has:table});
+  if (!await panel.evaluate(element => element.open)) await panel.locator('summary').first().click();
   await expect(table).toBeVisible();
   await expect(table.locator('tbody tr.detail-row')).toHaveCount(0);
   const headers = (await table.locator('thead th').allTextContents()).join(' ');
@@ -163,7 +169,9 @@ test('detail pages use the left navigation, full-width banner and concise metric
   await expect(page.locator('[data-back-dashboard]')).toHaveCount(0);
   await expect(page.locator('.rail .nav-list a')).toHaveCount(2);
   await expect(page.locator('.search-overview-panel .term-help')).toHaveCount(5);
-  await expect(page.getByRole('button',{name:'Latest GitHub update help'})).toHaveAttribute('aria-label','Latest GitHub update help');
+  const updateHelp = page.getByRole('button',{name:/Last update/}).first();
+  await expect(updateHelp).toBeVisible();
+  await expect(updateHelp).toHaveAttribute('aria-label',/Last update/);
   const bannerWidth = await banner.evaluate(element => element.getBoundingClientRect().width);
   const overviewWidth = await page.locator('.search-overview-panel').evaluate(element => element.getBoundingClientRect().width);
   expect(Math.abs(bannerWidth - overviewWidth)).toBeLessThan(2);
@@ -174,8 +182,9 @@ test('score guidance omits policy caveats and keeps the useful calculation summa
   await page.locator('#at-risk-content details.toggle-panel').filter({ has: page.locator('.review-methodology') }).locator('summary').click();
   const guidance = page.locator('#at-risk-content details.toggle-panel .toggle-body.review-methodology');
   await expect(guidance).toBeVisible();
-  await expect(guidance).toContainText('50%');
-  await expect(guidance).toContainText('75%');
+  await expect(guidance).toContainText('P1 findings up to 22%');
+  await expect(guidance).toContainText('P2 up to 10%');
+  await expect(guidance).toContainText('Missing evidence makes the score provisional.');
   await expect(guidance).not.toContainText('Demand thresholds are provisional');
   await expect(guidance).not.toContainText('Unknown inputs are omitted');
 });

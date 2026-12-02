@@ -23,9 +23,13 @@
     return Number.isSafeInteger(number) ? number : null;
   };
   const selected = key => periods.find(period => period.key === key) || periods[periods.length - 1];
-  const metric = (record,key) => field(record,'Dashboard Metric Status') === 'available_unique_title_scope'
-    ? count(field(record,selected(key).key)) : null;
-  globalThis.LiveLabsViews = Object.freeze({periods,defaultKey:periods[periods.length-1].key,selected,metric,count,
+  const isMetricAvailable = record => {
+    const status = field(record,'Dashboard Metric Status');
+    return status === 'available_unique_title_scope'
+      || (status === 'matched_by_livelabs_id' && field(record,'Dashboard Metric Scope') === 'exact_livelabs_id');
+  };
+  const metric = (record,key) => isMetricAvailable(record) ? count(field(record,selected(key).key)) : null;
+  globalThis.LiveLabsViews = Object.freeze({periods,defaultKey:periods[periods.length-1].key,selected,metric,isMetricAvailable,count,
     format:value => value === null ? 'N/A' : value.toLocaleString(),
   });
 })();

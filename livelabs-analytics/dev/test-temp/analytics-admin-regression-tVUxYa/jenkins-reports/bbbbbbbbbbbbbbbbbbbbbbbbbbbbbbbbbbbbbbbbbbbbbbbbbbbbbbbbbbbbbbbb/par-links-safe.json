@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "has_data": false,
+  "tests_with_data": 0,
+  "pages_scanned": 0,
+  "counts": {
+    "total": 0,
+    "working": 0,
+    "broken": 0,
+    "unverified": 0
+  },
+  "catalog": {
+    "counts": {
+      "total": 0,
+      "working": 0,
+      "broken": 0,
+      "unverified": 0
+    },
+    "links": []
+  },
+  "scan_errors": []
+}

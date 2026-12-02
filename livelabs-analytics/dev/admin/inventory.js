@@ -11,11 +11,19 @@
   let csrf = '';
   let policyRevision = null;
   let editingKey = null;
+  let cleanupState = {items:{}};
+  const cleanup = window.LiveLabsCleanup;
   const byId = (id) => document.getElementById(id);
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const text = (value) => String(value ?? "").trim();
   const normalized = (value) => text(value).toLocaleLowerCase();
+  const cleanupFor = record => cleanupState.items[cleanup.keyFor(record)];
+  const retirementFor = record => cleanup.retirementFor(record, cleanupFor(record));
+  const retirementLabel = record => cleanup.retirements[retirementFor(record)] || '—';
   const inventoryCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  const contentScope = window.LiveLabsContentScope;
+  const LIVE_STACK_FILTER = "__live_stacks__";
+  const isLiveStack = (record) => contentScope?.isLiveStack(record) === true;
   const publicPublished = (record) => normalized(record.publishType) === "public" && normalized(record.publishStatus) === "published";
   const disabledOrArchived = (record) => normalized(record.publishType) === "disabled"
     || normalized(record.status) === "delete requested"
@@ -71,6 +79,7 @@
     if (key === "type") return text(record.type);
     if (key === "priority") return jenkinsState(record);
     if (key === "review") return text(record.review?.tierLabel);
+    if (key === "retirementStatus") return retirementLabel(record);
     if (key === "reviewFocus") return focusFor(record).join(" ");
     if (key === "publishType") return text(record.publishType);
     if (key === "publishStatus") return text(record.publishStatus);
@@ -103,8 +112,10 @@
     const jenkinsPriority = byId("inventory-jenkins-priority")?.value || "";
     const teamEmail = byId('inventory-team').value;
     const reviewBand = byId('inventory-review-band').value;
+    const retirement = byId('inventory-retirement-status').value;
     filtered = records.filter((record) => {
       const governance = record.dashboardGovernance || {};
+      if (retirement && retirementFor(record) !== retirement) return false;
       const cleanupQueue = byId('inventory-cleanup-queue').value;
       if (cleanupQueue && !record.cleanupQueues?.includes(cleanupQueue)) return false;
       if (byId("inventory-review-focus").value && !focusFor(record).includes(byId("inventory-review-focus").value)) return false;
@@ -117,7 +128,9 @@
       if (scope === "disabled" && !disabledOrArchived(record)) return false;
       if (scope === "private" && normalized(record.publishType) !== "private") return false;
       if (scope === "not-public" && publicPublished(record)) return false;
-      if (type && text(record.type) !== type) return false;
+      if (type === LIVE_STACK_FILTER) {
+        if (!isLiveStack(record)) return false;
+      } else if (type && text(record.type) !== type) return false;
       if (publishType && text(record.publishType) !== publishType) return false;
       if (publishStatus && text(record.publishStatus) !== publishStatus) return false;
       if (workflow && text(record.status) !== workflow) return false;
@@ -143,8 +156,9 @@
       <td>${escapeHtml(record.status || "Not set")}</td>
       <td>${escapeHtml(jenkinsScore(record))}</td><td>${escapeHtml(jenkinsSummary(record))}</td>
       <td>${record.dashboardGovernance?.visible ? 'Visible' : 'Admin only'}<br><small>${escapeHtml((record.dashboardGovernance?.classification || 'unreviewed').replaceAll('_', ' '))}</small><br><small>${escapeHtml(record.dashboardGovernance?.reason || '')}</small></td>
+      <td>${escapeHtml(retirementLabel(record))}</td>
       <td>${escapeHtml(record.review?.tierLabel || 'Outside dashboard scope')}<br><small>${escapeHtml(record.review?.readiness?.replaceAll('-', ' ') || '')} · ${escapeHtml(record.review?.confidence || '')}</small><br><button type="button" data-manage-key="${escapeHtml(record.dashboardGovernance?.recordKey)}">Manage</button></td></tr>`).join("")
-      : '<tr><td colspan="14" class="empty">No records match these filters.</td></tr>';
+      : '<tr><td colspan="15" class="empty">No records match these filters.</td></tr>';
     byId("inventory-count").textContent = `${filtered.length.toLocaleString()} records`;
     document.querySelectorAll("[data-inventory-page-label]").forEach((node) => { node.textContent = `Page ${page} of ${pages}`; });
     document.querySelectorAll("[data-inventory-page-size]").forEach((select) => { select.value = String(pageSize); });
@@ -157,7 +171,7 @@
         ? (sortDirection === "asc" ? "ascending" : "descending") : "none");
     });
   };
-  const exportColumns = ["#", "LiveLabs ID", "WMS ID", "Title", "Author / owner", "Type", "Review focus", "Publish type", "Publish status", "Workflow status", "Jenkins Error Score", "Jenkins findings", "Dashboard visibility", "Review"];
+  const exportColumns = ["#", "LiveLabs ID", "WMS ID", "Title", "Author / owner", "Type", "Review focus", "Publish type", "Publish status", "Workflow status", "Jenkins Error Score", "Jenkins findings", "Dashboard visibility", "Retirement status", "Review"];
   const exportRow = (record, index) => {
     const visibility = record.dashboardGovernance?.visible ? "Visible" : "Admin only";
     const classification = (record.dashboardGovernance?.classification || "unreviewed").replaceAll("_", " ");
@@ -177,6 +191,7 @@
       "Jenkins Error Score": jenkinsScore(record),
       "Jenkins findings": jenkinsSummary(record),
       "Dashboard visibility": [visibility, classification, governanceReason].filter(Boolean).join(" · "),
+      "Retirement status": retirementLabel(record),
       Review: review || "—",
     };
   };
@@ -186,6 +201,7 @@
       "inventory-scope": "View", "inventory-publish-type": "Publish type", "inventory-publish-status": "Publish status",
       "inventory-workflow": "Workflow status", "inventory-team": "Team member or contact", "inventory-review-focus": "Review focus",
       "inventory-cleanup-queue": "Cleanup queue", "inventory-review-band": "Review band",
+      "inventory-retirement-status": "Retirement status",
     };
     const defaults = { "inventory-scope": "all", "inventory-type": "", "inventory-jenkins-priority": "", "inventory-publish-type": "", "inventory-publish-status": "", "inventory-workflow": "", "inventory-team": "", "inventory-review-focus": "", "inventory-cleanup-queue": "", "inventory-review-band": "" };
     return Object.fromEntries(Object.entries(labels).flatMap(([id, label]) => {
@@ -219,9 +235,11 @@
   };
   const load = async () => {
     try {
-      const [response, qaResponse] = await Promise.all([
+      const [response, qaResponse, cleanupResult, sessionResult] = await Promise.all([
         fetch("/api/admin/inventory", { credentials: "same-origin", cache: "no-store" }),
         fetch("/api/admin/qa-overlay", { credentials: "same-origin", cache: "no-store" }).catch(() => null),
+        cleanup.read('cleanup-review').catch(error => ({error:error.message})),
+        cleanup.read('session').catch(() => ({})),
       ]);
       if (response.status === 401) { location.replace("/admin"); return; }
       if (!response.ok) throw new Error(`Inventory request failed (${response.status}).`);
@@ -229,12 +247,17 @@
       const qaPayload = qaResponse?.ok ? await qaResponse.json() : null;
       jenkinsOverlay = qaPayload?.overlay || {};
       records = Array.isArray(payload.records) ? payload.records : [];
+      cleanupState = {items:{}, ...cleanupResult, session:sessionResult};
+      const retirement = byId('inventory-retirement-status').value;
+      byId('inventory-retirement-status').innerHTML = cleanup.options(Object.entries(cleanup.retirements), 'All retirement statuses', retirement);
       policyRevision = payload.dashboardPolicy?.revision;
       const roster = payload.teamRoster || {};
       const selection = byId('inventory-team').value;
       byId('inventory-team').innerHTML = '<option value="">All team members</option>' + (roster.members || []).map(member => `<option value="${escapeHtml(member.email)}">${escapeHtml(member.name)} · ${records.filter(r => r.dashboardGovernance?.teamEmails?.includes(member.email)).length} associated records</option>`).join('');
       byId('inventory-team').value = selection;
-      setSelectOptions("inventory-type", records.map((record) => record.type), "All types");
+      setSelectOptions("inventory-type", records.map((record) => record.type)
+        .filter((value) => normalized(value) !== "unknown"), "All types");
+      byId("inventory-type").insertAdjacentHTML("beforeend", '<option value="__live_stacks__">LiveStacks only</option>');
       [...byId('inventory-type').options].forEach(option => { option.textContent = ({'':'All items', Workshop:'Workshops only', Sprint:'Sprints only'})[option.value] || option.textContent; });
       setSelectOptions("inventory-publish-type", records.map((record) => record.publishType), "All publish types");
       setSelectOptions("inventory-publish-status", records.map((record) => record.publishStatus), "All publish statuses");
@@ -246,7 +269,7 @@
       window.LiveLabsLoading?.ready();
       return true;
     } catch (error) {
-      byId("inventory-rows").innerHTML = `<tr><td colspan="14" class="empty">${escapeHtml(error?.message || "The inventory could not be loaded.")}</td></tr>`;
+      byId("inventory-rows").innerHTML = `<tr><td colspan="16" class="empty">${escapeHtml(error?.message || "The inventory could not be loaded.")}</td></tr>`;
       window.LiveLabsLoading?.fail('Portfolio inventory could not be loaded.');
       return false;
     }
@@ -266,12 +289,17 @@
     byId('review-evidence').value = decision.evidence || '';
     ['firstPublishedDate','contentUpdatedDate','keepUntil'].forEach(key => { byId('review-'+key).value = decision[key] || ''; });
     byId('review-status').textContent = decision.updatedAt ? `Last saved ${decision.updatedAt} by ${decision.updatedBy}.` : '';
+    byId('inventory-admin-policy').hidden = cleanupState.session?.role !== 'admin';
+    mountCleanup(record);
     byId('policy-editor').hidden = false;
     byId('policy-editor').scrollIntoView({block:'start'});
-    byId('policy-classification').focus();
+    byId('policy-title').tabIndex = -1;
+    byId('policy-title').focus({preventScroll:true});
   };
+  const mountCleanup = record => cleanup.mountEditor(byId('inventory-cleanup-editor'), record, cleanupState, applyFilters);
   document.addEventListener("DOMContentLoaded", () => {
-    ["inventory-search", "inventory-type", "inventory-publish-type", "inventory-publish-status", "inventory-workflow", "inventory-review-focus", "inventory-jenkins-priority", "inventory-team", "inventory-review-band", "inventory-cleanup-queue"].forEach((id) => {
+    const filters = ["inventory-search", "inventory-type", "inventory-publish-type", "inventory-publish-status", "inventory-workflow", "inventory-review-focus", "inventory-jenkins-priority", "inventory-team", "inventory-review-band", "inventory-cleanup-queue", "inventory-retirement-status"];
+    filters.forEach((id) => {
       const element = byId(id);
       element?.addEventListener(element.tagName === "SELECT" ? "change" : "input", applyFilters);
     });
@@ -301,12 +329,16 @@
     });
     byId('inventory-rows').addEventListener('click', event => { const button = event.target.closest('[data-manage-key]'); if (button) editRecord(button.dataset.manageKey); });
     byId('inventory-clear').addEventListener('click', () => {
-      byId('inventory-search').value = '';
-      ['inventory-type','inventory-publish-type','inventory-publish-status','inventory-workflow','inventory-jenkins-priority','inventory-team','inventory-review-band','inventory-cleanup-queue','inventory-review-focus'].forEach(id => { if (byId(id)) byId(id).value = ''; });
-      byId('inventory-scope').value = 'all';
+      filters.forEach(id => { byId(id).value = ''; });
+      byId('inventory-scope').value = scope = 'all';
       applyFilters();
     });
-    byId('policy-cancel').addEventListener('click', () => { byId('policy-editor').hidden = true; });
+    byId('policy-cancel').addEventListener('click', () => {
+      byId('policy-editor').hidden = true;
+      const rowButton = Array.from(document.querySelectorAll('[data-manage-key]')).find(button => button.dataset.manageKey === editingKey);
+      (rowButton || byId('inventory-search')).focus();
+      editingKey = null;
+    });
     byId('policy-form').addEventListener('submit', async event => {
       event.preventDefault();
       byId('policy-save').disabled = true;
@@ -320,6 +352,7 @@
         if (!response.ok) throw new Error(result.error || 'Visibility could not be saved.');
         if (!await load()) throw new Error('Saved, but read-back failed. Reload the inventory to verify the current state.');
         const saved = records.find(row => row.dashboardGovernance?.recordKey === editingKey);
+        if (saved) mountCleanup(saved);
         byId('policy-status').textContent = `Saved and verified: ${saved?.dashboardGovernance?.visible ? 'visible on the dashboard' : 'Admin only'}. ${result.visibleRecords} dashboard records. Refresh open dashboard tabs to load the change.`;
       } catch (error) { byId('policy-status').textContent = error.message; }
       finally { byId('policy-save').disabled = false; }
@@ -339,6 +372,7 @@
         if (!response.ok) throw new Error(result.error || 'Review could not be saved.');
         if (!await load()) throw new Error('Saved, but read-back failed. Reload to verify.');
         const saved = records.find(row=>row.dashboardGovernance?.recordKey===editingKey);
+        if (saved) mountCleanup(saved);
         byId('review-status').textContent = `Saved and verified: ${saved?.review?.tierLabel || 'Admin decision retained'}. Refresh dashboard tabs to load the reviewed result.`;
         byId('review-current').textContent = saved?.review ? `${saved.review.tierLabel} · ${saved.review.confidence}. ${saved.review.reasons.join(' ')}` : 'Outside dashboard scope.';
       } catch(error) { byId('review-status').textContent = error.message; }

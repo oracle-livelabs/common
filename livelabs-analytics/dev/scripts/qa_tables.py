@@ -180,9 +180,9 @@ def build_rankings(payload,root,output,policy,fragments=None):
     by_id={str(r['livelabsId']):r for r in payload['records'] if r.get('livelabsId')}
     comparisons=[]
     notes={
-        'top':'Full eligible population rescored before selecting the top 100. Baseline demand/freshness × (1 − QA error score/100). Items without observed QA evidence receive no adjustment; that does not mean they passed.',
-        'risk':'Historical queue membership and baseline scores retained. Review priority = baseline + (100 − baseline) × QA error score/100. Base governance evidence requires refresh.',
-        'retire':'Historical retirement candidate membership retained. Review priority = baseline + (100 − baseline) × 0.25 × QA error score/100. QA does not make a retirement decision.',
+        'top':'Top 100 selected after rescoring all eligible items. Adjusted score = baseline × (1 − Jenkins error score ÷ 100). Jenkins error score is a 0–100 severity score, not a failed-test percentage. No QA evidence means no adjustment, not a pass.',
+        'risk':'Legacy queue and baseline scores are retained. Adjusted review priority = baseline + (100 − baseline) × Jenkins error score ÷ 100. Jenkins error score is a 0–100 severity score, not a failed-test percentage. Refresh base evidence.',
+        'retire':'Legacy retirement candidates and baseline scores are retained. Adjusted review priority adds up to 25% of the remaining score range, based on Jenkins error score ÷ 100. The error score is a severity score, not a failed-test percentage. QA alone does not decide retirement.',
         'replacement':'Similarity score is recalculated where all five original components exist, then multiplied by the replacement target quality factor. Source QA remains context. Without QA evidence for the target, suitability is unverified.',
         'disabled':'Disabled membership is unchanged. Review order uses applicable observed QA burden; missing evidence remains unverified.'}
     for name,kind in [('top-performers','top'),('at-risk-content','risk'),('retire-now-content','retire'),('replacement-suggestions','replacement'),('disabled-content','disabled')]:

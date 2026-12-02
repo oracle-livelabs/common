@@ -78,8 +78,9 @@ def update_evidence(record, snapshot, decision=None):
     detail = fields(record)
     source = str(record.get('sourceFlags', {}).get('github_update_evidence_source') or '')
     recorded = next((parsed for label in ('Last Meaningful Workshop Update', 'Latest Workshop Commit Date',
-        'Latest GitHub Update', 'Latest Repository Update Proxy', 'WMS Last Update')
-        if (parsed := parse_date(detail.get(label)))), parse_date(record.get('update')))
+        'Latest Workshop Markdown Commit Date', 'Latest Markdown Commit Date', 'Latest Live Repo Commit Date',
+        'Latest GitHub Update', 'Latest Repository Update Proxy')
+        if (parsed := parse_date(detail.get(label)))), None)
     if recorded and recorded > snapshot:
         recorded = None
     markdown = parse_date(detail.get('Latest Workshop Markdown Commit Date'))
@@ -98,7 +99,7 @@ def update_evidence(record, snapshot, decision=None):
         return {'recorded': recorded, 'scoring': recorded, 'markdown': markdown, 'kind': 'workshop',
                 'label': 'Recorded workshop-path activity; substantive change not verified', 'conflict': False}
     return {'recorded': recorded, 'scoring': None, 'markdown': markdown, 'kind': 'proxy' if recorded else 'missing',
-            'label': 'Repository/WMS proxy; content freshness unknown' if recorded else 'Update evidence unavailable', 'conflict': False}
+            'label': 'Repository proxy; content freshness unknown' if recorded else 'Update evidence unavailable', 'conflict': False}
 
 
 def evaluate(record, snapshot, criteria=None, decision=None, evaluated_on=None, population=None):
@@ -223,51 +224,49 @@ def methodology_html(criteria, snapshot=None, evaluation_date=None, section='adm
         limits = ''
         for kind, c in (groups[:1] if same else groups):
             prefix = '' if same else f'{kind}: '
-            limits += f'<p><strong>{prefix}Retirement bands:</strong> ≤{c["strictViews"]} or ≤{c["broadViews"]} annual views and an update older than {c["oldMonths"]} months.'
+            limits += f'<p><strong>{prefix}Retirement:</strong> strict ≤{c["strictViews"]} or broad ≤{c["broadViews"]} annual views; update older than {c["oldMonths"]} months.'
             if section == 'risk':
-                limits += f' Priority: ≤{c["riskViews"]} views and &gt;{c["oldMonths"]} months. Watchlist: ≤{c["riskViews"]} views and &gt;{c["watchMonths"]} months.'
+                limits += f' Priority: ≤{c["riskViews"]} annual views and update older than {c["oldMonths"]} months. Watchlist: ≤{c["riskViews"]} and older than {c["watchMonths"]} months.'
             limits += '</p>'
-        base = '<p><strong>Base:</strong> low demand 50%, update age 35%, missing contact 15%.</p>'
-        final = '<p><strong>With usable QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> P2/P3 error score. More errors increase review priority. P1 stays in urgent action.</p>'
+        base = '<p><strong>Base score:</strong> low demand 50%, update age 35%, missing author/contact 15%. Compare demand within type. If data is missing, leave it out and rebalance the other weights.</p>'
+        final = '<p><strong>With usable Jenkins QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> P2/P3 error score. P1 goes to Disable now; without usable QA, use the base score.</p>'
         if section == 'performance':
-            body = ('<p><strong>Base score:</strong> annual views 45%, 90-day views 35%, and update recency 20%. View counts are compared within Workshops or Sprints.</p>'
-                '<p><strong>With usable QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> quality score (100 minus the P2/P3 error score). P1 stays in the urgent-action queue. Without usable QA, the base score stands.</p>')
+            body = ('<p><strong>Base score:</strong> 12-month view percentile 45%, 90-day view percentile 35%, verified GitHub freshness 20%. Missing inputs are left out; remaining weights are rebalanced.</p>'
+                '<p><strong>With usable Jenkins QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> quality (100% minus the P2/P3 error score). P1 stays in Disable now.</p>')
         elif section == 'risk':
-            body = '<p>All eligible items remain available. Higher review bands appear first.</p>' + base + limits + final
+            body = '<p>Score range: 0%–100%. Stronger review bands appear first; higher scores lead within each band.</p>' + base + limits + final
         else:
-            body = ('<p>Includes removal requests, demand candidates and low-demand items needing evidence.</p>' + limits + base + final
-                + '<p>New-content grace and keep-active exceptions apply. Admin must confirm retirement.</p>')
+            body = ('<p>Review removal requests and confirmed obsolete content regardless of traffic. Low-demand items must meet the limits above and have verified content, publication dates, and attributable demand. Send uncertain cases to evidence review.</p>' + limits + base + final
+                + '<p>New items have a grace period; approved keep-active exceptions apply. Admin approval is separate from WMS-confirmed retirement.</p>')
         return ('<details class="panel toggle-panel"><summary class="panel-head"><h3>What drives the score</h3></summary>'
                 '<div class="toggle-body review-methodology">' + body + '</div></details>')
-    shared = '<p>Only public, published content appears here. Reviewed tests and internal training stay in Admin. Workshops and Sprints share one table. Type filters the format; focus tags filter the reasons. Select several tags to match any of them.</p>'
-    qa_risk = '<p><strong>Final score:</strong> <span data-score-share="analytics">75%</span> base score + <span data-score-share="jenkins">25%</span> P2/P3 content-hygiene error score when QA checks are usable. P2/P3 findings raise review priority; P1 findings stay in urgent action. Unavailable or incomplete QA leaves the base score unchanged.</p>'
+    shared = '<p>This report covers public, published workshops and sprints. Use Type to filter the format and Review focus to filter the reason for review.</p>'
+    qa_risk = '<p><strong>With usable Jenkins QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> P2/P3 error score. P1 goes to Disable now; without usable QA, use the base score.</p>'
     performance = (
-        '<p><strong>Base score:</strong> annual views 45%, 90-day views 35%, and update recency 20%. View counts are compared within Workshops or Sprints.</p>'
-        '<p><strong>With usable QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> quality score (100 minus the P2/P3 error score). P1 stays in the urgent-action queue. Without usable QA, the base score stands.</p>'
+        '<p><strong>Base score:</strong> 12-month view percentile 45%, 90-day view percentile 35%, verified GitHub freshness 20%. Missing inputs are left out; remaining weights are rebalanced.</p>'
+        '<p><strong>With usable Jenkins QA:</strong> final score = <span data-score-share="analytics">75%</span> base + <span data-score-share="jenkins">25%</span> quality (100% minus the P2/P3 error score). P1 stays in Disable now.</p>'
     )
-    base_risk = '<p><strong>Base score:</strong> low annual demand (50%), update age up to 36 months (35%) and missing author/contact (15%). Demand is compared within each content type. Unknown inputs are left out and the other weights increase proportionally.</p>'
+    base_risk = '<p><strong>Base score:</strong> low annual demand 50%, update age up to 36 months 35%, and missing author/contact 15%. Compare demand within type. If data is missing, leave it out and rebalance the other weights.</p>'
     groups = list(criteria['types'].items())
     same = all(config == groups[0][1] for _, config in groups)
     gates = ''
     retirement_gates = ''
     for kind, c in (groups[:1] if same else groups):
         prefix = '' if same else f'{kind}: '
-        retirement_gates += f'<p><strong>{prefix}Demand limits:</strong> strict: ≤{c["strictViews"]} annual views; broader: ≤{c["broadViews"]}. Both require an update older than {c["oldMonths"]} months.</p>'
-        gates += f'<p><strong>{prefix}Review bands:</strong> strict: ≤{c["strictViews"]} annual views; broader: ≤{c["broadViews"]}. Both require an update older than {c["oldMonths"]} months. At-risk priority: ≤{c["riskViews"]} views and &gt;{c["oldMonths"]} months; watchlist: ≤{c["riskViews"]} and &gt;{c["watchMonths"]} months. Each item takes its strongest matching band.</p>'
-    risk = ('<p>All eligible items remain available. Review bands show what needs attention; stronger bands appear first, then higher scores.</p>'
+        retirement_gates += f'<p><strong>{prefix}Demand limits:</strong> strict ≤{c["strictViews"]} or broad ≤{c["broadViews"]} annual views; update older than {c["oldMonths"]} months.</p>'
+        gates += f'<p><strong>{prefix}Review bands:</strong> strict ≤{c["strictViews"]} or broad ≤{c["broadViews"]} annual views; update older than {c["oldMonths"]} months. At-risk: ≤{c["riskViews"]} views and update older than {c["oldMonths"]} months; watchlist: ≤{c["riskViews"]} views and older than {c["watchMonths"]} months.</p>'
+    risk = ('<p>Score range: 0%–100%. All eligible items stay listed. Stronger review bands appear first; higher scores lead within each band.</p>'
             + base_risk + gates + qa_risk)
     retirement = (
-        '<p><strong>Lifecycle:</strong> removal requests or confirmed obsolete content need review regardless of traffic. '
-        '<strong>Low demand:</strong> strict and broader candidates meet both the view and age limits below. '
-        '<strong>Needs evidence:</strong> low-demand items with uncertain updates need checking before a decision.</p>'
+        '<p>Review removal requests and confirmed obsolete content regardless of traffic. Low-demand items must meet the limits above and have verified content, publication dates, and attributable demand. Send uncertain cases to evidence review.</p>'
         + retirement_gates + base_risk + qa_risk
-        + '<p>New-content grace and expiring keep-active exceptions apply. Lifecycle requests remain visible. Demand candidates require verified content and publication dates and attributable demand. Missing demand also needs evidence review. Admin approval is separate from WMS-confirmed retirement.</p>'
+        + '<p>New items have a grace period; approved keep-active exceptions apply. Admin approval is separate from WMS-confirmed retirement.</p>'
     )
-    confidence = '<p>Thresholds are provisional and configured separately by type. QA covers reported P2/P3 content hygiene; unknown, unavailable or incomplete inspections leave the baseline unchanged. Missing contact is an assignment signal, not proof that content should retire.</p><p><strong>Confidence:</strong> missing data is unknown, not zero. Repository activity and maintenance changes do not establish content freshness. Check the row details when evidence is incomplete.</p>'
+    confidence = '<p>Thresholds vary by type. Missing data stays unknown, not zero. Repository or maintenance commits do not prove the workshop content changed; check row evidence.</p>'
     body = {'performance': performance, 'risk': risk, 'retirement': retirement}.get(section)
     if body is None:
         body = ('<h4>Top Performers</h4>' + performance + '<h4>At-risk</h4>' + risk
                 + '<h4>Retirement review</h4>' + retirement
-                + '<p>Jenkins Error Score = 100 × burden / (burden + 20), where burden = 2 × P2 occurrences + P3 occurrences. Filtering does not recalculate scores.</p>')
+                + '<p>Jenkins Error Score is a 0%–100% severity score, not a failed-test rate. Score = burden ÷ (burden + 20) × 100; burden = 2 × P2 occurrences + P3 occurrences. Filters do not change it.</p>')
     return ('<details class="panel toggle-panel"><summary class="panel-head"><h3>What drives the score</h3></summary>'
             '<div class="toggle-body review-methodology">' + shared + body + confidence + '</div></details>')

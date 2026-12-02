@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 2,
+  "run": {
+    "id": "admin-shell-fixture",
+    "type": "regression",
+    "status": "passed",
+    "scope": {},
+    "completion": {},
+    "startedAt": "2026-11-08T08:00:00Z",
+    "endedAt": "",
+    "durationMs": 1000,
+    "configuredTests": 0,
+    "counts": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "failureCategories": [],
+    "catalogItemCount": 1
+  },
+  "items": [
+    {
+      "key": "workshop:123",
+      "type": "workshop",
+      "livelabsId": "123",
+      "title": "Admin layout fixture",
+      "status": "passed",
+      "completionState": "",
+      "catalogUrl": "",
+      "catalog": {
+        "id": "123",
+        "livelabsId": "123",
+        "type": "workshop",
+        "title": "Admin layout fixture",
+        "ids": [
+          "123"
+        ]
+      },
+      "counts": {
+        "total": 1,
+        "passed": 1
+      },
+      "sections": [],
+      "authorNames": [],
+      "authorEmails": [],
+      "priorities": [],
+      "tags": [],
+      "issueCategoryCount": 0,
+      "findingCount": 0,
+      "issues": [],
+      "checks": [
+        {
+          "title": "Preview content",
+          "status": "passed",
+          "classification": {
+            "code": "",
+            "label": "QA check did not complete"
+          }
+        }
+      ],
+      "evidence": []
+    }
+  ]
+}

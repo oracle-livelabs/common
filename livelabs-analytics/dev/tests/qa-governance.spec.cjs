@@ -72,8 +72,8 @@ test("full Inventory and Admin pages stay behind the sign-in boundary", async ({
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const routes = [
-    "/admin", "/admin/dashboard-management", "/admin/data-merge",
-    "/admin/governance", "/admin/inventory", "/admin/user-settings"
+    "/admin", "/admin/status-settings",
+    "/admin/inventory"
   ];
   for (const route of routes) {
     const response = await page.goto(route, { waitUntil: "networkidle" });

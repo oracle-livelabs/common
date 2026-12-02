@@ -5,6 +5,7 @@ from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
 import importlib.util
 import json
+import os
 from pathlib import Path
 import secrets
 import sys
@@ -27,7 +28,17 @@ def verify(archive_path):
             archive.extractall(root)
         sys.path.insert(0,str(root/'dev/scripts'))
         spec=importlib.util.spec_from_file_location('packaged_service',root/'dev/scripts/admin-server.py')
-        app=importlib.util.module_from_spec(spec);spec.loader.exec_module(app)
+        app=importlib.util.module_from_spec(spec)
+        state_env = 'LIVELABS_ADMIN_STATE_DIR'
+        configured_state = os.environ.get(state_env)
+        os.environ[state_env] = str(root / '.private/admin')
+        try:
+            spec.loader.exec_module(app)
+        finally:
+            if configured_state is None:
+                os.environ.pop(state_env, None)
+            else:
+                os.environ[state_env] = configured_state
         app.initialize()
         password=secrets.token_urlsafe(32)
         app.configure('package-review',password)
@@ -60,6 +71,9 @@ def verify(archive_path):
             expected=json.loads((root/'inventory/data/portfolio_inventory.json').read_text(encoding='utf-8'))
             check('Packaged full inventory available only after login',status==200 and len(json.loads(body)['records'])==len(expected['records']))
             check('Protected inventory page loads',request('/admin/inventory')[0]==200)
+            check('Protected Status settings page loads',request('/admin/status-settings')[0]==200)
+            check('Protected Missing contact page loads',request('/admin/inventory/author-contributor-gaps')[0]==200)
+            check('Protected Jenkins reports page loads',request('/admin/jenkins')[0]==200)
             result['status']='passed'
         except Exception as error:
             result['error']=str(error)

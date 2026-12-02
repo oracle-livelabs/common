@@ -5,7 +5,33 @@ alone cannot execute the service, verify a secret password, or protect admin API
 data. Do not upload `.private`, the credential text file, or the SQLite database
 to a bucket, static site, GitHub, or a container image.
 
-## Service deployment on a tenancy host
+## Shared GitHub dev environment
+
+Use the selected GitHub dev branch as the source for one running, authenticated
+dev service. Deploy that branch to the approved internal application host behind
+HTTPS. GitHub Pages can show static previews. The team uses the shared service
+URL and the same configured Admin credentials to sign in and save work. The
+service persists cleanup findings and history in one private SQLite store.
+Status definitions and item assignments are written to the checked-out project's
+tracked `dev/config/dashboard-status-state.json` file. Run the shared dev service
+from a writable Git checkout; review and include that diff in a pull request. The
+UI does not commit or push.
+Each save is visible to teammates on refresh. Keep one running instance for this
+SQLite deployment and preserve its private data mount across code deployments.
+
+All team members use the same shared Admin credentials and have the same Admin
+permissions. Status assignments identify the cleanup state of each item; this
+shared login does not identify the individual person who saved a change.
+
+Object Storage serves a separate immutable website release. Build one reviewed
+cleanup snapshot on Monday in Europe/Bucharest using the [Monday release
+commands](../../deploy/README.md). Production reads that bundled projection.
+Dashboard status saves update a tracked config file; private review changes stay in
+the shared service database. Production activation is a separate gateway
+operation. Set up the actual
+dev host, private persistent storage and production gateway before scheduling it.
+
+## Service deployment on the approved dev host
 
 Build `dev/scripts/build-admin-service.py --output <new-archive.zip>`. Upload this
 credential-free archive to the approved application host and extract it as the
@@ -14,9 +40,9 @@ Python's standard library; publishing Admin visibility changes also requires
 Node.js 18 or newer for the public projection builder. Keep the reviewed
 `dev/config/dashboard-policy.json` with the service and source build inputs.
 
-Excel imports also require the `openpyxl` Python package on the service host.
-Verify that dependency before enabling `.xlsx`/`.xlsm` imports; JSON and CSV do
-not use it.
+The Admin service does not accept spreadsheet or Jenkins-report imports. Offline
+source refresh scripts that read WMS `.xlsx` workbooks require `openpyxl` in the
+local data-build environment.
 
 Configure credentials interactively on the host:
 
@@ -26,10 +52,12 @@ python dev/scripts/admin-server.py --configure
 
 Alternatively, with the local service stopped, transfer its
 `.private/admin/admin.sqlite3` through a private administrative channel to the
-same project-relative location on the host. This preserves the existing password,
+same project-relative location on the host. This preserves accounts,
 captured snapshots and review history. Never distribute the initial password
 file as part of the deployable archive. Restrict the runtime directory to the
-service account and maintain an encrypted backup.
+service account and maintain an encrypted backup. Set
+`LIVELABS_ADMIN_STATE_DIR` to the absolute path of the private data mount when
+the runtime state is stored outside the project tree.
 
 Start the service behind an HTTPS reverse proxy or approved gateway:
 
@@ -53,10 +81,11 @@ should reach it. Use the platform's process supervisor and a persistent disk
 mounted at `<project>/.private/admin` when deploying as a container. Configure
 the platform's internal access controls for the intended audience.
 
-To export saved QA report runs in Data Merge, mount or copy the QA automation
-report archive on the service host and set `LIVELABS_ADMIN_QA_REPORTS_DIR` to its
-`reports` directory. The service reads local run summaries; it does not connect
-to a Jenkins server.
+The Jenkins reports page reads saved QA report runs from a local archive. Mount
+or copy the QA automation report archive on the service host and set
+`LIVELABS_ADMIN_QA_REPORTS_DIR` to its `reports` directory. The service displays
+saved reports and retest lists only. It does not import reports, change the
+dashboard overlay, or connect to a Jenkins server.
 
 ## Additional WMS contacts
 
@@ -83,8 +112,9 @@ policy before tenancy rollout.
 ## Dashboard, search and inventory routes
 
 The canonical source is `dashboard/index.html`. The dashboard uses
-`/dashboard/?view=performance`, `?view=urgent`, `?view=at-risk`, and
-`?view=retirement`. The service redirects legacy root/dashboard entries to
+`/dashboard/?view=retirement`, `?view=at-risk`, and `?view=performance`.
+Old `?view=urgent` links open the consolidated retirement and urgent-fix table.
+The service redirects legacy root/dashboard entries to
 `/dashboard/`. Search and record details use `/search/?q=...` and
 `/search/?livelabs_id=...&wms_id=...`. LiveLabs ID identifies an individual
 record; WMS ID groups related records and can be ambiguous by itself.
@@ -98,8 +128,8 @@ For Object Storage behind a gateway, map `/dashboard/` to
 and apply equivalent mappings under any application prefix. Object Storage
 alone requires exact object keys; clean directory routes need gateway rules.
 Serve `/assets/*` and the public inventory JSON as files, never as an HTML
-fallback. Route protected Admin paths and `/api/dashboard-admin-state` to the
-service if that mode is used; include `/admin/inventory` in those routes.
+fallback. The static site loads `assets/data/dashboard-state.json` from its own
+release. Team members use the separate dev origin for protected Admin work.
 
 Explicitly run `python dev/scripts/build-page-entrypoints.py` after reviewing a
 canonical page edit. It synchronizes root, search and legacy inventory shells

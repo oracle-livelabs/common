@@ -11,9 +11,9 @@
   <script src="./assets/js/page-loading.js?v=20261116-recovery-v1"></script>
   <link rel="stylesheet" href="./assets/css/page-loading.css?v=20261116-recovery-v1">
   <link rel="icon" href="./assets/images/oracle-logo-white.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/css/dashboard.css?v=20261116-search-without-score">
-  <link rel="stylesheet" href="./assets/css/views.css?v=20261117-council-filter-v1">
-  <link rel="stylesheet" href="./assets/css/tables.css?v=20261117-council-filter-v1">
+  <link rel="stylesheet" href="./assets/css/dashboard.css?v=20261126-navigation-buttons">
+  <link rel="stylesheet" href="./assets/css/views.css?v=20261123-pagination-footer-style">
+  <link rel="stylesheet" href="./assets/css/tables.css?v=20261127-header-tooltip-spacing">
 </head>
 <body class="analytics-primary-nav analytics-views-page">
   <a class="skip-link" href="#views-top">Skip to views table</a>
@@ -25,23 +25,40 @@
         </a>
         <span>LiveLabs Analytics</span>
       </div>
-      <nav class="nav-list" aria-label="Analytics pages">
-        <a href="./dashboard/?view=performance" data-page-navigation="true">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"></rect><rect x="13" y="4" width="7" height="7"></rect><rect x="4" y="13" width="7" height="7"></rect><rect x="13" y="13" width="7" height="7"></rect></svg>
-          <span>Dashboard</span>
-        </a>
-        <a href="./views/" aria-current="page" data-page-navigation="true">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 3-3 3 2 5-6"></path></svg>
-          <span>Views</span>
-        </a>
-      </nav>
+      <section class="nav-list analytics-dropdown" aria-labelledby="analytics-navigation-heading">
+        <div class="resources-heading" id="analytics-navigation-heading">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="M8 16v-4"></path><path d="M12 16V8"></path><path d="M16 16v-6"></path></svg>
+          <span>Analytics</span>
+          <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+        <nav class="analytics-nav" aria-label="Analytics">
+          <ul class="resources-list analytics-list">
+            <li><a href="./dashboard/?view=performance" data-page-navigation="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7"></rect><rect x="13" y="4" width="7" height="7"></rect><rect x="4" y="13" width="7" height="7"></rect><rect x="13" y="13" width="7" height="7"></rect></svg><span>Dashboard</span></a></li>
+            <li><a href="./views/" aria-current="page" data-page-navigation="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 3-3 3 2 5-6"></path></svg><span>Views</span></a></li>
+          </ul>
+        </nav>
+      </section><section class="resources-dropdown" aria-labelledby="resource-navigation-heading">
+        <div class="resources-heading" id="resource-navigation-heading">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2.1 5-4.9 2 2-4.9 5-2.1Z"></path></svg>
+          <span>Navigate to</span>
+          <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+        <nav class="resources-nav" aria-label="Navigate to">
+          <ul class="resources-list">
+            <li><a href="https://livelabs.oracle.com/" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M8 15h8"></path><path d="m9 18 2 1 2-1 2 1"></path></svg><span>LiveLabs</span></a></li>
+            <li><a href="https://livelabs.oracle.com/wms" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path></svg><span>WMS</span></a></li>
+            <li><a href="http://livelabs.oracle.com/author-guide" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5Z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"></path></svg><span>Author Guide</span></a></li>
+            <li><a href="https://nodoc.oraclecorp.com/" target="_blank" rel="noopener noreferrer"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"></path><path d="M14 3v5h5M8 12h8M8 16h8"></path></svg><span>NoDoc</span></a></li>
+          </ul>
+        </nav>
+      </section>
     </aside>
     <main id="views-top" tabindex="-1">
       <header class="page-header">
         <div>
           <div class="hero-logo" aria-label="LiveLabs"><img src="./assets/images/livelabs-logo-white.svg" alt="LiveLabs"></div>
           <h1>Workshop and sprint views</h1>
-          <p class="intro">Browse view counts for public, published LiveLabs content. Search by title or LiveLabs ID.</p>
+          <p class="intro">Browse view counts for public, published workshops and sprints.</p>
         </div>
       </header>
       <div class="hero-stripe" aria-hidden="true"></div>
@@ -62,7 +79,7 @@
             <input id="views-author-email" type="search" autocomplete="off" placeholder="Filter by email">
           </label>
           <label class="views-control" for="views-additional-contact-email">
-            <span>Additional contact email</span>
+            <span>Additional contact</span>
             <input id="views-additional-contact-email" type="search" autocomplete="off" placeholder="Filter by email">
           </label>
           <label class="views-control" for="views-type">
@@ -126,7 +143,7 @@
                 <th scope="col" data-views-sort-key="type" aria-sort="none"><button class="table-sort-button" type="button" data-views-sort="type">Type</button></th>
                 <th scope="col" data-views-sort-key="council" aria-sort="none"><button class="table-sort-button" type="button" data-views-sort="council">Council</button></th>
                 <th scope="col" data-views-sort-key="author" aria-sort="none"><button class="table-sort-button" type="button" data-views-sort="author">Author / owner email</button></th>
-                <th scope="col" data-views-sort-key="contact" aria-sort="none"><button class="table-sort-button" type="button" data-views-sort="contact">Additional contact email</button></th>
+                <th scope="col" data-views-sort-key="contact" aria-sort="none"><button class="table-sort-button" type="button" data-views-sort="contact">Additional contact</button></th>
                 <th id="views-count-heading" scope="col" data-views-sort-key="views" aria-sort="descending"><button class="table-sort-button" type="button" data-views-sort="views">Views · Last 12 Months</button></th>
               </tr>
             </thead>
@@ -140,6 +157,10 @@
   </div>
   <script src="./assets/js/report-export.js?v=20261116-recovery-v1"></script>
   <script src="./assets/js/view-periods.js?v=20261116-views"></script>
-  <script src="./assets/js/views.js?v=20261117-council-filter-v1"></script>
+  <script src="./assets/js/contact-fields.js?v=20261120-contact-fallback-v1"></script>
+  <script src="./assets/js/live-stack-scope.js?v=20261125-search-only"></script>
+  <script src="./assets/js/table-header-help.js?v=20261127-header-tooltip-spacing"></script>
+  <script src="./assets/js/views.js?v=20261125-column-guidance"></script>
+  <script src="./assets/js/table-bottom-controls.js?v=20261123-pagination-footer"></script>
 </body>
 </html>

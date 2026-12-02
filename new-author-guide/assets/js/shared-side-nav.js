@@ -29,10 +29,7 @@
     var mount = document.querySelector("[data-shared-side-nav]");
     var rootUrl;
     var markup;
-    var page;
-    var activeTarget;
-    var currentPath;
-    var currentSubRoute;
+    var currentRoute;
 
     if (!mount || document.getElementById("modeNav")) {
       return;
@@ -55,19 +52,34 @@
       '          <span><span class="brand-label">LiveLabs</span><small>Author guide</small></span>',
       '        </a>',
       '        <div class="nav-main-grid">',
-      '          <div class="nav-group nav-group-all" role="group" aria-label="Primary navigation">',
+      '          <div class="nav-group nav-group-all">',
       '            <a class="btn nav-control" data-mode-target="hub" data-shared-nav-route="" href="#" aria-label="Open the author guide home"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-5.2v-6.1H8.7V21H3.5a.5.5 0 0 1-.5-.5v-9.7Z"/></svg></span><span class="nav-control-text">Home</span></a>',
-      '            <a class="btn nav-control" data-mode-target="beginner" data-shared-nav-route="quickstart/" href="#" aria-label="Open quickstart"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span><span class="nav-control-text">Quickstart</span></a>',
-      '            <a class="btn nav-control" data-shared-nav-route="event-code/" href="#" aria-label="Open Event Code guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Zm2 4h8m-8 4h8m-8 4h5"/></svg></span><span class="nav-control-text">Event Code</span></a>',
-      '            <details class="nav-menu-group" id="cheatsheetMenu">',
-      '              <summary class="nav-menu-summary" aria-controls="cheatsheetMenuItems"><a class="btn nav-control nav-menu-parent" data-mode-target="explorer" data-shared-nav-route="cheatsheet/" href="#" aria-label="Open Cheatsheet"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 4h8l1.5 2H20v14H4V6h2.5L8 4Zm0 7h8M8 15h6"/></svg></span><span class="nav-control-text">Cheatsheet</span></a></summary>',
-      '              <div class="nav-menu-items" id="cheatsheetMenuItems" aria-label="Related Cheatsheet pages">',
-      '                <a class="nav-menu-link" data-shared-nav-route="markdown/" href="#" aria-label="Open Markdown reference"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg></span><span>Markdown</span></a>',
+      '            <a class="btn nav-control" data-mode-target="beginner" data-shared-nav-route="quickstart/" href="#" aria-label="Open Workshop Quickstart"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span><span class="nav-control-text">Workshop Quickstart</span></a>',
+      '            <a class="btn nav-control" data-mode-target="explorer" data-shared-nav-route="cheatsheet/" href="#" aria-label="Open Cheatsheet"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 4h8l1.5 2H20v14H4V6h2.5L8 4Zm0 7h8M8 15h6"/></svg></span><span class="nav-control-text">Cheatsheet</span></a>',
+      '            <details class="nav-menu-group" id="howToMenu">',
+      '              <summary class="nav-menu-summary" aria-controls="howToMenuItems"><span class="btn nav-control nav-menu-parent"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 4.5h9l4 4V20H6a1 1 0 0 1-1-1V4.5Z"/><path d="M14 4.5V9h4M9 12h6m-6 3h6"/></svg></span><span class="nav-control-text">How to</span></span></summary>',
+      '              <div class="nav-menu-items" id="howToMenuItems" aria-label="How-to guides">',
+      '                <a class="nav-menu-link" data-shared-nav-route="event-code/" href="#" aria-label="Open Request Event Code guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Zm2 4h8m-8 4h8m-8 4h5"/></svg></span><span>Request Event Code</span></a>',
+      '                <a class="nav-menu-link" data-shared-nav-route="markdown/" href="#" aria-label="Open Use Markdown guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg></span><span>Use Markdown</span></a>',
+      '            <a class="nav-menu-link" data-shared-nav-route="nodoc/" href="#" aria-label="Open Use NoDoc guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3.5h9l3 3V20H6V3.5Z"/><path d="M15 3.5V7h3M9 11h6M9 14h6M9 17h4"/></svg></span><span>Use NoDoc</span></a>',
       '              </div>',
       '            </details>',
-      '            <a class="btn nav-control" data-mode-target="nodoc" data-shared-nav-route="nodoc/" href="#" aria-label="Open NoDoc guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3.5h9l3 3V20H6V3.5Z"/><path d="M15 3.5V7h3M9 11h6M9 14h6M9 17h4"/></svg></span><span class="nav-control-text">NoDoc</span></a>',
-      '            <a class="btn nav-control" data-full-guide-link href="#" target="_blank" rel="noreferrer" aria-label="Open Step by Step Guide"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6.5 4.5h9.2a1.8 1.8 0 0 1 1.8 1.8v13.2H8.3a1.8 1.8 0 0 1-1.8-1.8V4.5Z"/><path d="M9.2 4.5v15M10.8 8h4M10.8 11h4M10.8 14h3"/><path d="M4.5 6.5h2M4.5 9h2M4.5 11.5h2M4.5 14h2M4.5 16.5h2"/></svg></span><span class="nav-control-text">Step by Step Guide</span></a>',
-      '            <a class="btn nav-control" data-workshop-example-link href="#" target="_blank" rel="noreferrer" aria-label="Open a real LiveLabs workshop example"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 3h6M10 3v5l-5.6 9.8A2.1 2.1 0 0 0 6.2 21h11.6a2.1 2.1 0 0 0 1.8-3.2L14 8V3M8 15h8"/></svg></span><span class="nav-control-text">Workshop Example</span></a>',
+      '            <details class="nav-menu-group" id="resourcesMenu">',
+      '              <summary class="nav-menu-summary" aria-controls="resourcesMenuItems"><span class="btn nav-control nav-menu-parent"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="nav-control-text">Resources</span></span></summary>',
+      '              <div class="nav-menu-items" id="resourcesMenuItems" aria-label="Authoring resources">',
+      '                <a class="nav-menu-link" data-full-guide-link href="#" target="_blank" rel="noopener noreferrer" aria-label="Open Step by Step Guide in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6.5 4.5h9.2a1.8 1.8 0 0 1 1.8 1.8v13.2H8.3a1.8 1.8 0 0 1-1.8-1.8V4.5Z"/><path d="M9.2 4.5v15M10.8 8h4M10.8 11h4M10.8 14h3"/><path d="M4.5 6.5h2M4.5 9h2M4.5 11.5h2M4.5 14h2M4.5 16.5h2"/></svg></span><span>Step by Step Guide</span></a>',
+      '                <a class="nav-menu-link" data-workshop-example-link href="#" target="_blank" rel="noopener noreferrer" aria-label="Open Workshop Example in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 3h6M10 3v5l-5.6 9.8A2.1 2.1 0 0 0 6.2 21h11.6a2.1 2.1 0 0 0 1.8-3.2L14 8V3M8 15h8"/></svg></span><span>Workshop Example</span></a>',
+      '              </div>',
+      '            </details>',
+      '            <details class="nav-menu-group nav-menu-external" id="navigateToMenu">',
+      '              <summary class="nav-menu-summary" aria-controls="navigateToMenuItems"><span class="btn nav-control nav-menu-parent"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="m14 10 4-4"/></svg></span><span class="nav-control-text">Navigate to</span></span></summary>',
+      '              <div class="nav-menu-items" id="navigateToMenuItems" aria-label="External destinations">',
+      '                <a class="nav-menu-link" href="https://livelabs.oracle.com/" target="_blank" rel="noopener noreferrer" aria-label="Open LiveLabs in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 3h8M10 3v5l-5.4 9.2A2.5 2.5 0 0 0 6.8 21h10.4a2.5 2.5 0 0 0 2.2-3.8L14 8V3M8 15h8"/></svg></span><span>LiveLabs</span></a>',
+      '                <a class="nav-menu-link" href="https://livelabs.oracle.com/wms" target="_blank" rel="noopener noreferrer" aria-label="Open WMS in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 7.5h16v12H4zM8 7.5V5h8v2.5M8 11h8M8 14.5h5"/></svg></span><span>WMS</span></a>',
+      '                <a class="nav-menu-link" href="https://livelabs.oracle.com/analytics" target="_blank" rel="noopener noreferrer" aria-label="Open LiveLabs Analytics in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 20V12M10 20V5M16 20v-8M22 20H2"/></svg></span><span>LiveLabs Analytics</span></a>',
+      '                <a class="nav-menu-link" href="https://nodoc.oraclecorp.com/" target="_blank" rel="noopener noreferrer" aria-label="Open NoDoc in a new tab"><span class="nav-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3.5h9l3 3V20H6V3.5Z"/><path d="M9 11h6m-6 3h6"/></svg></span><span>NoDoc</span></a>',
+      '              </div>',
+      '            </details>',
       '          </div>',
       '        </div>',
       '      </div>',
@@ -91,39 +103,25 @@
       link.href = window.authorGuideWorkshopExampleHref || "https://livelabs.oracle.com/cdn/developer/dev-ai-app-dev-finance/workshops/sandbox/index.html";
     });
 
-    page = document.body.getAttribute("data-author-guide-page");
-    currentPath = window.location.pathname.replace(/index\.html$/i, "").replace(/\/+$/, "");
-    currentSubRoute = /\/event-code$/i.test(currentPath) ? "event-code/" : (/\/markdown$/i.test(currentPath) ? "markdown/" : "");
-    activeTarget = {
-      hub: "hub",
-      beginner: "beginner",
-      explorer: "explorer",
-      markdown: "explorer",
-      nodoc: "nodoc"
-    }[page];
-    if (currentSubRoute === "event-code/") {
-      activeTarget = null;
-    }
-    if (activeTarget) {
-      document.querySelectorAll(".nav-control[data-mode-target]").forEach(function (link) {
-        if (link.getAttribute("data-mode-target") === activeTarget) {
-          link.classList.add("is-active");
-          link.setAttribute("aria-current", "page");
-          if (link.closest(".nav-menu-summary")) {
-            link.closest(".nav-menu-summary").classList.add("is-active");
-          }
-        }
-      });
-    }
+    currentRoute = {
+      hub: "",
+      beginner: "quickstart/",
+      explorer: "cheatsheet/",
+      "event-code": "event-code/",
+      markdown: "markdown/",
+      nodoc: "nodoc/"
+    }[document.body.dataset.authorGuidePage];
+    var currentLink = Array.from(document.querySelectorAll("#modeNav .nav-group-all [data-shared-nav-route]")).find(function (link) {
+      return link.getAttribute("data-shared-nav-route") === currentRoute;
+    });
+    if (!currentLink) return;
 
-    if (currentSubRoute) {
-      var currentLink = document.querySelector('[data-shared-nav-route="' + currentSubRoute + '"]');
-      var menu = document.getElementById("cheatsheetMenu");
-      if (currentLink) {
-        currentLink.classList.add("is-active");
-        currentLink.setAttribute("aria-current", "page");
-      }
-      if (menu && currentSubRoute !== "event-code/") menu.open = true;
+    currentLink.classList.add("is-active");
+    currentLink.setAttribute("aria-current", "page");
+    var menu = currentLink.closest(".nav-menu-group");
+    if (menu) {
+      menu.open = true;
+      menu.querySelector(".nav-menu-summary").classList.add("is-active");
     }
   }
 
