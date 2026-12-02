@@ -50,3 +50,8 @@ building-blocks/how-to-author-with-blocks/all-blocks-tasks.md
 /_scripts/optishot/dist
 /_scripts/fixomat/build
 /_scripts/fixomat/dist
+
+# Standalone local projects
+/new-author-guide/
+/livelabs-qa-hub/
+/livelabs-qa-tms/
