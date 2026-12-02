@@ -12,7 +12,7 @@ The New Author Guide organizes the journey into three clear stages: **submit you
 
 Use it to understand what to do next, prepare your request, and choose between NoDoc and GitHub for authoring.
 
-<a href="https://oracle-livelabs.github.io/common/new-author-guide/" style="display:inline-block;padding:0.65rem 1rem;background-color:#C74634;border:1px solid #C74634;border-radius:4px;color:#ffffff;font-weight:700;text-decoration:none;">Open Author Guide</a>
+<a href="https://livelabs.oracle.com/cdn/authors/author-guide/index.html" style="display:inline-block;padding:0.65rem 1rem;background-color:#C74634;border:1px solid #C74634;border-radius:4px;color:#ffffff;font-weight:700;text-decoration:none;">Open Author Guide</a>
 
 **What you can do:**
 
@@ -25,11 +25,11 @@ Use it to understand what to do next, prepare your request, and choose between N
 
 **Go directly to a topic:**
 
-- **Start your workshop:** [Follow the three-step Quickstart](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/).
-- **Prepare your request:** [Generate workshop descriptions and request fields](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/#prompt-examples) and [explore the interactive WMS workflow](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/#status-flow).
-- **Choose how to build:** [Compare NoDoc and GitHub authoring](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/#choose-authoring-path) or [open the NoDoc guide](https://oracle-livelabs.github.io/common/new-author-guide/nodoc/).
-- **Find a quick answer:** [Browse the Cheatsheet](https://oracle-livelabs.github.io/common/new-author-guide/cheatsheet/) and [look up Markdown examples](https://oracle-livelabs.github.io/common/new-author-guide/markdown/).
-- **Review and publish:** [Prepare for quality review](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/#quality-assurance-order) and [follow the publishing request walkthrough](https://oracle-livelabs.github.io/common/new-author-guide/quickstart/#publishing-request-walkthrough).
+- **Start your workshop:** [Follow the three-step Quickstart](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html).
+- **Prepare your request:** [Generate workshop descriptions and request fields](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html#prompt-examples) and [explore the interactive WMS workflow](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html#status-flow).
+- **Choose how to build:** [Compare NoDoc and GitHub authoring](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html#choose-authoring-path) or [open the NoDoc guide](https://livelabs.oracle.com/cdn/authors/author-guide/nodoc/index.html).
+- **Find a quick answer:** [Browse the Cheatsheet](https://livelabs.oracle.com/cdn/authors/author-guide/cheatsheet/index.html) and [look up Markdown examples](https://livelabs.oracle.com/cdn/authors/author-guide/markdown/index.html).
+- **Review and publish:** [Prepare for quality review](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html#quality-assurance-order) and [follow the publishing request walkthrough](https://livelabs.oracle.com/cdn/authors/author-guide/quickstart/index.html#publishing-request-walkthrough).
 
 ---
 

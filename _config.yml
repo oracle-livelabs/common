@@ -10,7 +10,6 @@ exclude:
   - vendor/gems/
   - vendor/ruby/
   - skills/
-  - new-author-guide/troubleshooting/
   # Analytics Admin sources, full inventory and local evidence are not Pages content.
   - livelabs-analytics/dev/
   - livelabs-analytics/output/
