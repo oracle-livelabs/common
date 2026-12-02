@@ -106,7 +106,22 @@ const projection = redactAccessLinks({ ...source, metadata, records: publicRecor
 projection.metadata.access_link_redactions = redactions + Number(source.metadata?.access_link_redactions || 0);
 const outputText = `${JSON.stringify(projection, null, 2)}\n`;
 if (process.argv.includes("--check")) {
-  if (fs.readFileSync(outputPath, "utf8") !== outputText) throw new Error("Public projection is stale. Regenerate and review it before packaging.");
+  const reviewedText = fs.readFileSync(outputPath, "utf8");
+  if (reviewedText !== outputText) {
+    let unchangedReview = false;
+    if (process.argv.includes('--accept-retained-evaluation-date')) {
+      const retainedDate = JSON.parse(reviewedText).metadata?.review_evaluation_date;
+      const currentDate = projection.metadata.review_evaluation_date;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(retainedDate || '') && retainedDate <= currentDate) {
+        // Recompute with today's policy first, including exception expiration.
+        // Accept only a byte-for-byte match after restoring the date field.
+        const sameDateProjection = {...projection, metadata: {...projection.metadata, review_evaluation_date: retainedDate}};
+        unchangedReview = reviewedText === `${JSON.stringify(sameDateProjection, null, 2)}\n`;
+        if (unchangedReview) console.log(`Retaining reviewed evaluation date ${retainedDate}; current evaluation ${currentDate} yields identical records and metadata.`);
+      }
+    }
+    if (!unchangedReview) throw new Error("Public projection is stale. Regenerate and review it before packaging.");
+  }
 } else {
   fs.writeFileSync(outputPath, outputText, "utf8");
 }

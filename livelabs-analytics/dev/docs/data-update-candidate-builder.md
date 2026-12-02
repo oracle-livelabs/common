@@ -9,7 +9,7 @@
 - WMS All Workshops XLSX: published-report-route scope reference.
 - LiveLabs `collected_views.csv`: normalized rows from the six selected periods. Preserve the separate raw JSON captures and comparison report.
 - GitHub item-history JSONL, summary CSV, repository file index, commit-file-events CSV, search-candidates CSV, and collection manifest. Search candidates are hashed and counted, never treated as approved mappings.
-- Historical Jenkins report JSON. It remains a private report reference; a matching detailed findings file and fresh QA execution are required before score merge.
+- Historical Jenkins report JSON. It remains a private report reference; a matching detailed findings file and fresh QA execution are required before QA findings are integrated into a release projection.
 - Current full inventory as the baseline for dated retention of older type, publish-type, and tag data.
 
 ## Example

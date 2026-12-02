@@ -46,12 +46,13 @@ The computer must be on, the desktop app running, and the browser connection ava
    request a login or pursue server recovery during weekly refreshes. Keep this
    source deferred until Lucian explicitly asks to resume it. QA deferral does
    not block WMS/LiveLabs collection or preparation of their review candidate.
-6. Retain existing QA evidence with its original run date. A separately supplied
-   local report can be validated if requested, but do not present historical QA
-   as newly collected or automatically apply another merge. The supplied local
-   fallback under `.private/admin/qa-source-inbox/` is the October 15 run; grouped
-   IDs still require reconciliation before any per-ID merge. Do not start
-   Jenkins jobs or claim refreshed Git/update evidence from a new WMS capture.
+6. Keep QA source dates and run status explicit. The separately supplied
+    November 17, 2026 Jenkins report was reviewed and archived; it failed
+    (614 of 3,745 checks), executed no new checks, and has no reconciled same-run
+    findings export. Its reviewed static overlay maps 849 of 889 public IDs; four
+    grouped source entries and 49 unmatched QA rows remain unassigned. The 405
+    mapped items with zero findings and 40 public items without overlay data remain
+    distinct states; do not start Jenkins jobs or infer fresh Git evidence from WMS.
 
 ## Preparation and review
 
@@ -79,7 +80,7 @@ version. A test against the old active data does not validate the candidate.
 Finish with a private run report: collection status for each input, captured dates,
 row counts, hashes, changes, validation results, missing evidence, candidate paths
 and the next action. Distinguish collected, prepared, validated, applied and published.
-Ask for review of the concrete candidate before promoting it or applying a QA merge.
+Ask for review of the concrete candidate before promoting it or changing the reviewed Jenkins projection.
 Object Storage publishing is a separate approved step.
 
 ## Run states
@@ -96,10 +97,11 @@ and the first scheduled refresh still require an end-to-end run.
 Lucian confirmed on November 9 that the QA server is down. Live collection is
 now deferred; the earlier HTTPS test timed out before authentication and did
 not verify the supplied account credentials.
-The supplied local Complete JSON is the completed October 15, 2026 run, containing
-918 catalog entries and 4,193 checks. Six entries group multiple LiveLabs IDs, so
-the existing adapter blocks a direct per-ID merge. It is retained as historical
-fallback evidence, not a newly executed run or an already-applied QA update.
+The October 15 Complete JSON remains historical fallback evidence. The latest
+supplied report is the reviewed November 17, 2026 run described above; it was not a
+new execution, and unmatched or grouped rows have not been assigned to dashboard
+records. The Admin Jenkins page is read-only; refresh the static projection only
+after exact-ID mappings and findings evidence are reconciled.
 
 ## Objectives
 

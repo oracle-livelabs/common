@@ -496,6 +496,8 @@
   var authorGlobalNavToggle = document.getElementById("authorGlobalNavToggle");
   var authorNavController = null;
   var lastExpandedFigure = null;
+  var previousBubbleFocus = null;
+  var inertBubbleSiblings = [];
   var layoutSyncFrame = 0;
   var generatedMarkdownText = "";
   var defaultWmsExamplePrompt = "Build AI agents with persistent memory using Oracle Database, ADB, Select AI, and OCI GenAI";
@@ -521,6 +523,7 @@
         setHash(cheatsheetFilterHash(state.activeTags[0]), { replace: true });
       }
       suppressBubbleHashSync = false;
+      restoreBubbleFocus();
     });
 
     bubbleModalElement.addEventListener("click", function (event) {
@@ -528,15 +531,40 @@
         hideBubbleModal();
       }
     });
+
+    bubbleModalElement.addEventListener("keydown", function (event) {
+      if (bubbleModal || event.key !== "Tab") return;
+
+      var controls = Array.from(bubbleModalElement.querySelectorAll('a[href], button:not([disabled]), video[controls], [tabindex="0"]')).filter(function (control) {
+        return control.tabIndex >= 0 && control.getClientRects().length;
+      });
+      var first = controls[0];
+      var last = controls[controls.length - 1];
+      if (first && event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (first && !event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
+  function restoreBubbleFocus() {
+    var returnTarget = previousBubbleFocus;
+    previousBubbleFocus = null;
+    if (!returnTarget || returnTarget === document.body || !returnTarget.getClientRects().length) {
+      returnTarget = document.getElementById("bubbleSearch");
+    }
+    if (returnTarget) returnTarget.focus({ preventScroll: true });
   }
 
   function showBubbleModal() {
+    if (!bubbleModalElement || bubbleModalElement.classList.contains("show")) return;
+
+    previousBubbleFocus = document.activeElement;
     if (bubbleModal) {
       bubbleModal.show();
-      return;
-    }
-
-    if (!bubbleModalElement) {
       return;
     }
 
@@ -547,9 +575,16 @@
       document.body.appendChild(fallbackBackdrop);
     }
     bubbleModalElement.classList.add("show");
-    bubbleModalElement.setAttribute("aria-hidden", "false");
+    bubbleModalElement.removeAttribute("aria-hidden");
+    bubbleModalElement.setAttribute("role", "dialog");
+    bubbleModalElement.setAttribute("aria-modal", "true");
     bubbleModalElement.style.display = "block";
     document.body.classList.add("modal-open");
+    inertBubbleSiblings = Array.from(bubbleModalElement.parentElement.children).filter(function (element) {
+      return element !== bubbleModalElement && element !== imageLightbox && element.id !== "liveRegion" && !element.inert;
+    });
+    inertBubbleSiblings.forEach(function (element) { element.inert = true; });
+    bubbleModalElement.querySelector(".modal-header [data-bs-dismiss='modal']").focus();
   }
 
   function hideBubbleModal(options) {
@@ -564,15 +599,21 @@
       return;
     }
 
-    if (!bubbleModalElement) {
+    if (!bubbleModalElement || !bubbleModalElement.classList.contains("show")) {
+      suppressBubbleHashSync = false;
       return;
     }
 
     closeImageLightbox({ announce: false, restoreFocus: false });
     bubbleModalElement.classList.remove("show");
-    bubbleModalElement.setAttribute("aria-hidden", "true");
+    bubbleModalElement.removeAttribute("role");
+    bubbleModalElement.removeAttribute("aria-modal");
     bubbleModalElement.style.display = "none";
     document.body.classList.remove("modal-open");
+    inertBubbleSiblings.forEach(function (element) { element.inert = false; });
+    inertBubbleSiblings = [];
+    restoreBubbleFocus();
+    bubbleModalElement.setAttribute("aria-hidden", "true");
     document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
       backdrop.remove();
     });
@@ -1755,7 +1796,7 @@
     document.body.classList.toggle("home-no-scroll", state.mode === "hub");
     syncAuthorNavToggle();
 
-    document.querySelectorAll(".nav-control[data-mode-target]").forEach(function (button) {
+    document.querySelectorAll(".nav-control[data-mode-target]:not([data-shared-nav-route])").forEach(function (button) {
       var targetMode = button.getAttribute("data-mode-target");
       var isActive = targetMode === state.mode || (targetMode === "nodoc" && state.mode === "troubleshooting");
       var menuSummary = button.closest(".nav-menu-summary");
@@ -3393,6 +3434,11 @@
     sourceLink = document.getElementById("bubbleModalSourceLink");
     if (item.sourceHref) {
       sourceLink.setAttribute("href", item.sourceHref);
+      if (new URL(item.sourceHref, window.location.href).origin === window.location.origin) {
+        sourceLink.removeAttribute("target");
+      } else {
+        sourceLink.setAttribute("target", "_blank");
+      }
       sourceLink.textContent = item.sourceLabel || "Open Step by Step Guide";
       sourceLink.classList.remove("d-none");
     } else {
@@ -5425,6 +5471,7 @@
 
     if (event.key === "Escape" && bubbleModalElement && bubbleModalElement.classList.contains("show")) {
       event.preventDefault();
+      event.stopPropagation();
       hideBubbleModal();
       return;
     }

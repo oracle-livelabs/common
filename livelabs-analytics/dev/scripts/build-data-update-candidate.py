@@ -18,6 +18,7 @@ import re
 import unicodedata
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from openpyxl import load_workbook
 
@@ -183,6 +184,87 @@ def read_views_csv(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def read_views_xlsx(path: Path) -> list[dict[str, Any]]:
+    """Read the grouped dashboard views workbook without rewriting its source.
+
+    Period and column headers are located by their visible labels. Item identity
+    comes only from each title cell's LiveLabs URL, never from title matching.
+    """
+    period_labels = {
+        "last week": "Last Week",
+        "last two weeks": "Last Two Weeks",
+        "last month": "Last Month",
+        "last 90 days": "Last 90 Days",
+        "last 180 days": "Last 180 Days",
+        "last year": "Last Year",
+    }
+    workbook = load_workbook(path, read_only=False, data_only=True)
+    try:
+        sheet = workbook.active
+        result: list[dict[str, Any]] = []
+        current_period = ""
+        column_indexes: dict[str, int] = {}
+        seen: set[tuple[str, str]] = set()
+        for row_number, cells in enumerate(sheet.iter_rows(), start=1):
+            nonempty = [cell for cell in cells if clean(cell.value)]
+            if len(nonempty) == 1:
+                label = clean(nonempty[0].value).casefold()
+                if label in period_labels:
+                    current_period = period_labels[label]
+                    column_indexes = {}
+                    continue
+            headers = {clean(cell.value).casefold(): index for index, cell in enumerate(cells) if clean(cell.value)}
+            if {"name", "views", "rank"} <= headers.keys():
+                column_indexes = {key: headers[key] for key in ("name", "views", "rank")}
+                continue
+            if not current_period or not column_indexes:
+                continue
+            title_index = column_indexes["name"]
+            title_cell = cells[title_index] if title_index < len(cells) else None
+            title = clean(title_cell.value if title_cell else "")
+            if not title:
+                continue
+            views_cell = cells[column_indexes["views"]] if column_indexes["views"] < len(cells) else None
+            rank_cell = cells[column_indexes["rank"]] if column_indexes["rank"] < len(cells) else None
+            try:
+                views = int(clean(views_cell.value if views_cell else ""))
+                rank = int(clean(rank_cell.value if rank_cell else ""))
+            except ValueError as error:
+                raise ValueError(f"Non-integer views or rank at {sheet.title}!{row_number}.") from error
+            if views < 0 or rank < 1:
+                raise ValueError(f"Out-of-range views or rank at {sheet.title}!{row_number}.")
+            target = clean(title_cell.hyperlink.target if title_cell and title_cell.hyperlink else "")
+            parsed_url = urlparse(target)
+            query = parse_qs(parsed_url.query)
+            item_ids = query.get("wid", [])
+            item_id = clean(item_ids[0]) if len(item_ids) == 1 else ""
+            if target and (parsed_url.scheme != "https" or parsed_url.hostname != "livelabs.oracle.com" or not item_id.isdigit()):
+                raise ValueError(f"Invalid LiveLabs hyperlink at {sheet.title}!{row_number}.")
+            if not target:
+                raise ValueError(f"Missing LiveLabs hyperlink at {sheet.title}!{row_number}.")
+            pair = (current_period, item_id)
+            if pair in seen:
+                raise ValueError(f"Duplicate period and LiveLabs ID at {sheet.title}!{row_number}: {pair}")
+            seen.add(pair)
+            result.append({
+                "period": current_period,
+                "name": title,
+                "views": views,
+                "rank": rank,
+                "id": item_id,
+                "source_ref": f"{sheet.title}!{title_cell.coordinate}",
+            })
+        workbook_periods = {row["period"] for row in result}
+        missing_periods = set(VIEW_PERIODS) - workbook_periods
+        if missing_periods:
+            raise ValueError(f"Views workbook is missing periods: {sorted(missing_periods)}")
+        if not result:
+            raise ValueError("Views workbook contains no parsed data rows.")
+        return result
+    finally:
+        workbook.close()
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     result = []
     with path.open("r", encoding="utf-8-sig") as handle:
@@ -295,6 +377,37 @@ def _candidate_metadata(
     missing_wms_id = sum(1 for row in records if row.get("wmsIdMissing") or not clean(row.get("wmsId")))
     missing_livelabs_id = record_count - sum(1 for row in records if clean(row.get("livelabsId")))
     review_state_count = sum(1 for row in records if clean(row.get("contentReviewState")))
+    update_scope_counts: Counter[str] = Counter()
+    retained_github_date_records = 0
+    update_evidence_record_count = 0
+    for row in records:
+        details = {
+            clean(pair[0]): clean(pair[1])
+            for pair in row.get("details", [])
+            if isinstance(pair, list) and len(pair) > 1
+        }
+        scope = details.get("Update Scope", "").casefold()
+        if scope == "workshop-specific git evidence":
+            update_scope_counts["workshop_specific_git_history_unreviewed"] += 1
+        elif scope == "repository-level git proxy":
+            update_scope_counts["repository_level_git_proxy_unreviewed"] += 1
+        elif scope == "wms metadata fallback":
+            update_scope_counts["wms_metadata_fallback"] += 1
+        else:
+            update_scope_counts["unavailable"] += 1
+        update_evidence_record_count += bool(details.get("Update Evidence"))
+        retained_github_date_records += bool(details.get("Latest GitHub Update"))
+    for source_name in (
+        "workshop_specific_git_history_unreviewed",
+        "repository_level_git_proxy_unreviewed",
+        "wms_metadata_fallback",
+        "unavailable",
+    ):
+        update_scope_counts.setdefault(source_name, 0)
+    unavailable_update_records = update_scope_counts["unavailable"]
+    current_meaningful_git_updates = sum(
+        1 for row in records if (row.get("sourceFlags") or {}).get("github_update_evidence_available")
+    )
     delete_requested = sum(count for value, count in publish_status.items() if value.casefold() == "delete requested")
     generated = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     wms_date = clean(source_info.get("wms_snapshot_date")) or None
@@ -303,6 +416,11 @@ def _candidate_metadata(
     github_inventory_date = clean(source_info.get("github_source_inventory_snapshot_date")) or None
     github_report = source_info.get("jenkins_report", {})
     prior_snapshot = clean(baseline_metadata.get("snapshot_date")) or None
+    prior_update_snapshot = (
+        clean((baseline_metadata.get("data_freshness") or {}).get("workshop_update_evidence_snapshot_date"))
+        or clean((baseline_metadata.get("workshop_updates") or {}).get("source_snapshot_date"))
+        or None
+    )
     source_files = deepcopy(source_info.get("source_files", {}))
 
     return {
@@ -312,6 +430,7 @@ def _candidate_metadata(
         "row_identity": "livelabs_id_with_unique_wms_id_title_fallback_for_no_id_rows",
         "family_grouping": "wms_id",
         "records": record_count,
+        "source_record_count": record_count,
         "stable_livelabs_id_records": sum(1 for row in records if clean(row.get("livelabsId"))),
         "distinct_livelabs_ids": len(current_ids),
         "draft_or_unpublished_id_pending_records": missing_livelabs_id,
@@ -334,7 +453,22 @@ def _candidate_metadata(
             "delete_requested": delete_requested,
             "publish_type_unresolved": publish_type.get("Unknown", 0),
         },
+        "content_review_count": review_state_count,
+        "workshop_updates": {
+            "source_snapshot_date": prior_update_snapshot,
+            "refresh_status": "PARTIAL_REFRESH_HISTORICAL_GITHUB_EVIDENCE_NOT_REVALIDATED",
+            "matched_records": record_count - unavailable_update_records,
+            "unmatched_wms_records": unavailable_update_records,
+            "evidence_unavailable_records": unavailable_update_records,
+            "explicit_evidence_detail_records": update_evidence_record_count,
+            "meaningful_git_update_records": current_meaningful_git_updates,
+            "retained_historical_github_date_records": retained_github_date_records,
+            "wms_metadata_fallback_records": update_scope_counts["wms_metadata_fallback"],
+            "source_counts": dict(update_scope_counts),
+            "note": "Historical GitHub dates and classifications are retained for reference only. The current repository crawl was not reconciled into item-level freshness evidence and is not scored.",
+        },
         "source_files": source_files,
+        "dashboard_views_import": deepcopy(source_info.get("dashboard_views_import", {})),
         "dashboard_window_row_counts": window_rows,
         "dashboard_metric_status_counts": {
             "matched_by_livelabs_id": len(matched),
@@ -344,12 +478,12 @@ def _candidate_metadata(
             "wms_snapshot_date": wms_date,
             "dashboard_views_snapshot_date": views_date,
             "dashboard_views_period_boundaries": "unconfirmed",
-            "dashboard_last_week_metric_status": "COLLECTED_BUT_DISCREPANCY_REQUIRES_REVIEW",
+            "dashboard_last_week_metric_status": "OFFICIAL_WORKBOOK_IMPORTED_PERIOD_SEMANTICS_UNCONFIRMED",
             "tag_snapshot_date": prior_snapshot,
             "classification_snapshot_date": prior_snapshot,
             "github_history_collected_at_utc": github_completed,
             "github_source_inventory_snapshot_date": github_inventory_date,
-            "workshop_update_evidence_snapshot_date": None,
+            "workshop_update_evidence_snapshot_date": prior_update_snapshot,
             "jenkins_run_id": clean(github_report.get("run_id")) or None,
             "jenkins_report_started_at": clean(github_report.get("started_at")) or None,
             "jenkins_report_corrected_at": clean(github_report.get("corrected_at")) or None,
@@ -499,6 +633,12 @@ def build_candidate(
             github_history["unresolved_event_rows"] = unresolved_events_by_id[item_id]
             github_history["unresolved_event_reason"] = "CSV source row did not include a changed_file path; not presented as an item file update."
         github_status = clean(github_history.get("github_status")) or "UNKNOWN"
+        repository_mapping_status = re.sub(
+            r"[^a-z0-9]+", "_", clean(github_history.get("mapping_status")).lower()
+        ).strip("_") or "unresolved"
+        github_repo_mapped = repository_mapping_status in {
+            "mapped_from_current_wms", "mapped_deterministically"
+        }
         github_status_counts[github_status] += 1
         if github_history.get("commit_history"):
             rows_with_history += 1
@@ -552,6 +692,17 @@ def build_candidate(
         ])
         values = _replace_pairs(old.get("values"), value_additions)
         details = _replace_pairs(old.get("details"), details_additions)
+        detail_map = {
+            clean(pair[0]): clean(pair[1])
+            for pair in details
+            if isinstance(pair, list) and len(pair) > 1
+        }
+        if not detail_map.get("Update Evidence"):
+            details = _replace_pairs(details, [
+                ("Update Evidence", "GitHub update evidence unavailable; not classified in current refresh"),
+                ("Update Confidence", "unavailable"),
+                ("Update Scope", "Update evidence unavailable"),
+            ])
 
         key = clean(old.get("key")) if old and not item_id else (f"livelabs:{item_id}" if item_id else "")
         if not key:
@@ -573,6 +724,8 @@ def build_candidate(
             "publish_type_resolution_status": publish_type_status,
             "tag_resolution_status": "retained_prior_tags" if old_tagged else "not_available_in_current_source_set",
             "github_weekly_history_status": github_status,
+            "repository_mapping_status": repository_mapping_status,
+            "github_repo_mapped": github_repo_mapped,
             # Git history is stored separately; it is not WMS freshness evidence.
             "github_update_evidence_available": False,
             "github_update_evidence_source": None,
@@ -621,7 +774,7 @@ def build_candidate(
             "owner": owner, "ownerMissing": not bool(owner), "type": record_type,
             "publishStatus": clean(row.get("Publish Status")), "publishType": publish_type,
             "status": clean(row.get("Workshop Status")), "lifecycleState": clean(row.get("Workshop Status")),
-            "update": updated_at, "source": "Private candidate from WMS and LiveLabs sources; not promoted",
+            "update": updated_at, "source": "WMS and LiveLabs source record; Jenkins QA remains a separate overlay",
             "values": values, "details": details, "sourceFlags": current_flags,
             # Current commit/file history is under githubHistory. Do not leave
             # the baseline's older fileUpdates looking like this week's data.
@@ -682,8 +835,13 @@ def build_candidate(
             "rows_joined_by_period": dict(view_counts),
             "title_mismatch_count": len(view_title_mismatches),
             "title_mismatch_examples": view_title_mismatches[:50],
+            "source_period_row_counts": dict(Counter(clean(row.get("period")) for row in view_rows)),
+            "source_period_view_totals": {
+                period: sum(int(row.get("views", 0)) for row in view_rows if clean(row.get("period")) == period)
+                for period in VIEW_PERIODS
+            },
             "period_boundaries": "unconfirmed",
-            "last_week_status": "COLLECTED_BUT_DISCREPANCY_REQUIRES_REVIEW",
+            "last_week_status": "OFFICIAL_WORKBOOK_IMPORTED; PERIOD_SEMANTICS_UNCONFIRMED",
         },
         "github_history": {
             "source_rows": len(github_rows),
@@ -870,7 +1028,7 @@ def _report_markdown(review: dict[str, Any], source_manifest: dict[str, Any]) ->
         "",
         "## Required review before promotion",
         "",
-        "1. Investigate the Last Week discrepancy. The collection report shows 1,004 rows and 41,240 views versus 1,163 rows and 967,365 views in the older workbook; a second live capture reproduced the row count but had a different total. The candidate’s saved CSV has 1,003 joined rows. Confirm report window definitions and capture completeness before ranking from it.",
+        "1. The official 11 November dashboard views workbook is the imported source. A separate test-run CSV was not used because it omits rows and has different values. Preserve the workbook's values unchanged; period boundaries and ranking semantics remain unconfirmed.",
         "2. Obtain current Sprint/Workshop type, publish type, and tags. Existing values are retained only from exact/unique baseline matches and carry the old snapshot date; new or ambiguous items stay Unknown.",
         "3. Resolve GitHub mapping gaps and review changed files before treating a commit as a content update. The crawl used a 28 September WMS inventory snapshot; complete-history rows lacking manifest verification at the recorded repository head remain unresolved. Repository/path history does not replace WMS update dates or score freshness.",
         "4. Obtain a matching detailed findings export and fresh QA execution before considering Jenkins scores. This report was corrected from saved findings; no checks were rerun.",
@@ -890,7 +1048,8 @@ def main() -> int:
     parser.add_argument("--wms-kitchen", type=Path, required=True)
     parser.add_argument("--wms-primary", type=Path, required=True)
     parser.add_argument("--wms-published", type=Path, required=True)
-    parser.add_argument("--views-csv", type=Path, required=True)
+    parser.add_argument("--views-xlsx", type=Path, required=True,
+                        help="Official grouped dashboard views workbook; IDs are read from title hyperlinks")
     parser.add_argument("--github-jsonl", type=Path, required=True)
     parser.add_argument("--github-summary", type=Path, required=True)
     parser.add_argument("--github-files", type=Path, required=True)
@@ -908,7 +1067,7 @@ def main() -> int:
                         help="Actual WMS snapshot date in YYYY-MM-DD format")
     args = parser.parse_args()
 
-    required_paths = [args.wms_kitchen, args.wms_primary, args.wms_published, args.views_csv, args.github_jsonl,
+    required_paths = [args.wms_kitchen, args.wms_primary, args.wms_published, args.views_xlsx, args.github_jsonl,
                       args.github_summary, args.github_files, args.github_events, args.github_search_candidates,
                       args.jenkins_report, args.baseline, args.github_collection_manifest]
     for path in required_paths:
@@ -920,7 +1079,7 @@ def main() -> int:
     kitchen = read_wms_xlsx(args.wms_kitchen)
     primary = read_wms_xlsx(args.wms_primary)
     published = read_wms_xlsx(args.wms_published)
-    views = read_views_csv(args.views_csv)
+    views = read_views_xlsx(args.views_xlsx)
     github_rows = read_jsonl(args.github_jsonl)
     github_summary = _read_csv(args.github_summary)
     github_file_rows = _read_csv(args.github_files)
@@ -961,7 +1120,7 @@ def main() -> int:
         raise ValueError("GitHub search candidate row count differs from the collection manifest.")
     source_paths = {
         "wms_kitchen": args.wms_kitchen, "wms_primary": args.wms_primary,
-        "wms_published_route": args.wms_published, "livelabs_views": args.views_csv,
+        "wms_published_route": args.wms_published, "livelabs_views": args.views_xlsx,
         "github_item_history": args.github_jsonl, "github_item_summary": args.github_summary,
         "github_repository_file_index": args.github_files, "github_commit_file_events": args.github_events,
         "github_search_candidates_not_used_as_mappings": args.github_search_candidates,
@@ -1001,6 +1160,19 @@ def main() -> int:
         "wms_snapshot_date": args.wms_snapshot_date,
         "wms_retrieval_note": args.wms_retrieval_note,
         "views_collection_date": args.views_capture_date,
+        "dashboard_views_import": {
+            "source_file": args.views_xlsx.name,
+            "source_sha256": source_manifest["sources"]["livelabs_views"]["sha256"],
+            "source_row_count": len(views),
+            "source_distinct_livelabs_ids": len({clean(row.get("id")) for row in views}),
+            "period_row_counts": dict(Counter(clean(row.get("period")) for row in views)),
+            "period_view_totals": {
+                period: sum(int(row.get("views", 0)) for row in views if clean(row.get("period")) == period)
+                for period in VIEW_PERIODS
+            },
+            "id_extraction": "Numeric wid query value from each title-cell hyperlink; source URLs and session parameters are not retained.",
+            "period_semantics": "unconfirmed",
+        },
         "github_collection_completed_at": github_manifest.get("finalized_at_utc"),
         "github_source_inventory_snapshot_date": github_manifest.get("source_inventory_snapshot_date"),
         "github_item_verification": github_verify["item_verification"],
@@ -1065,7 +1237,7 @@ def main() -> int:
         "values_preserved_in_candidate_details_or_title_fields": True,
     }
     review["promotion_gates"] = [
-        "Resolve LiveLabs Last Week discrepancy and approve source window semantics.",
+        "Confirm LiveLabs views period boundaries before approving ranking and retirement semantics.",
         "Supply current type, publish type and tags or approve a documented retain-unknown policy.",
         "Resolve GitHub item-path evidence gaps and review substantive changes.",
         "Supply a same-run detailed Jenkins findings export and fresh checks before QA scoring.",

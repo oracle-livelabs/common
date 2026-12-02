@@ -1,17 +1,15 @@
 """Loopback admin service. Private pages and APIs require a server-issued session.
 
 Run --configure once to choose credentials, then run normally. No default password.
-Runtime state is local SQLite, excluded from static releases. Production requires
-an approved HTTPS gateway and identity-provider integration.
+Cleanup review state remains in local SQLite; dashboard statuses are saved to a tracked
+project JSON file for pull-request review. Production requires an approved HTTPS
+gateway and identity-provider integration.
 """
 import argparse
-import base64
-import csv
 import getpass
 import gzip
 import hashlib
 import hmac
-import io
 import json
 import math
 import mimetypes
@@ -26,23 +24,28 @@ from contextlib import contextmanager
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
-from admin_data import compare_snapshots, identity, provenance, quality_queue, validate_snapshot
-from dashboard_policy import read_policy, eligible as dashboard_eligible, admin_inventory, save_decision, save_review_decision
+from urllib.parse import urlsplit, parse_qs, urlencode
+from admin_data import identity, provenance, validate_snapshot
+from dashboard_policy import read_policy, eligible as dashboard_eligible, admin_inventory, save_decision, save_review_decision, record_key
 from dashboard_audit import table_audit
 from importlib.util import module_from_spec, spec_from_file_location
 from author_reports import normalize_evidence, enrich_merge, load_evidence
 from qa_validity import qa_validity
-from jenkins_reports import normalize_report, reports as saved_jenkins_reports, report_file, report_csp, apply_list_operations
+from jenkins_reports import reports as saved_jenkins_reports, report_directory, report_file, report_csp, apply_list_operations
 from admin_shell import admin_page, report_page
+from admin_accounts import initialize_accounts, password_digest, session_identity, sign_in_account
+from cleanup_review import (ReviewConflict, author_projection, finding_type_counts,
+                            finding_types_for, initialize_cleanup, review_workspace,
+                            save_finding_types, save_item)
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = ROOT / 'dev/admin'
-STATE = ROOT / '.private/admin'
+STATE = Path(os.environ.get('LIVELABS_ADMIN_STATE_DIR') or ROOT / '.private/admin').resolve()
 DATABASE = STATE / 'admin.sqlite3'
+STATUS_STATE_FILE = Path(os.environ.get('LIVELABS_DASHBOARD_STATUS_STATE_FILE') or
+                         ROOT / 'dev/config/dashboard-status-state.json').resolve()
 JENKINS_ARCHIVE = STATE / 'jenkins-reports'
 QA_REPORTS_ROOT = Path(os.environ.get('LIVELABS_ADMIN_QA_REPORTS_DIR', ROOT.parent / 'qa-automation' / 'reports')).resolve()
-ITERATIONS = 600000
 MAX_USERNAME_LENGTH = 200
 MIN_PASSWORD_LENGTH = 14
 SESSION_SECONDS = 2 * 60 * 60
@@ -52,7 +55,8 @@ MAX_BODY = 32 * 1024 * 1024
 LOCK = threading.Lock()
 ATTEMPTS = {}
 SAFE_RUN_ID = re.compile(r'^[A-Za-z0-9._:-]{1,180}$')
-TAG_COLORS = frozenset(('teal', 'blue', 'purple', 'green', 'amber', 'red', 'slate'))
+STATUS_PRIORITY_COLORS = {'critical': 'red', 'high': 'amber', 'standard': 'blue', 'low': 'green'}
+STATUS_PRIORITIES = frozenset(STATUS_PRIORITY_COLORS)
 WEEKLY_UPDATE_STEPS = (
     {'key':'setup', 'group':'Setup', 'title':'Verify access and resume the current week', 'description':'Check the authenticated browser tabs, confirm this project checkout, and resume an unfinished run for this Bucharest week.'},
     {'key':'wms_published', 'group':'Collect source data', 'title':'WMS · All Published LiveLabs Workshops', 'description':'Export the complete report. Record its displayed total, retrieval date, filename and SHA-256.'},
@@ -65,8 +69,8 @@ WEEKLY_UPDATE_STEPS = (
     {'key':'processing_gates', 'group':'Preserve and process', 'title':'Resolve schema and evidence gates', 'description':'Validate WMS workbook support, header-based views parsing, classifications, required tags and Jenkins companion files. Never edit raw inputs.'},
     {'key':'candidate', 'group':'Prepare and review', 'title':'Build and review an isolated candidate', 'description':'Create derived working inputs and a candidate. Compare coverage, eligibility, scores, evidence dates and unresolved rows before promotion.'},
     {'key':'inventory_promotion', 'group':'Integrate locally', 'title':'Back up and promote the approved inventory', 'description':'Back up canonical inventory and Admin state. Promote only the specifically reviewed candidate, then rebuild public outputs.'},
-    {'key':'jenkins_merge', 'group':'Integrate locally', 'title':'Archive, map and review Jenkins evidence', 'description':'Save the report, map by LiveLabs ID, inspect exact findings and locations, and obtain review before applying a merge.'},
-    {'key':'qa_application', 'group':'Integrate locally', 'title':'Apply the approved merge and read it back', 'description':'Confirm the selected Analytics and QA versions, apply the reviewed merge, then verify history and dashboard signals.'},
+    {'key':'jenkins_merge', 'group':'Integrate locally', 'title':'Review saved Jenkins evidence', 'description':'Review the saved run, exact-ID matches, findings and source locations. Jenkins reports are read-only in Admin.'},
+    {'key':'qa_application', 'group':'Integrate locally', 'title':'Verify the reviewed Jenkins projection', 'description':'Check the exact-ID overlay included in the static release against its review evidence. Admin does not import or apply reports.'},
     {'key':'user_validation', 'group':'Validate and package', 'title':'Validate user-facing data and flows', 'description':'Check representative records, Workshop/Sprint counts, contacts, filters, tables, search detail, links, exports and navigation.'},
     {'key':'release_security', 'group':'Validate and package', 'title':'Run security checks and build the release', 'description':'Inspect the public diff and bundle for secrets/private data. Run project validation, release acceptance and storage preflight.'},
     {'key':'pull_request', 'group':'Review and hand off', 'title':'Prepare and review the GitHub pull request', 'description':'Push only the approved public files, inspect the exact diff, and rebuild the release from the merged commit.'},
@@ -97,6 +101,7 @@ JENKINS_SCORE_POLICY = {
 @contextmanager
 def db():
     connection = sqlite3.connect(DATABASE)
+    connection.execute('PRAGMA temp_store=MEMORY')
     connection.row_factory = sqlite3.Row
     try:
         with connection:
@@ -124,6 +129,8 @@ def initialize():
             conn.execute('ALTER TABLE sessions ADD COLUMN remembered INTEGER NOT NULL DEFAULT 0')
         if 'last_seen' not in columns:
             conn.execute('ALTER TABLE sessions ADD COLUMN last_seen REAL NOT NULL DEFAULT 0')
+        initialize_cleanup(conn)
+        initialize_accounts(conn)
         snapshot_columns = {row['name'] for row in conn.execute('PRAGMA table_info(snapshots)')}
         if 'parent_id' not in snapshot_columns:
             conn.execute('ALTER TABLE snapshots ADD COLUMN parent_id TEXT')
@@ -137,8 +144,9 @@ def configure(username=None, password=None):
     if not username or len(username) > MAX_USERNAME_LENGTH or len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f'A username of 1–{MAX_USERNAME_LENGTH} characters and a password of at least {MIN_PASSWORD_LENGTH} characters are required.')
     salt = secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), ITERATIONS).hex()
+    digest = password_digest(password, salt)
     with db() as conn:
+        conn.execute('BEGIN IMMEDIATE')
         conn.execute('INSERT OR REPLACE INTO account VALUES(1,?,?,?)', (username, salt, digest))
         conn.execute('DELETE FROM sessions')
     (STATE / 'initial-credentials.txt').unlink(missing_ok=True)
@@ -294,67 +302,6 @@ def summarize_qa_issues(issues):
         'prioritySummary': ' · '.join(labels) if labels else 'No categorized findings',
         'preview': ' | '.join(previews),
     }
-
-
-def validate_qa_summary(summary):
-    if not isinstance(summary, dict):
-        raise ValueError('Upload a Jenkins QA summary JSON object.')
-    run_id = str(summary.get('runId', '')).strip()
-    if not SAFE_RUN_ID.fullmatch(run_id) or run_id in ('.', '..'):
-        raise ValueError('QA summary must include a valid runId.')
-    counts = summary.get('counts', {})
-    if counts and not isinstance(counts, dict):
-        raise ValueError('QA summary counts must be an object.')
-    if isinstance(counts, dict):
-        for key, value in counts.items():
-            if not isinstance(key, str) or not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
-                raise ValueError('QA summary counts must contain non-negative numbers.')
-    for field in ('catalogItems', 'failures', 'tests'):
-        rows = summary.get(field)
-        if rows is not None and (not isinstance(rows, list) or len(rows) > 20000):
-            raise ValueError(f'QA summary {field} must be a list of no more than 20,000 rows.')
-    catalog_items = summary.get('catalogItems', [])
-    if isinstance(catalog_items, list):
-        for item in catalog_items:
-            if not isinstance(item, dict):
-                raise ValueError('Each catalog item in the QA summary must be an object.')
-            catalog = item.get('catalogItem') or {}
-            if not isinstance(catalog, dict):
-                raise ValueError('Each catalog item needs an identity object.')
-            grouped_ids = {str(value) for field in ('ids', 'duplicate_ids') for value in catalog.get(field, [])}
-            if len(grouped_ids) > 1:
-                raise ValueError('Grouped LiveLabs IDs cannot be merged. Import a per-ID summary or a reconciled JSON/CSV pair.')
-            if item.get('tests') is not None and (not isinstance(item.get('tests'), list) or len(item['tests']) > 20000 or any(not isinstance(test, dict) for test in item['tests'])):
-                raise ValueError('Catalog item tests must be objects in a list of no more than 20,000 rows.')
-            if item.get('counts') is not None and not isinstance(item.get('counts'), dict):
-                raise ValueError('Catalog item counts must be an object.')
-            if isinstance(item.get('counts'), dict):
-                for key, value in item['counts'].items():
-                    if not isinstance(key, str) or not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
-                        raise ValueError('Catalog item counts must contain non-negative numbers.')
-            if item.get('issues') is not None and (not isinstance(item.get('issues'), list) or len(item['issues']) > 500 or any(not isinstance(issue, dict) for issue in item['issues'])):
-                raise ValueError('Catalog item issues must be objects in a list of no more than 500 rows.')
-    for field in ('failures', 'tests'):
-        rows = summary.get(field)
-        if isinstance(rows, list) and any(not isinstance(row, dict) for row in rows):
-            raise ValueError(f'QA summary {field} entries must be objects.')
-    return summary
-
-
-def qa_snapshot_id(summary):
-    canonical = json.dumps(summary, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
-    return hashlib.sha256(canonical).hexdigest()
-
-
-def store_qa_snapshot(summary, label, parent_id=None, source='upload'):
-    summary = normalize_report(summary, for_merge=True)
-    validate_qa_summary(summary)
-    run_id = str(summary['runId'])
-    snapshot_id = qa_snapshot_id(summary)
-    with db() as conn:
-        conn.execute('INSERT OR IGNORE INTO qa_snapshots(id,label,run_id,created,parent_id,source,payload) VALUES(?,?,?,?,?,?,?)',
-                     (snapshot_id, str(label or 'Imported Jenkins report')[:160], run_id, now(), parent_id, source, json.dumps(summary, ensure_ascii=False)))
-    return {'id': snapshot_id, 'label': str(label or 'Imported Jenkins report')[:160], 'runId': run_id, 'source': source}
 
 
 def qa_snapshot_by_id(snapshot_id):
@@ -604,11 +551,25 @@ def dashboard_qa_merge():
 
 
 def dashboard_admin_state():
-    with db() as conn:
-        row = conn.execute('SELECT payload,updated FROM dashboard_admin_state WHERE id=1').fetchone()
-    if not row:
-        return None
-    return {'state': json.loads(row['payload']), 'updated': row['updated']}
+    if STATUS_STATE_FILE.is_file():
+        saved = json.loads(STATUS_STATE_FILE.read_text(encoding='utf-8'))
+        state = saved.get('state') if isinstance(saved, dict) else None
+        if not isinstance(state, dict):
+            raise ValueError('The saved status settings file is invalid.')
+        return {'state': state, 'updated': saved.get('updated')}
+    return None
+
+
+def save_dashboard_status_state(state):
+    STATUS_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    saved = {'schemaVersion': 1, 'updated': now(), 'state': state}
+    temporary = STATUS_STATE_FILE.with_name(f'.{STATUS_STATE_FILE.name}.{threading.get_ident()}.tmp')
+    try:
+        temporary.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        os.replace(temporary, STATUS_STATE_FILE)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return saved
 
 
 def canonical_inventory_payload():
@@ -626,6 +587,42 @@ def public_inventory_scope():
     wms_ids = {str(record.get('wmsId', '')).strip() for record in records if str(record.get('wmsId', '')).strip()}
     titles = {' '.join(str(record.get('title', '')).split()).casefold() for record in records if str(record.get('title', '')).strip()}
     return payload, records, ids, wms_ids, titles
+
+
+def author_dashboard_links(inventory):
+    """A governed record may still be absent from the current dashboard payload."""
+    published_path = ROOT / 'inventory/data/public_portfolio_inventory.json'
+    public = json.loads(published_path.read_text(encoding='utf-8')) if published_path.is_file() else {}
+    counts = {}
+    for record in public.get('records', []):
+        item_id = str(record.get('livelabsId') or '').strip()
+        if item_id:
+            counts[item_id] = counts.get(item_id, 0) + 1
+    for record in inventory['records']:
+        item_id = str(record.get('livelabsId') or '').strip()
+        if not record['dashboardGovernance']['visible']:
+            governance = record['dashboardGovernance']['classification']
+            exclusion = {'test_content': 'test content', 'internal_training': 'internal training'}.get(governance)
+            if not exclusion:
+                publication = str(record.get('publishStatus') or '').strip()
+                visibility = str(record.get('publishType') or '').strip()
+                exclusion = ' · '.join(value for value in (visibility, publication) if value) or 'publication status unavailable'
+            reason = 'Admin only · ' + exclusion
+        elif counts.get(item_id) != 1:
+            reason = 'Dashboard details unavailable · no unique matching published record.'
+        else:
+            reason = ''
+        record['dashboardLinkReason'] = reason
+        record['dashboardRecordUrl'] = '' if reason else '/search/?' + urlencode({'livelabs_id': item_id})
+    return inventory
+
+
+def legacy_retirement_status(record, policy):
+    if any(str(record.get(field, '')).strip().lower() in ('retired', 'deleted') for field in ('status', 'publishStatus')):
+        return 'retired'
+    if policy.get('reviewDecisions', {}).get(record_key(record), {}).get('state') == 'approved_retirement':
+        return 'retire_now'
+    return ''
 
 
 def enrich_dashboard_qa_overlay(item, policy=None):
@@ -671,6 +668,80 @@ def enrich_dashboard_qa_overlay(item, policy=None):
     item['scoreValidityVersion'] = 2
     item['scoreScope'] = 'Reported P2/P3 content hygiene; coverage and content length can affect comparisons.'
     return item
+
+
+def build_qa_overlay_from_preview(merged, *, eligible_ids=None, exact_ids_only=False):
+    """Build the dashboard overlay from the same reviewed rows used by Admin apply."""
+    mapping = merged.get('mapping') if isinstance(merged.get('mapping'), dict) else {}
+    if exact_ids_only and (mapping.get('analyticsField') != 'livelabsId' or mapping.get('qaField') != 'livelabsId'):
+        raise ValueError('Static Jenkins projections require exact LiveLabs ID mapping on both sources.')
+    counts = merged.get('counts') if isinstance(merged.get('counts'), dict) else {}
+    if exact_ids_only and int(counts.get('ambiguousQaRows', 0) or 0):
+        raise ValueError('Static Jenkins projections cannot include ambiguous QA rows.')
+    allowed = {str(value).strip() for value in eligible_ids} if eligible_ids is not None else None
+    overlay = {}
+    for row in merged.get('rows', []):
+        if row.get('matchStatus') != 'matched' or not row.get('analyticsRecordKey') or not row.get('livelabsId'):
+            continue
+        key = str(row['livelabsId']).strip()
+        if not key or (allowed is not None and key not in allowed):
+            continue
+        item = overlay.setdefault(key, {
+            'runId': row.get('qaRunId', ''), 'runStatus': row.get('qaRunStatus', ''),
+            'startedAt': row.get('qaStartedAt', ''), 'itemTitle': row.get('qaItemTitle', ''),
+            'itemStatus': row.get('qaItemStatus', ''), 'tests': [],
+            'testCounts': {'passed': 0, 'failed': 0, 'skipped': 0, 'other': 0},
+            'priorityCounts': {'p1': 0, 'p1Verification': 0, 'p2': 0, 'p3': 0,
+                'p2Occurrences': 0, 'p3Occurrences': 0, 'internalQa': 0, 'unmapped': 0},
+            'findingRows': 0, 'findingOccurrences': 0, 'findings': [],
+            'reportPairing': row.get('qaReportPairing', ''),
+        })
+        source_test_counts = row.get('qaTestCounts')
+        if isinstance(source_test_counts, dict) and source_test_counts:
+            item['testCounts'] = dict(source_test_counts)
+        issue_details = row.get('qaIssueDetails') if isinstance(row.get('qaIssueDetails'), list) else []
+        for issue in issue_details:
+            normalized = classify_qa_issue(issue)
+            bucket = normalized.get('group')
+            priority = normalized.get('priority')
+            if bucket == 'author-facing' and priority == 'P1':
+                item['priorityCounts']['p1'] += 1
+            elif bucket == 'verification-required' and priority == 'P1':
+                item['priorityCounts']['p1Verification'] += 1
+            elif bucket == 'author-facing' and priority == 'P2':
+                item['priorityCounts']['p2'] += 1
+                item['priorityCounts']['p2Occurrences'] += normalized.get('count', 0)
+            elif bucket == 'author-facing' and priority == 'P3':
+                item['priorityCounts']['p3'] += 1
+                item['priorityCounts']['p3Occurrences'] += normalized.get('count', 0)
+            elif bucket == 'internal-qa':
+                item['priorityCounts']['internalQa'] += 1
+            else:
+                item['priorityCounts']['unmapped'] += 1
+            item['findingRows'] += 1
+            item['findingOccurrences'] += normalized.get('count', 0)
+            if len(item['findings']) < 5000:
+                item['findings'].append(normalized)
+        status = str(row.get('qaTestStatus') or '').casefold()
+        if (row.get('qaTestTitle') or status) and not source_test_counts:
+            if status in ('passed', 'pass'):
+                item['testCounts']['passed'] += 1
+            elif status in ('failed', 'fail', 'unexpected'):
+                item['testCounts']['failed'] += 1
+            elif status == 'skipped':
+                item['testCounts']['skipped'] += 1
+            else:
+                item['testCounts']['other'] += 1
+            if len(item['tests']) < 50:
+                item['tests'].append({'title': str(row.get('qaTestTitle', ''))[:500],
+                    'section': str(row.get('qaSection', ''))[:200],
+                    'status': str(row.get('qaTestStatus', ''))[:80],
+                    'expectedStatus': str(row.get('qaExpectedStatus', ''))[:80],
+                    'classification': str(row.get('qaClassification', ''))[:160],
+                    'issueCodes': str(row.get('qaIssueCodes', ''))[:1000]})
+    for item in overlay.values():
+        enrich_dashboard_qa_overlay(item)
+    return overlay
 
 
 def qa_report_runs():
@@ -719,68 +790,6 @@ def qa_report_runs():
             pass
     runs.sort(key=lambda run: (str(run.get('startedAt', '')), run['runId']), reverse=True)
     return runs
-
-
-def parse_uploaded_xlsx(filename, encoded):
-    name = str(filename or '').strip()
-    if Path(name).suffix.lower() not in {'.xlsx', '.xlsm'}:
-        raise ValueError('Choose an Excel workbook in .xlsx format.')
-    if not isinstance(encoded, str) or not encoded:
-        raise ValueError('The workbook upload is empty.')
-    try:
-        content = base64.b64decode(encoded, validate=True)
-    except (ValueError, base64.binascii.Error):
-        raise ValueError('The workbook upload could not be decoded.')
-    if not content or len(content) > 20 * 1024 * 1024:
-        raise ValueError('Excel workbooks must be 20 MB or smaller.')
-    try:
-        from openpyxl import load_workbook
-        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-        worksheet = next((sheet for sheet in workbook.worksheets if sheet.max_row and sheet.max_column), None)
-        if worksheet is None:
-            raise ValueError('The workbook has no populated worksheet.')
-        header_row = None
-        data_rows = []
-        for values in worksheet.iter_rows(max_row=50002, max_col=202, values_only=True):
-            if header_row is None:
-                if any(value is not None and str(value).strip() for value in values):
-                    header_row = values
-                continue
-            if not any(value is not None and str(value).strip() for value in values):
-                continue
-            data_rows.append(values)
-            if len(data_rows) > 50000:
-                raise ValueError('A worksheet can contain at most 50,000 data rows.')
-        if header_row is None:
-            raise ValueError('The workbook has no column headings.')
-        headers = []
-        seen = {}
-        for index, value in enumerate(header_row):
-            label = str(value).strip() if value is not None else ''
-            label = label or f'Column {index + 1}'
-            seen[label] = seen.get(label, 0) + 1
-            headers.append(label if seen[label] == 1 else f'{label} ({seen[label]})')
-        if len(headers) > 200:
-            raise ValueError('A worksheet can contain at most 200 columns.')
-        rows = []
-        for values in data_rows:
-            row = {}
-            for index, header in enumerate(headers):
-                value = values[index] if index < len(values) else None
-                if hasattr(value, 'isoformat'):
-                    value = value.isoformat()
-                elif value is not None and not isinstance(value, (str, int, float, bool)):
-                    value = str(value)
-                row[header] = value
-            rows.append(row)
-        workbook.close()
-        if not rows:
-            raise ValueError('The workbook has column headings but no data rows.')
-        return {'sheet': worksheet.title, 'headers': headers, 'rows': rows, 'rowCount': len(rows)}
-    except ValueError:
-        raise
-    except Exception as error:
-        raise ValueError('The Excel workbook could not be read. Save it as .xlsx and try again.') from error
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -833,6 +842,11 @@ class Handler(BaseHTTPRequestHandler):
             if not row:
                 return None
             session = dict(row)
+            identity = session_identity(conn)
+            if not identity:
+                conn.execute('DELETE FROM sessions WHERE token=?', (token,))
+                return None
+            session.update(identity)
             remembered = bool(session['remembered'])
             idle_seconds = REMEMBER_IDLE_SECONDS if remembered else SESSION_SECONDS
             last_seen = session['last_seen'] or now_ts
@@ -912,44 +926,42 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/dashboard-admin-state':
             saved = dashboard_admin_state()
             applied = dashboard_qa_merge()
-            if not saved and not applied:
-                return self.send(200, {'configured': False})
-            _, public_records, public_ids, public_wms_ids, public_titles = public_inventory_scope()
-            state = saved['state'] if saved else {'tagDefinitions': [], 'rowOverrides': []}
-            raw_definitions = state.get('tagDefinitions') if isinstance(state, dict) else []
-            definitions = [
-                {'key': str(tag.get('key', ''))[:80], 'label': str(tag.get('label', ''))[:100],
-                 'className': str(tag.get('className', ''))[:100],
-                 'description': str(tag.get('description') or tag.get('note') or '')[:1000],
-                 'color': str(tag.get('color', 'teal')) if str(tag.get('color', 'teal')) in TAG_COLORS else 'teal'}
-                for tag in raw_definitions if isinstance(tag, dict)
-            ] if isinstance(raw_definitions, list) else []
-            allowed = {str(tag.get('key', '')) for tag in definitions if isinstance(tag, dict)}
+            _, public_records, public_ids, _public_wms_ids, _public_titles = public_inventory_scope()
+            cleanup = {}
+            request_host = self.headers.get('Host')
+            gateway_host = urlsplit(self.server.public_origin).netloc if self.server.public_origin else None
+            local_capture = self.client_address[0] in ('127.0.0.1', '::1') and request_host in (
+                f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}')
+            if not gateway_host or local_capture or self.session():
+                with db() as conn:
+                    cleanup = author_projection(conn, public_ids)
+            state = saved['state'] if saved else {'statusDefinitions': [], 'statusAssignments': []}
+            raw_definitions = state.get('statusDefinitions') if isinstance(state, dict) else []
+            definitions = []
+            for item in (raw_definitions if isinstance(raw_definitions, list) else []):
+                if not isinstance(item, dict):
+                    continue
+                code = str(item.get('code', '')).strip()
+                priority = str(item.get('priority', 'standard')).strip().lower()
+                if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}', code) or priority not in STATUS_PRIORITIES:
+                    continue
+                definitions.append({'code': code, 'label': str(item.get('label', ''))[:80],
+                    'description': str(item.get('description', ''))[:500], 'priority': priority,
+                    'color': STATUS_PRIORITY_COLORS[priority]})
+            allowed_codes = {item['code'] for item in definitions}
+            public_by_id = {str(item.get('livelabsId', '')).strip(): item for item in public_records
+                            if str(item.get('livelabsId', '')).strip()}
             assignments = []
-            overrides = state.get('rowOverrides', []) if isinstance(state, dict) else []
-            for override in (overrides if isinstance(overrides, list) else []):
-                if not isinstance(override, dict) or override.get('target') not in ('title', 'wms_id', 'livelabs_id'):
+            raw_assignments = state.get('statusAssignments', []) if isinstance(state, dict) else []
+            for item in (raw_assignments if isinstance(raw_assignments, list) else []):
+                if not isinstance(item, dict):
                     continue
-                value = str(override.get('value', '')).strip()
-                target = override.get('target')
-                normalized_value = ' '.join(value.split()).casefold()
-                if not ((target == 'livelabs_id' and value in public_ids)
-                        or (target == 'wms_id' and value in public_wms_ids)
-                        or (target == 'title' and normalized_value in public_titles)):
-                    continue
-                raw_tags = override.get('tags', [])
-                tags = [str(tag) for tag in raw_tags if str(tag) in allowed] if isinstance(raw_tags, list) else []
-                if value and tags:
-                    assignment = {'enabled': override.get('enabled') is not False, 'id': str(override.get('id', '')),
-                                  'status': 'pending', 'tagsOnly': True, 'target': override['target'],
-                                  'value': value, 'tags': tags}
-                    created_at = valid_timestamp(override.get('createdAt'))
-                    if created_at:
-                        assignment['createdAt'] = created_at
-                    for field, limit in (('recordTitle', 500), ('livelabsId', 120), ('wmsId', 120)):
-                        if override.get(field):
-                            assignment[field] = str(override[field])[:limit]
-                    assignments.append(assignment)
+                item_id = str(item.get('livelabsId', '')).strip()
+                code = str(item.get('code', '')).strip()
+                record = public_by_id.get(item_id)
+                content_type = str(record.get('type', '')).strip().lower() if record else ''
+                if item_id in public_ids and content_type in ('workshop', 'sprint') and code in allowed_codes:
+                    assignments.append({'livelabsId': item_id, 'code': code})
             public_merge = None
             if applied:
                 source_summary = applied.get('summary') if isinstance(applied.get('summary'), dict) else {}
@@ -976,13 +988,14 @@ class Handler(BaseHTTPRequestHandler):
                     'overlay': public_overlay,
                 }
                 public_merge = enrich_merge(public_merge, load_evidence(STATE / 'author-evidence.json'), public_ids)
-            return self.send(200, {'configured': True, 'state': {'tagDefinitions': definitions, 'rowOverrides': assignments},
-                                   'qaReportMerge': public_merge})
+            return self.send(200, {'configured': True, 'state': {'statusDefinitions': definitions, 'statusAssignments': assignments},
+                                   'qaReportMerge': public_merge, 'cleanupReview': cleanup})
         if path == '/admin':
-            if not self.session():
+            session = self.session()
+            if not session:
                 return self.file(PRIVATE / 'login.html')
             self.send_response(302)
-            self.send_header('Location', '/admin/dashboard-management')
+            self.send_header('Location', '/admin/status-settings')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Length', '0')
             self.end_headers()
@@ -994,8 +1007,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', '0')
             self.end_headers()
             return
+        if path in ('/admin/dashboard-management', '/admin/review'):
+            self.send_response(302)
+            self.send_header('Location', '/admin/status-settings')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if path.startswith('/admin/jenkins/report/'):
-            if not self.session():
+            session = self.session()
+            if not session:
                 return self.send(401, {'error': 'Sign in required.'})
             parts = path.split('/')
             if len(parts) != 6:
@@ -1004,7 +1025,7 @@ class Handler(BaseHTTPRequestHandler):
                 target = report_file(JENKINS_ARCHIVE, parts[4], parts[5])
                 mime = mimetypes.guess_type(str(target))[0] or 'application/octet-stream'
                 if target.suffix == '.html':
-                    html = report_page(target.read_text(encoding='utf-8'))
+                    html = report_page(target.read_text(encoding='utf-8'), role=session['role'])
                     body = html.encode('utf-8')
                     if 'gzip' in self.headers.get('Accept-Encoding', ''):
                         return self.send(200, gzip.compress(body), mime + ';charset=utf-8', csp=report_csp(html), content_encoding='gzip')
@@ -1026,27 +1047,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
         admin_pages = {
-            '/admin/dashboard-management': 'dashboard-management.html',
-            '/admin/data-merge': 'data-merge.html',
+            '/admin/status-settings': 'status-settings.html',
+            '/admin/review-process': 'review-process.html',
             '/admin/jenkins': 'jenkins.html',
             '/admin/jenkins/history': 'jenkins.html',
-            '/admin/governance': 'panel.html',
             '/admin/inventory': 'inventory.html',
             '/admin/inventory/author-contributor-gaps': 'author-contributor-gaps.html',
-            '/admin/weekly-update': 'weekly-update.html'
         }
         page_path = path.rstrip('/') if path.startswith('/admin/') else path
-        if page_path == '/admin/user-settings':
-            self.send_response(302)
-            self.send_header('Location', '/admin/dashboard-management' if self.session() else '/admin')
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Content-Length', '0')
-            self.end_headers()
-            return
         if page_path in admin_pages:
-            if not self.session():
+            session = self.session()
+            if not session:
                 return self.file(PRIVATE / 'login.html')
-            html = admin_page((PRIVATE / admin_pages[page_path]).read_text(encoding='utf-8'), page_path)
+            html = admin_page((PRIVATE / admin_pages[page_path]).read_text(encoding='utf-8'), page_path, role=session['role'])
             return self.send(200, html.encode('utf-8'), 'text/html;charset=utf-8')
         if path in ('/admin-panel-login', '/admin-panel-login/', '/admin-panel', '/login.html', '/admin.html'):
             return self.redirect()
@@ -1056,13 +1069,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {'error': 'Sign in required.'})
             try:
                 if path == '/api/admin/session':
-                    with db() as conn:
-                        account = conn.execute('SELECT username FROM account WHERE id=1').fetchone()
-                    return self.send(200, {'username': account['username'], 'csrf': session['csrf'],
+                    return self.send(200, {'username': session['username'], 'name': session['name'],
+                                           'role': session['role'], 'userId': session['userId'], 'csrf': session['csrf'],
                                            'expires': session['expires'], 'idleExpires': session['idle_expires'],
                                            'remembered': session['remembered']})
                 if path == '/api/admin/inventory':
-                    return self.send(200, admin_inventory(canonical_inventory_payload()))
+                    return self.send(200, author_dashboard_links(admin_inventory(canonical_inventory_payload())))
+                if path == '/api/admin/status-state':
+                    saved = dashboard_admin_state()
+                    return self.send(200, saved or {'state': {'statusDefinitions': [], 'statusAssignments': []}, 'updated': None})
+                if path == '/api/admin/cleanup-review':
+                    with db() as conn:
+                        return self.send(200, {**review_workspace(conn), 'findingTypes':finding_types_for(conn)})
+                if path == '/api/admin/review-types':
+                    with db() as conn:
+                        return self.send(200, {'types':finding_types_for(conn), 'assignmentCounts':finding_type_counts(conn)})
                 if path == '/api/admin/weekly-runs':
                     with db() as conn:
                         rows = conn.execute('SELECT payload FROM weekly_update_runs ORDER BY created DESC LIMIT 30').fetchall()
@@ -1078,9 +1099,6 @@ class Handler(BaseHTTPRequestHandler):
                     maximum = float(query['max_views'][0]) if query.get('max_views') else None
                     months = int(query['months'][0]) if query.get('months') else None
                     return self.send(200, table_audit(canonical_inventory_payload(), maximum, months))
-                if path == '/api/admin/dashboard-state':
-                    saved = dashboard_admin_state()
-                    return self.send(200, saved or {'state': None, 'updated': None})
                 if path == '/api/admin/jenkins/reports':
                     return self.send(200, {'reports': saved_jenkins_reports(JENKINS_ARCHIVE), 'liveJenkinsConfigured': False})
                 if path == '/api/admin/jenkins/list':
@@ -1107,70 +1125,15 @@ class Handler(BaseHTTPRequestHandler):
                     if summary.get('runId') != run_id:
                         return self.send(404, {'error': 'Saved report run not found.'})
                     return self.send(200, summary)
-                if path == '/api/admin/snapshots':
-                    with db() as conn:
-                        rows = conn.execute('SELECT id,label,date,created,parent_id,source FROM snapshots ORDER BY created DESC').fetchall()
-                    return self.send(200, [dict(row) for row in rows])
-                if path == '/api/admin/qa-snapshots':
-                    with db() as conn:
-                        rows = conn.execute('SELECT id,label,run_id AS runId,created,parent_id AS parentId,source FROM qa_snapshots ORDER BY created DESC').fetchall()
-                    return self.send(200, [dict(row) for row in rows])
-                if path == '/api/admin/qa-snapshot':
-                    return self.send(200, qa_snapshot_by_id(parse_qs(url.query).get('snapshot', [''])[0]))
-                if path == '/api/admin/merges':
-                    with db() as conn:
-                        rows = conn.execute('SELECT id,analytics_id AS analyticsId,qa_id AS qaId,mapping,summary,created,active FROM applied_merges ORDER BY created DESC').fetchall()
-                    return self.send(200, [{**dict(row), 'mapping': json.loads(row['mapping']), 'summary': json.loads(row['summary'])} for row in rows])
-                if path == '/api/admin/reviews':
-                    with db() as conn:
-                        rows = conn.execute('SELECT * FROM reviews ORDER BY created DESC').fetchall()
-                    return self.send(200, [dict(row) for row in rows])
-                query = parse_qs(url.query)
-                if path in ('/api/admin/merge-preview', '/api/admin/merge.csv'):
-                    merged = merge_sources(query.get('analytics_id', [''])[0], query.get('qa_id', [''])[0],
-                                           query.get('analytics_field', ['livelabsId'])[0],
-                                           query.get('qa_field', ['livelabsId'])[0])
-                    if path == '/api/admin/merge-preview':
-                        result = {key: value for key, value in merged.items() if key != 'rows'}
-                        result['rows'] = merged['rows'][:8]
-                        return self.send(200, result)
-                    columns = ['matchStatus', 'analyticsRecordKey', 'livelabsId', 'wmsId', 'analyticsTitle',
-                               'analyticsPublishStatus', 'qaRunId', 'qaRunStatus', 'qaStartedAt', 'qaItemTitle',
-                               'qaItemStatus', 'qaTestTitle', 'qaTestStatus', 'qaExpectedStatus', 'qaSection',
-                               'qaClassification', 'qaIssueCodes', 'qaPrioritySummary', 'qaIssueCount',
-                               'qaIssueOccurrences', 'qaIssueSummary', 'qaJenkinsErrorScore', 'qaJenkinsScoreState',
-                               'qaPriorityCounts', 'qaPriorityP1', 'qaPriorityP2Occurrences', 'qaPriorityP3Occurrences',
-                               'qaIssueDetails', 'qaTestCounts',
-                               'qaReportPairing', 'candidateCount']
-                    output = io.StringIO(newline='')
-                    writer = csv.writer(output)
-                    writer.writerow(columns)
-                    for row in merged['rows']:
-                        cells = []
-                        for key in columns:
-                            value = row.get(key, '')
-                            if isinstance(value, (dict, list)):
-                                value = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
-                            value = str(value)
-                            cells.append("'" + value if value.startswith(('=', '+', '-', '@')) else value)
-                        writer.writerow(cells)
-                    return self.send(200, output.getvalue().encode('utf-8-sig'), 'text/csv;charset=utf-8',
-                                     disposition='attachment; filename="livelabs-qa-merged.csv"')
-                if path == '/api/admin/compare':
-                    return self.send(200, compare_snapshots(snapshot_by_id(query.get('before', [''])[0]), snapshot_by_id(query.get('after', [''])[0])))
-                payload = snapshot_by_id(query.get('snapshot', [''])[0])
-                if path == '/api/admin/quality':
-                    return self.send(200, {'provenance': provenance(payload), 'issues': quality_queue(payload)})
-                if path == '/api/admin/snapshot':
-                    return self.send(200, payload)
                 return self.send(404, {'error': 'Unknown endpoint.'})
             except (ValueError, KeyError) as error:
                 return self.send(400, {'error': str(error)})
         if path.startswith('/admin-assets/'):
-            if not self.session():
+            session = self.session()
+            if not session:
                 return self.send(401, {'error': 'Sign in required.'})
             name = path.removeprefix('/admin-assets/')
-            if name not in ('jenkins.js', 'jenkins.css', 'jenkins-report-theme.css', 'jenkins-report-bridge.js', 'panel.js', 'admin.css', 'admin-shell.css', 'admin-shell.js', 'dashboard-management.js', 'data-merge.js', 'inventory.js', 'inventory.css', 'author-contributor-gaps.js', 'author-contributor-gaps.css', 'weekly-update.js', 'weekly-update.css'):
+            if name not in ('jenkins.js', 'jenkins.css', 'jenkins-report-theme.css', 'jenkins-report-bridge.js', 'admin.css', 'admin-shell.css', 'admin-shell.js', 'status-settings.js', 'review-process.js', 'review-process.css', 'inventory.js', 'inventory.css', 'author-contributor-gaps.js', 'author-contributor-gaps.css', 'cleanup-review.js', 'cleanup-review.css'):
                 return self.send(404, {'error': 'Not found.'})
             return self.file(PRIVATE / name)
         if path in ('/assets/admin-login.js', '/assets/admin-login.css'):
@@ -1192,7 +1155,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {'error': 'Same-origin request required.'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            limit = 4096 if path == '/api/admin/login' else 96 * 1024 * 1024 if path == '/api/admin/qa-snapshots' else MAX_BODY
+            limit = 4096 if path == '/api/admin/login' else MAX_BODY
             if not 0 < length <= limit:
                 return self.send(413, {'error': 'Request size exceeds limit.'})
             payload = json.loads(self.rfile.read(length))
@@ -1207,10 +1170,6 @@ class Handler(BaseHTTPRequestHandler):
                 if len(attempts) >= 5:
                     return self.send(429, {'error': 'Too many attempts. Try again in five minutes.'})
                 ATTEMPTS[peer] = attempts + [time.time()]
-            with db() as conn:
-                account = conn.execute('SELECT * FROM account WHERE id=1').fetchone()
-            if not account:
-                return self.send(503, {'error': 'Admin credentials have not been configured. Run admin-server.py --configure.'})
             password = payload.get('password', '')
             username = payload.get('username')
             if not isinstance(username, str) or not isinstance(password, str):
@@ -1220,28 +1179,50 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {'error': f'Username must contain 1–{MAX_USERNAME_LENGTH} characters.'})
             if len(password) < MIN_PASSWORD_LENGTH:
                 return self.send(400, {'error': f'Password must contain at least {MIN_PASSWORD_LENGTH} characters.'})
-            digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(account['salt']), ITERATIONS).hex()
-            valid_user = hmac.compare_digest(username.encode(), account['username'].encode())
-            if not valid_user or not hmac.compare_digest(digest, account['digest']):
+            with db() as conn:
+                if not conn.execute('SELECT 1 FROM account WHERE id=1').fetchone():
+                    return self.send(503, {'error': 'Admin credentials have not been configured. Run admin-server.py --configure.'})
+                account = sign_in_account(conn, username)
+            digest = password_digest(password, account['salt'] if account else '00' * 16)
+            if not account or not hmac.compare_digest(digest, account['digest']):
                 return self.send(401, {'error': 'Invalid username or password.'})
             token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
             remembered = payload.get('remember') is True
             session_seconds = REMEMBER_SESSION_SECONDS if remembered else SESSION_SECONDS
             created = time.time()
             with db() as conn:
-                conn.execute('INSERT INTO sessions(token,csrf,expires,remembered,last_seen) VALUES(?,?,?,?,?)',
-                             (hashlib.sha256(token.encode()).hexdigest(), csrf, created + session_seconds, int(remembered), created))
+                conn.execute('BEGIN IMMEDIATE')
+                if sign_in_account(conn, username) != account:
+                    return self.send(401, {'error': 'Account changed. Sign in again with the current credentials.'})
+                values = (hashlib.sha256(token.encode()).hexdigest(), csrf, created + session_seconds, int(remembered), created)
+                conn.execute('INSERT INTO sessions(token,csrf,expires,remembered,last_seen) VALUES(?,?,?,?,?)', values)
             with LOCK:
                 ATTEMPTS.pop(peer, None)
             secure = '; Secure' if self.server.public_origin else ''
             persistence = f'; Max-Age={session_seconds}' if remembered else ''
-            return self.send(200, {'ok': True}, cookie=f'll_admin={token}; Path=/; HttpOnly; SameSite=Strict{persistence}{secure}')
+            return self.send(200, {'ok': True, 'role': 'admin'},
+                             cookie=f'll_admin={token}; Path=/; HttpOnly; SameSite=Strict{persistence}{secure}')
         session = self.session()
         if not session:
             return self.send(401, {'error': 'Sign in required.'})
         if not hmac.compare_digest(self.headers.get('X-CSRF-Token', ''), session['csrf']):
             return self.send(403, {'error': 'Session request token required.'})
         try:
+            if path == '/api/admin/review-types':
+                with db() as conn:
+                    types = save_finding_types(conn, payload.get('types'), session)
+                return self.send(200, {'types':types})
+            if path == '/api/admin/cleanup-review':
+                target = payload.get('recordKey')
+                if not isinstance(target, str) or not target:
+                    raise ValueError('Choose a valid individual record.')
+                records = [record for record in canonical_inventory_payload()['records'] if record_key(record) == target]
+                if len(records) != 1:
+                    raise ValueError('Choose an existing individual record with a unique identity.')
+                policy = read_policy()
+                with db() as conn:
+                    updated = save_item(conn, payload, session, legacy_retirement_status(records[0], policy), finding_types_for(conn))
+                return self.send(200, {'item': updated})
             if path == '/api/admin/jenkins/list':
                 with LOCK, db() as conn:
                     saved = conn.execute('SELECT payload FROM qa_retest_list WHERE id=1').fetchone()
@@ -1311,251 +1292,78 @@ class Handler(BaseHTTPRequestHandler):
             if path in ('/api/admin/jenkins/retest', '/api/admin/jenkins/par-link/resolve'):
                 return self.send(503, {'error': 'Live Jenkins services are not connected. Use the saved evidence and exported retest payload.'})
             if path == '/api/admin/content-visibility':
-                with db() as conn:
-                    actor = conn.execute('SELECT username FROM account WHERE id=1').fetchone()['username']
-                return self.send(200, save_decision(payload, canonical_inventory_payload(), actor))
+                return self.send(200, save_decision(payload, canonical_inventory_payload(), session['username']))
             if path == '/api/admin/retirement-review':
-                with db() as conn:
-                    actor = conn.execute('SELECT username FROM account WHERE id=1').fetchone()['username']
-                return self.send(200, save_review_decision(payload, canonical_inventory_payload(), actor))
-            if path == '/api/admin/parse-xlsx':
-                return self.send(200, parse_uploaded_xlsx(payload.get('filename'), payload.get('contentBase64')))
+                return self.send(200, save_review_decision(payload, canonical_inventory_payload(), session['username']))
             if path == '/api/admin/logout':
                 with db() as conn:
                     conn.execute('DELETE FROM sessions WHERE token=?', (session['token'],))
                 return self.send(200, {'ok': True}, cookie='ll_admin=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
-            if path == '/api/admin/password':
-                if not isinstance(payload.get('password'), str) or len(payload['password']) < 14:
-                    raise ValueError('Password must contain at least 14 characters.')
-                with db() as conn:
-                    username = conn.execute('SELECT username FROM account WHERE id=1').fetchone()['username']
-                configure(username, payload['password'])
-                return self.send(200, {'ok': True}, cookie='ll_admin=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
-            if path == '/api/admin/snapshots':
-                action = payload.get('action', 'capture' if payload.get('captureCurrent') else 'upload')
-                snapshot_id = str(payload.get('snapshotId', '')).strip()
-                if action == 'delete':
-                    with db() as conn:
-                        exists = conn.execute('SELECT 1 FROM snapshots WHERE id=?', (snapshot_id,)).fetchone()
-                        if not exists:
-                            raise ValueError('Snapshot not found.')
-                        referenced = conn.execute('SELECT 1 FROM reviews WHERE snapshot_id=? UNION ALL SELECT 1 FROM applied_merges WHERE analytics_id=? LIMIT 1', (snapshot_id, snapshot_id)).fetchone()
-                        child = conn.execute('SELECT 1 FROM snapshots WHERE parent_id=? LIMIT 1', (snapshot_id,)).fetchone()
-                        if referenced or child:
-                            raise ValueError('This version is referenced by governance or merge history. Delete dependent history first.')
-                        conn.execute('DELETE FROM snapshots WHERE id=?', (snapshot_id,))
-                    return self.send(200, {'ok': True, 'deleted': snapshot_id})
-                parent_id = None
-                if action == 'capture' or payload.get('captureCurrent'):
-                    snapshot = current_snapshot()
-                    label = 'Current inventory capture'
-                else:
-                    snapshot = payload.get('snapshot')
-                    label = str(payload.get('label', 'Imported snapshot'))
-                    if action == 'version':
-                        parent_id = str(payload.get('parentId', '')).strip()
-                        with db() as conn:
-                            if not conn.execute('SELECT 1 FROM snapshots WHERE id=?', (parent_id,)).fetchone():
-                                raise ValueError('Choose an existing snapshot to create a version from.')
-                if action not in ('capture', 'upload', 'version'):
-                    raise ValueError('Unsupported Analytics snapshot action.')
-                return self.send(201, store_snapshot(snapshot, label, parent_id, 'capture' if action == 'capture' else action))
-            if path == '/api/admin/qa-snapshots':
-                action = payload.get('action', 'upload')
-                snapshot_id = str(payload.get('snapshotId', '')).strip()
-                if action == 'delete':
-                    with db() as conn:
-                        exists = conn.execute('SELECT 1 FROM qa_snapshots WHERE id=?', (snapshot_id,)).fetchone()
-                        if not exists:
-                            raise ValueError('QA snapshot not found.')
-                        referenced = conn.execute('SELECT 1 FROM applied_merges WHERE qa_id=? LIMIT 1', (snapshot_id,)).fetchone()
-                        child = conn.execute('SELECT 1 FROM qa_snapshots WHERE parent_id=? LIMIT 1', (snapshot_id,)).fetchone()
-                        if referenced or child:
-                            raise ValueError('This version is referenced by merge history. Delete dependent history first.')
-                        conn.execute('DELETE FROM qa_snapshots WHERE id=?', (snapshot_id,))
-                    return self.send(200, {'ok': True, 'deleted': snapshot_id})
-                summary = payload.get('summary')
-                parent_id = None
-                if action == 'version':
-                    parent_id = str(payload.get('parentId', '')).strip()
-                    with db() as conn:
-                        if not conn.execute('SELECT 1 FROM qa_snapshots WHERE id=?', (parent_id,)).fetchone():
-                            raise ValueError('Choose an existing QA snapshot to create a version from.')
-                if action not in ('upload', 'version', 'archive-copy'):
-                    raise ValueError('Unsupported QA report action.')
-                source = 'local-archive' if action == 'archive-copy' else action
-                return self.send(201, store_qa_snapshot(summary, str(payload.get('label', 'Imported Jenkins report')), parent_id, source))
-            if path == '/api/admin/merges':
-                action = payload.get('action', 'apply')
-                if action == 'delete':
-                    merge_id = str(payload.get('id', '')).strip()
-                    with db() as conn:
-                        row = conn.execute('SELECT id FROM applied_merges WHERE id=?', (merge_id,)).fetchone()
-                        if not row:
-                            raise ValueError('Applied merge history entry not found.')
-                        conn.execute('DELETE FROM applied_merges WHERE id=?', (merge_id,))
-                    return self.send(200, {'ok': True, 'deleted': merge_id})
-                if action != 'apply':
-                    raise ValueError('Unsupported merge history action.')
-                merged = merge_sources(str(payload.get('analyticsId', '')), str(payload.get('qaId', '')),
-                                       str(payload.get('analyticsField', 'livelabsId')),
-                                       str(payload.get('qaField', 'livelabsId')))
-                if not merged['applyable']:
-                    raise ValueError('No unique QA-to-Analytics matches were found. Review the mapping and preview first.')
-                overlay = {}
-                for row in merged['rows']:
-                    if row['matchStatus'] != 'matched' or not row['analyticsRecordKey'] or not row['livelabsId']:
-                        continue
-                    key = str(row['livelabsId'])
-                    item = overlay.setdefault(key, {
-                        'runId': row['qaRunId'], 'runStatus': row['qaRunStatus'], 'startedAt': row['qaStartedAt'],
-                        'itemTitle': row['qaItemTitle'], 'itemStatus': row['qaItemStatus'], 'tests': [],
-                        'testCounts': {'passed': 0, 'failed': 0, 'skipped': 0, 'other': 0},
-                        'priorityCounts': {'p1': 0, 'p1Verification': 0, 'p2': 0, 'p3': 0, 'p2Occurrences': 0, 'p3Occurrences': 0, 'internalQa': 0, 'unmapped': 0},
-                        'findingRows': 0, 'findingOccurrences': 0, 'findings': [],
-                        'reportPairing': row['qaReportPairing'],
-                    })
-                    source_test_counts = row.get('qaTestCounts')
-                    if isinstance(source_test_counts, dict) and source_test_counts:
-                        # Keep declared totals and unknown/invalid counts; validity must match preview.
-                        item['testCounts'] = dict(source_test_counts)
-                    issue_details = row.get('qaIssueDetails') if isinstance(row.get('qaIssueDetails'), list) else []
-                    for issue in issue_details:
-                        normalized = classify_qa_issue(issue)
-                        bucket = normalized.get('group')
-                        if bucket == 'author-facing' and normalized.get('priority') == 'P1':
-                            item['priorityCounts']['p1'] += 1
-                        elif bucket == 'verification-required' and normalized.get('priority') == 'P1':
-                            item['priorityCounts']['p1Verification'] += 1
-                        elif bucket == 'author-facing' and normalized.get('priority') == 'P2':
-                            item['priorityCounts']['p2'] += 1
-                            item['priorityCounts']['p2Occurrences'] += normalized.get('count', 0)
-                        elif bucket == 'author-facing' and normalized.get('priority') == 'P3':
-                            item['priorityCounts']['p3'] += 1
-                            item['priorityCounts']['p3Occurrences'] += normalized.get('count', 0)
-                        elif bucket == 'internal-qa':
-                            item['priorityCounts']['internalQa'] += 1
-                        else:
-                            item['priorityCounts']['unmapped'] += 1
-                        item['findingRows'] += 1
-                        item['findingOccurrences'] += normalized.get('count', 0)
-                        if len(item['findings']) < 5000:
-                            item['findings'].append(normalized)
-                    status = str(row['qaTestStatus'] or '').casefold()
-                    if (row['qaTestTitle'] or status) and not source_test_counts:
-                        if status in ('passed', 'pass'):
-                            item['testCounts']['passed'] += 1
-                        elif status in ('failed', 'fail', 'unexpected'):
-                            item['testCounts']['failed'] += 1
-                        elif status == 'skipped':
-                            item['testCounts']['skipped'] += 1
-                        else:
-                            item['testCounts']['other'] += 1
-                        if len(item['tests']) < 50:
-                            item['tests'].append({'title': str(row['qaTestTitle'])[:500], 'section': str(row['qaSection'])[:200],
-                                                  'status': str(row['qaTestStatus'])[:80], 'expectedStatus': str(row['qaExpectedStatus'])[:80],
-                                                  'classification': str(row['qaClassification'])[:160], 'issueCodes': str(row['qaIssueCodes'])[:1000]})
-                if not overlay:
-                    raise ValueError('The selected reports contain no matched LiveLabs IDs to apply to the dashboard.')
-                for item in overlay.values():
-                    enrich_dashboard_qa_overlay(item)
-                merge_id = secrets.token_hex(16)
-                mapping = merged['mapping']
-                summary = {**merged['counts'], 'matchedDashboardItems': len(overlay), 'scorePolicy': JENKINS_SCORE_POLICY}
-                if merged['reportSummary']:
-                    summary['report'] = {**merged['reportSummary'], 'runCounts': merged['runCounts']}
-                created = now()
-                with db() as conn:
-                    conn.execute('UPDATE applied_merges SET active=0')
-                    conn.execute('INSERT INTO applied_merges(id,analytics_id,qa_id,mapping,summary,overlay,created,active) VALUES(?,?,?,?,?,?,?,1)',
-                                 (merge_id, merged['analyticsId'], merged['qaId'], json.dumps(mapping), json.dumps(summary), json.dumps(overlay, ensure_ascii=False), created))
-                return self.send(201, {'ok': True, 'id': merge_id, 'summary': summary, 'appliedAt': created})
-            if path == '/api/admin/dashboard-state':
-                definitions = payload.get('tagDefinitions')
-                overrides = payload.get('rowOverrides')
-                if not isinstance(definitions, list) or len(definitions) > 200 or not isinstance(overrides, list) or len(overrides) > 10000:
-                    raise ValueError('Provide at most 200 tag definitions and 10,000 tag assignments.')
-                saved = dashboard_admin_state()
-                previous_state = saved.get('state', {}) if saved else {}
-                previous_definitions = previous_state.get('tagDefinitions', []) if isinstance(previous_state, dict) else []
-                previous_by_key = {str(item.get('key', '')): item for item in previous_definitions if isinstance(item, dict)} if isinstance(previous_definitions, list) else {}
-                previous_overrides = previous_state.get('rowOverrides', []) if isinstance(previous_state, dict) else []
-                previous_assignments = {(str(item.get('target', '')), str(item.get('value', '')).strip().casefold()): item
-                                        for item in previous_overrides if isinstance(item, dict)} if isinstance(previous_overrides, list) else {}
+            if path == '/api/admin/status-state':
+                definitions = payload.get('statusDefinitions')
+                assignments = payload.get('statusAssignments')
+                if not isinstance(definitions, list) or len(definitions) > 200 or not isinstance(assignments, list) or len(assignments) > 10000:
+                    raise ValueError('Provide at most 200 status definitions and 10,000 item assignments.')
+                previous = dashboard_admin_state()
+                previous_state = previous.get('state', {}) if previous else {}
+                previous_definitions = previous_state.get('statusDefinitions', []) if isinstance(previous_state, dict) else []
+                previous_by_code = {str(item.get('code', '')): item for item in previous_definitions if isinstance(item, dict)} if isinstance(previous_definitions, list) else {}
+                _, public_records, public_ids, _public_wms_ids, _public_titles = public_inventory_scope()
+                public_by_id = {str(item.get('livelabsId', '')).strip(): item for item in public_records
+                                if str(item.get('livelabsId', '')).strip()}
                 clean_definitions = []
-                seen = set()
+                seen_codes = set()
                 for definition in definitions:
                     if not isinstance(definition, dict):
                         continue
-                    key = re.sub(r'[^a-z0-9-]', '-', str(definition.get('key', '')).strip().lower()).strip('-')[:80]
-                    label = str(definition.get('label', '')).strip()[:100]
-                    if not key:
-                        raise ValueError('Each tag needs a title and description.')
-                    description = str(definition.get('description') or definition.get('note') or '').strip()[:1000]
-                    previous = previous_by_key.get(key)
-                    previous_label = str(previous.get('label', '')).strip()[:100] if previous else ''
-                    previous_description = str(previous.get('description') or previous.get('note') or '').strip()[:1000] if previous else ''
-                    unchanged_legacy = previous is not None and label == previous_label and description == previous_description
-                    if (not label or not description) and not unchanged_legacy:
-                        raise ValueError('Each tag needs a title and description.')
-                    if key in seen:
+                    code = str(definition.get('code', '')).strip().lower()
+                    label = str(definition.get('label', '')).strip()[:80]
+                    description = str(definition.get('description', '')).strip()[:500]
+                    priority = str(definition.get('priority', 'standard')).strip().lower()
+                    if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}', code):
+                        raise ValueError('Each status needs a valid stable code.')
+                    if not label or not description:
+                        raise ValueError('Each status needs a name and definition.')
+                    if priority not in STATUS_PRIORITIES:
+                        raise ValueError('Choose a valid status priority.')
+                    if code in seen_codes:
+                        raise ValueError('Status codes must be unique.')
+                    seen_codes.add(code)
+                    if code in previous_by_code and str(previous_by_code[code].get('code', '')) != code:
+                        raise ValueError('A status code cannot be changed after it is created.')
+                    clean_definitions.append({'code': code, 'label': label, 'description': description,
+                                              'priority': priority, 'color': STATUS_PRIORITY_COLORS[priority]})
+                valid_codes = {item['code'] for item in clean_definitions}
+                clean_assignments = []
+                seen_ids = set()
+                for assignment in assignments:
+                    if not isinstance(assignment, dict):
                         continue
-                    seen.add(key)
-                    color = str(definition.get('color', '')).strip().lower()
-                    if color not in TAG_COLORS:
-                        previous_color = str(previous.get('color', '')).strip().lower() if previous else ''
-                        color = previous_color if previous_color in TAG_COLORS else 'teal'
-                    clean_definitions.append({'key': key, 'label': label, 'description': description,
-                                              'className': str(definition.get('className', ''))[:100], 'color': color})
-                valid_keys = {definition['key'] for definition in clean_definitions}
-                clean_overrides = []
-                for override in overrides:
-                    if not isinstance(override, dict) or override.get('target') not in ('title', 'wms_id', 'livelabs_id'):
-                        continue
-                    value = str(override.get('value', '')).strip()[:500]
-                    raw_tags = override.get('tags')
-                    tags = list(dict.fromkeys(str(tag) for tag in raw_tags if str(tag) in valid_keys)) if isinstance(raw_tags, list) else []
-                    if not value or not tags:
-                        continue
-                    target = override['target']
-                    previous = previous_assignments.get((target, value.casefold()))
-                    created_at = valid_timestamp(previous.get('createdAt')) if previous else now()
-                    clean_assignment = {'enabled': override.get('enabled') is not False,
-                                        'id': str(override.get('id', secrets.token_hex(8)))[:120],
-                                        'tags': tags, 'target': target, 'value': value}
-                    if created_at:
-                        clean_assignment['createdAt'] = created_at
-                    for field, limit in (('recordTitle', 500), ('livelabsId', 120), ('wmsId', 120)):
-                        field_value = str(override.get(field, '')).strip()[:limit]
-                        if field_value:
-                            clean_assignment[field] = field_value
-                        elif previous and previous.get(field):
-                            clean_assignment[field] = str(previous[field])[:limit]
-                    clean_overrides.append(clean_assignment)
-                state = {'tagDefinitions': clean_definitions, 'rowOverrides': clean_overrides}
-                with db() as conn:
-                    conn.execute('INSERT OR REPLACE INTO dashboard_admin_state(id,payload,updated) VALUES(1,?,?)',
-                                 (json.dumps(state, ensure_ascii=False), now()))
-                return self.send(200, {'ok': True, 'tagDefinitions': len(clean_definitions), 'assignments': len(clean_overrides)})
-            if path == '/api/admin/reviews':
-                decision = payload.get('decision')
-                reason = str(payload.get('reason', '')).strip()
-                key = str(payload.get('recordKey', ''))
-                snapshot_id = str(payload.get('snapshotId', ''))
-                snapshot = snapshot_by_id(snapshot_id)
-                valid_keys = {identity(record) for record in snapshot['records']}
-                candidate = str(payload.get('candidateKey', ''))
-                if key not in valid_keys or candidate and (candidate not in valid_keys or candidate == key):
-                    raise ValueError('Choose distinct existing record identities from the selected snapshot.')
-                if decision not in ('Keep active', 'Refresh content', 'Investigate data', 'Replacement approved', 'Replacement rejected', 'Retirement proposed') or not reason or len(reason) > 4000:
-                    raise ValueError('Choose a decision and provide a reason of 1–4,000 characters.')
-                if decision in ('Replacement approved', 'Replacement rejected') and not candidate:
-                    raise ValueError('Replacement decisions require a candidate identity.')
-                with db() as conn:
-                    reviewer = conn.execute('SELECT username FROM account WHERE id=1').fetchone()['username']
-                    conn.execute('INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)', (secrets.token_hex(16), key, snapshot_id, candidate, decision, reason, reviewer, now()))
-                return self.send(201, {'ok': True})
+                    item_id = str(assignment.get('livelabsId', '')).strip()
+                    code = str(assignment.get('code', '')).strip()
+                    record = public_by_id.get(item_id)
+                    content_type = str(record.get('type', '')).strip().lower() if record else ''
+                    if not item_id or item_id not in public_ids or content_type not in ('workshop', 'sprint'):
+                        raise ValueError('Statuses can only be assigned to a public workshop or sprint with a LiveLabs ID.')
+                    if code not in valid_codes:
+                        raise ValueError('Choose a status that is still defined.')
+                    if item_id in seen_ids:
+                        raise ValueError('Assign one status per LiveLabs item.')
+                    seen_ids.add(item_id)
+                    clean_assignments.append({'livelabsId': item_id, 'code': code})
+                state = {'statusDefinitions': clean_definitions, 'statusAssignments': clean_assignments}
+                with LOCK:
+                    saved_state = save_dashboard_status_state(state)
+                try:
+                    source_file = STATUS_STATE_FILE.relative_to(ROOT).as_posix()
+                except ValueError:
+                    source_file = 'configured Dashboard status state file'
+                return self.send(200, {'ok': True, 'statusDefinitions': len(clean_definitions),
+                                       'assignments': len(clean_assignments), 'sourceFile': source_file,
+                                       'updated': saved_state['updated']})
             return self.send(404, {'error': 'Unknown endpoint.'})
+        except ReviewConflict as error:
+            return self.send(409, {'error': str(error)})
         except (ValueError, TypeError, KeyError) as error:
             return self.send(400, {'error': str(error)})
 
@@ -1588,7 +1396,7 @@ def main():
         return
     if args.configure:
         configure()
-        print('Credentials configured; existing sessions revoked.')
+        print('Credentials configured; existing main admin sessions revoked.')
         return
     with db() as conn:
         has_snapshots = conn.execute('SELECT 1 FROM snapshots LIMIT 1').fetchone() is not None

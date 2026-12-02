@@ -23,6 +23,10 @@ def main():
     inventory = json.loads(source.read_text(encoding='utf-8'))
     ids = {str(r['livelabsId']) for r in inventory['records']}
     with urlopen(args.url, timeout=30) as response: payload = json.load(response)
+    # A live service response can include draft review activity. Only the
+    # separately reviewed snapshot can contribute cleanup to a static release.
+    payload.pop('cleanupReview', None)
+    payload.pop('cleanupPublishedAt', None)
     merge = payload.get('qaReportMerge')
     if not merge or not merge.get('overlay'): raise ValueError('Apply a reviewed Jenkins report in Admin before export.')
     if set(merge['overlay']) - ids: raise ValueError('API export contains records outside the reviewed public cohort.')

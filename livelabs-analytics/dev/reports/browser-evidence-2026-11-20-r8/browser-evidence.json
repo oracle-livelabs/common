@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "passedTests": 6,
+  "failedTests": 0,
+  "releaseId": "2026.11.20-a7db6f060aee5599",
+  "manifestSha256": "9b0dd371eea69f2406010d38cfcf7fa0a122b1847f5d20ceab81fc5112277f3d",
+  "checkedAt": "2026-11-20T13:24:48.702Z",
+  "checks": [
+    "Public cohort count",
+    "Jenkins P1 count survives static delivery",
+    "No public full-inventory file",
+    "Invalid QA retains baseline in packaged details",
+    "Mobile has no page overflow",
+    "No browser script errors"
+  ]
+}

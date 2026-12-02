@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def build(check=False):
     source = (ROOT / 'dashboard/index.html').read_text(encoding='utf-8')
-    for tab in ('performance', 'urgent', 'at-risk', 'retirement'):
+    for tab in ('retirement', 'at-risk', 'performance'):
         if f'data-dashboard-tab="{tab}"' not in source:
             raise ValueError(f'Canonical dashboard is missing the {tab} tab; refusing to replace entries.')
     root_source = re.sub(r'\s*<base\s+href="\.\./">', '', source, count=1)

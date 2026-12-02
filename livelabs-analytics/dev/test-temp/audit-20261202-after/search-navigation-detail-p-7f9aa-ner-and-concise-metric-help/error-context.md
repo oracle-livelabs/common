@@ -1,0 +1,199 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to dashboard content" [ref=e2] [cursor=pointer]:
+    - /url: http://127.0.0.1:4175/search/?score_context=performance&livelabs_id=4336&wms_id=12015#dashboard-top
+  - status [ref=e3]
+  - generic [ref=e4]:
+    - complementary "Main menu" [ref=e5]:
+      - generic [ref=e6]:
+        - link "Back to LiveLabs Analytics dashboard" [ref=e7] [cursor=pointer]:
+          - /url: ./dashboard/?view=retirement
+          - img "Oracle" [ref=e8]
+        - generic [ref=e9]: LiveLabs Analytics
+      - region "Search" [ref=e10]:
+        - generic [ref=e11]: Search
+        - searchbox "Search" [ref=e13]
+      - region "Analytics" [ref=e14]:
+        - generic [ref=e15]:
+          - img [ref=e16]
+          - generic [ref=e17]: Analytics
+          - img [ref=e18]
+        - navigation "Analytics" [ref=e20]:
+          - list [ref=e21]:
+            - listitem [ref=e22]:
+              - link "Dashboard" [ref=e23] [cursor=pointer]:
+                - /url: ./dashboard/?view=retirement
+                - img [ref=e24]
+                - generic [ref=e29]: Dashboard
+            - listitem [ref=e30]:
+              - link "Views" [ref=e31] [cursor=pointer]:
+                - /url: ./views/
+                - img [ref=e32]
+                - generic [ref=e34]: Views
+      - region "Navigate to" [ref=e35]:
+        - generic [ref=e36]:
+          - img [ref=e37]
+          - generic [ref=e40]: Navigate to
+          - img [ref=e41]
+        - navigation "Navigate to" [ref=e43]:
+          - list [ref=e44]:
+            - listitem [ref=e45]:
+              - link "LiveLabs" [ref=e46] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/
+                - img [ref=e47]
+                - generic [ref=e50]: LiveLabs
+            - listitem [ref=e51]:
+              - link "WMS" [ref=e52] [cursor=pointer]:
+                - /url: https://livelabs.oracle.com/wms
+                - img [ref=e53]
+                - generic [ref=e56]: WMS
+            - listitem [ref=e57]:
+              - link "Author Guide" [ref=e58] [cursor=pointer]:
+                - /url: http://livelabs.oracle.com/author-guide
+                - img [ref=e59]
+                - generic [ref=e62]: Author Guide
+            - listitem [ref=e63]:
+              - link "NoDoc" [ref=e64] [cursor=pointer]:
+                - /url: https://nodoc.oraclecorp.com/
+                - img [ref=e65]
+                - generic [ref=e68]: NoDoc
+    - main [ref=e69]:
+      - generic [ref=e70]:
+        - generic [ref=e71]:
+          - generic [ref=e72]:
+            - generic "LiveLabs" [ref=e73]:
+              - img "LiveLabs" [ref=e74]
+            - generic [ref=e75]: Workshop
+            - 'heading "The Private Agent Factory: Turn Data into Action" [level=2] [ref=e76]'
+            - paragraph [ref=e77]: Completed
+            - generic [ref=e78]:
+              - generic [ref=e79]: LiveLabs ID 4336
+              - generic [ref=e80]: WMS ID 12015
+          - navigation "Item actions" [ref=e81]:
+            - link "Open workshop" [ref=e82] [cursor=pointer]:
+              - /url: https://livelabs.oracle.com/ords/dbpm/r/livelabs/view-workshop?wid=4336
+            - button "Copy link" [ref=e83] [cursor=pointer]
+            - group [ref=e84]:
+              - generic "Export report" [ref=e85] [cursor=pointer]:
+                - text: Export report
+                - generic [ref=e86]: ▾
+        - region "Ownership, publishing & performance" [ref=e87]:
+          - generic [ref=e88]:
+            - heading "Ownership, publishing & performance" [level=3] [ref=e89]
+            - paragraph [ref=e90]: Performance score combines view percentiles and GitHub freshness.
+          - generic [ref=e91]:
+            - generic [ref=e92]:
+              - term [ref=e93]:
+                - text: Performance score
+                - button "Performance score help" [ref=e94]:
+                  - generic [ref=e95]: i
+              - definition [ref=e96]:
+                - text: 99.59%
+                - button "Copy Performance score": Copy
+            - generic [ref=e97]:
+              - term [ref=e98]: Views · 12 months
+              - definition [ref=e99]:
+                - text: "164093"
+                - button "Copy Views · 12 months": Copy
+            - generic [ref=e100]:
+              - term [ref=e101]: Views · 90 days
+              - definition [ref=e102]:
+                - text: "117757"
+                - button "Copy Views · 90 days": Copy
+            - generic [ref=e103]:
+              - term [ref=e104]: Owner / author
+              - definition [ref=e105]:
+                - text: allen.hosler@oracle.com
+                - button "Copy Owner / author": Copy
+            - generic [ref=e106]:
+              - term [ref=e107]:
+                - text: Additional contact
+                - button "Additional contact help" [ref=e108]:
+                  - generic [ref=e109]: i
+              - definition [ref=e110]:
+                - text: "Technical: arjun.upadhyay@oracle.com"
+                - button "Copy Additional contact": Copy
+            - generic [ref=e111]:
+              - term [ref=e112]: Category
+              - definition [ref=e113]:
+                - text: Database
+                - button "Copy Category": Copy
+            - generic [ref=e114]:
+              - term [ref=e115]:
+                - text: Last update
+                - button "Last update help" [ref=e116]:
+                  - generic [ref=e117]: i
+              - definition [ref=e118]:
+                - text: 2026-04-03
+                - button "Copy Last update": Copy
+            - generic [ref=e119]:
+              - term [ref=e120]:
+                - text: Publishing
+                - button "Publishing help" [ref=e121]:
+                  - generic [ref=e122]: i
+              - definition [ref=e123]:
+                - text: Published · Public
+                - button "Copy Publishing": Copy
+            - generic [ref=e124]:
+              - term [ref=e125]:
+                - text: Cleanup status
+                - button "Cleanup status help" [ref=e126]:
+                  - generic [ref=e127]: i
+              - definition [ref=e128]:
+                - text: Not assigned
+                - button "Copy Cleanup status": Copy
+        - generic [ref=e129]:
+          - generic [ref=e130]:
+            - generic [ref=e131]:
+              - heading "Errors to review" [level=3] [ref=e132]
+              - paragraph [ref=e133]: passed
+            - generic [ref=e134]:
+              - generic [ref=e135]:
+                - term [ref=e136]: Report date
+                - definition [ref=e137]:
+                  - time [ref=e138]: 17 Nov 2026
+              - generic [ref=e139]:
+                - term [ref=e140]: Run
+                - definition [ref=e141]: 2026-11-17T10-57-42-021Z
+              - generic [ref=e142]:
+                - term [ref=e143]: Checks
+                - definition [ref=e144]: 5 passed · 0 failed · 0 skipped
+              - generic [ref=e145]:
+                - term [ref=e146]: Finding entries
+                - definition [ref=e147]: "0"
+              - generic [ref=e148]:
+                - term [ref=e149]: Reported occurrences
+                - definition [ref=e150]: "0"
+            - generic [ref=e151]:
+              - generic [ref=e152]:
+                - term [ref=e153]: P1 · urgent
+                - definition [ref=e154]: 0 findings
+              - generic [ref=e155]:
+                - term [ref=e156]: P2 · fix next
+                - definition [ref=e157]: 0 findings
+              - generic [ref=e158]:
+                - term [ref=e159]: P3 · minor
+                - definition [ref=e160]: 0 findings
+            - paragraph [ref=e161]: No findings were reported for this item.
+          - group [ref=e162]:
+            - generic "Performance score and evidence +" [ref=e163] [cursor=pointer]:
+              - heading "Performance score and evidence" [level=3] [ref=e164]
+              - text: +
+          - group [ref=e165]:
+            - generic "Review priority and evidence +" [ref=e166] [cursor=pointer]:
+              - heading "Review priority and evidence" [level=3] [ref=e167]
+              - text: +
+          - group [ref=e168]:
+            - generic "Review context Evidence review +" [ref=e169] [cursor=pointer]:
+              - heading "Review context" [level=3] [ref=e170]
+              - generic [ref=e171]: Evidence review
+              - text: +
+          - group [ref=e172]:
+            - generic "Source details +" [ref=e173] [cursor=pointer]:
+              - heading "Source details" [level=3] [ref=e174]
+              - text: +
+            - text: + +
+      - generic [ref=e175]: Powered by Oracle LiveLabs Team © 2026
+```

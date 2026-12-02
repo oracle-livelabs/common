@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="livelabs-qa-renderer" content="regression-table-v23" />
+  <title>LiveLabs QA Summary admin-shell-fixture</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, Helvetica, sans-serif;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --line: #d9e2ec;
+      --line-strong: #bcccdc;
+      --text: #1f2933;
+      --muted: #52606d;
+      --muted-soft: #829ab1;
+      --pass: #0e6245;
+      --pass-bg: #e3fcec;
+      --fail: #b42318;
+      --fail-bg: #ffebe6;
+      --warn: #8a5a00;
+      --warn-bg: #fff4d6;
+      --info: #075985;
+      --info-bg: #e0f2fe;
+      --link: #005ea8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+      border-bottom: 1px solid var(--line);
+      padding: 28px 32px 22px;
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+    h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.15; letter-spacing: 0; }
+    h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+    h3 { margin: 0; font-size: 17px; line-height: 1.3; letter-spacing: 0; }
+    p { margin: 0; }
+    a { color: var(--link); }
+    code {
+      background: #eef2f7;
+      border: 1px solid #dbe4ee;
+      border-radius: 5px;
+      padding: 2px 5px;
+      word-break: break-word;
+    }
+    pre {
+      margin: 10px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font: 13px/1.45 Consolas, "Courier New", monospace;
+    }
+    details { margin-top: 12px; }
+    summary { cursor: pointer; color: var(--link); font-weight: 700; }
+    .page-title { max-width: 1280px; margin: 0 auto; }
+    .preview-notice {
+      background: var(--info-bg);
+      border: 1px solid #7dd3fc;
+      border-left: 4px solid var(--info);
+      border-radius: 6px;
+      color: #0c4a6e;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+    }
+    .preview-notice strong { display: block; margin-bottom: 3px; }
+    .meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; }
+    .run-pill {
+      align-items: center;
+      border-radius: 999px;
+      display: inline-flex;
+      gap: 6px;
+      font-weight: 700;
+      padding: 6px 10px;
+      text-transform: capitalize;
+    }
+    .run-pill.pass { background: var(--pass-bg); color: var(--pass); }
+    .run-pill.fail { background: var(--fail-bg); color: var(--fail); }
+    .run-pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .totals {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 15px;
+    }
+    .metric strong { display: block; font-size: 26px; line-height: 1; }
+    .metric span { color: var(--muted); display: block; font-size: 13px; margin-top: 6px; }
+    .metric.pass { border-left: 4px solid var(--pass); }
+    .metric.fail { border-left: 4px solid var(--fail); }
+    .metric.warn { border-left: 4px solid var(--warn); }
+    .priority-overview {
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(120px, .45fr));
+      margin-bottom: 20px;
+      padding: 12px 14px;
+    }
+    .priority-overview > div:first-child strong,
+    .priority-overview > div:first-child span { display: block; }
+    .priority-overview > div:first-child span { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .priority-count { border-left: 3px solid var(--line-strong); padding: 4px 10px; }
+    .priority-count strong { display: block; font-size: 22px; }
+    .priority-count span { color: var(--muted); font-size: 13px; }
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 18px;
+      padding: 18px;
+    }
+    .section-heading {
+      align-items: flex-start;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      color: var(--muted-soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips span,
+    .pill {
+      background: #eef2f7;
+      border: 1px solid #dbe4ee;
+      border-radius: 999px;
+      display: inline-flex;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 6px;
+      line-height: 1;
+      padding: 7px 10px;
+      white-space: nowrap;
+    }
+    .pass { color: var(--pass); }
+    .fail { color: var(--fail); }
+    .warn { color: var(--warn); }
+    .pill.pass { background: var(--pass-bg); border-color: #b7ebc6; }
+    .pill.fail { background: var(--fail-bg); border-color: #ffd0c7; }
+    .pill.warn { background: var(--warn-bg); border-color: #f7d070; }
+    .pill.info { background: var(--info-bg); border-color: #bae6fd; color: var(--info); }
+    .muted { color: var(--muted); }
+    .filter-bar {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .filter-button,
+    .copy-button,
+    .review-button,
+    .link-button {
+      appearance: none;
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 8px 10px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .filter-button.active,
+    .filter-button:hover,
+    .copy-button:hover,
+    .review-button:hover,
+    .link-button:hover {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .review-button.selected {
+      background: var(--pass-bg);
+      border-color: #b7ebc6;
+      color: var(--pass);
+    }
+    .review-nav {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .review-nav a {
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      color: var(--text);
+      display: inline-flex;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 7px;
+      line-height: 1;
+      padding: 8px 10px;
+      text-decoration: none;
+    }
+    .review-nav a:hover {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .review-count {
+      background: var(--info-bg);
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      color: var(--info);
+      display: inline-flex;
+      min-width: 24px;
+      padding: 4px 7px;
+      justify-content: center;
+    }
+    .review-message {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 20px;
+      margin: -6px 0 14px;
+    }
+    .results-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 18px;
+      overflow: visible;
+    }
+    .results-heading {
+      align-items: flex-start;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 18px;
+      justify-content: space-between;
+      padding: 18px;
+    }
+    .results-heading p {
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .download-menu {
+      flex: 0 0 auto;
+      margin: 0;
+      position: relative;
+    }
+    .download-menu > summary {
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      color: var(--link);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      list-style: none;
+      min-height: 38px;
+      padding: 9px 12px;
+    }
+    .download-menu > summary::-webkit-details-marker { display: none; }
+    .download-menu > summary::after { content: " v"; }
+    .download-menu[open] > summary::after { content: " ^"; }
+    .download-menu > div {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(23, 33, 43, .14);
+      margin-top: 5px;
+      padding: 8px;
+      position: absolute;
+      right: 0;
+      width: 270px;
+      z-index: 5;
+    }
+    .download-menu p {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 2px 5px 7px;
+    }
+    .download-menu a {
+      color: var(--text);
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 8px;
+      text-decoration: none;
+    }
+    .download-menu a:hover { background: #eef5fa; }
+    .download-menu a span {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .result-tools {
+      align-items: end;
+      background: #f8fafb;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 14px;
+      grid-template-columns: minmax(240px, 1fr) minmax(220px, .8fr) auto;
+      padding: 14px 18px;
+    }
+    .result-search,
+    .result-filter,
+    .page-size {
+      color: var(--muted);
+      display: grid;
+      font-size: 12px;
+      font-weight: 700;
+      gap: 5px;
+    }
+    .result-search input,
+    .result-filter select,
+    .page-size select {
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      font: inherit;
+      min-height: 38px;
+      padding: 8px 10px;
+    }
+    .pagination button {
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      min-height: 38px;
+      padding: 7px 10px;
+    }
+    .priority-guide {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin: 0 18px 14px;
+      padding: 10px 12px;
+    }
+    .priority-guide span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .priority-guide strong { color: var(--text); }
+    .priority-badge {
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      display: inline-flex;
+      font-size: 11px;
+      font-weight: 800;
+      justify-content: center;
+      line-height: 1;
+      min-width: 30px;
+      padding: 5px 7px;
+    }
+    .priority-badge.p1 { background: #fff0ed; color: #b42318; }
+    .priority-badge.p2 { background: #fff7df; color: #8a5b00; }
+    .priority-badge.p3 { background: #eef5fa; color: #075985; }
+    .result-row[data-active-audience="external"] .operator-issue[data-issue-audience="internal"],
+    .result-row[data-active-audience="internal"] .operator-issue[data-issue-audience="external"] { display: none; }
+    .result-row[data-active-audience="internal"] .author-contacts,
+    .result-row[data-active-audience="internal"] .result-actions .review-button { display: none; }
+    .result-table { overflow-x: auto; }
+    .result-table-head,
+    .result-summary {
+      align-items: center;
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 150px minmax(250px, 1.4fr) minmax(180px, 1fr) minmax(210px, 1.15fr);
+      min-width: 930px;
+    }
+    .result-table-head {
+      background: #eef2f5;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 10px 38px 10px 16px;
+      text-transform: uppercase;
+    }
+    .result-row {
+      background: #ffffff;
+      border-top: 1px solid var(--line);
+      margin: 0;
+    }
+    .result-row:first-child { border-top: 0; }
+    .result-row[hidden] { display: none; }
+    .result-row > summary {
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+    }
+    .result-row > summary::-webkit-details-marker { display: none; }
+    .result-summary {
+      padding: 13px 38px 13px 16px;
+      position: relative;
+    }
+    .result-summary > span:first-child { min-width: 0; }
+    .result-summary > span:first-child .pill { max-width: 100%; white-space: normal; }
+    .result-summary::after {
+      color: var(--muted);
+      content: "+";
+      font-size: 20px;
+      font-weight: 700;
+      position: absolute;
+      right: 16px;
+    }
+    .result-row[open] > .result-summary::after { content: "-"; }
+    .result-row[open] { box-shadow: inset 5px 0 0 var(--link); }
+    .result-row[open] > .result-summary {
+      background: #eaf4fb;
+      color: #063b66;
+    }
+    .result-summary:hover { background: #f8fbfd; }
+    .result-row[open] > .result-summary:hover { background: #eaf4fb; }
+    .result-item,
+    .result-checks,
+    .result-finding {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+    .result-item strong,
+    .result-checks strong,
+    .result-finding strong {
+      overflow-wrap: anywhere;
+    }
+    .result-item small,
+    .result-checks small,
+    .result-finding small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .result-details {
+      background: #fbfcfd;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+    }
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .item-detail-heading {
+      align-items: flex-start;
+      display: flex;
+      gap: 18px;
+      justify-content: space-between;
+    }
+    .item-detail-heading h3 {
+      font-size: 18px;
+      margin: 0;
+    }
+    .item-detail-heading p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 4px 0 0;
+    }
+    .operator-issue-list {
+      display: grid;
+      gap: 18px;
+    }
+    .author-contacts {
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 11px 14px;
+    }
+    .author-contacts strong { font-size: 13px; }
+    .author-contacts a { font-size: 13px; font-weight: 700; }
+    .author-contacts span { color: var(--muted); font-size: 13px; }
+    .author-contacts small { color: var(--muted); font-size: 12px; }
+    .operator-issue {
+      background: #ffffff;
+      border: 2px solid var(--line-strong);
+      border-left: 5px solid var(--warn);
+      border-radius: 6px;
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+    }
+    .operator-issue.blocker {
+      background: var(--fail-bg);
+      border-color: #ffd0c7;
+      border-left-color: var(--fail);
+    }
+    .operator-issue-heading {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .operator-issue h4 {
+      font-size: 17px;
+      margin: 0;
+    }
+    .operator-issue p {
+      font-size: 14px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .issue-guidance {
+      background: var(--panel-soft);
+      border-left: 4px solid var(--fail);
+      display: grid;
+      gap: 7px;
+      padding: 11px 13px;
+    }
+    .issue-location-block {
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 10px;
+      margin-top: 2px;
+      padding-top: 12px;
+    }
+    .issue-location-heading,
+    .issue-location-row,
+    .par-entry-heading {
+      align-items: flex-start;
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+    }
+    .issue-location-heading h5,
+    .par-entry-heading h5 {
+      font-size: 15px;
+      margin: 0;
+    }
+    .issue-location-heading p,
+    .par-entry-heading p,
+    .issue-location-copy small {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 3px 0 0;
+    }
+    .issue-location-copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .issue-location-copy span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .issue-location-copy strong { overflow-wrap: anywhere; }
+    .par-entry {
+      background: #fbfcfd;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      display: grid;
+      gap: 11px;
+      padding: 14px;
+    }
+    .par-source-list {
+      display: grid;
+      gap: 8px;
+    }
+    .par-source-row {
+      align-items: center;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+      padding-top: 9px;
+    }
+    .par-source-row:first-child { border-top: 0; padding-top: 0; }
+    .par-source-copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .par-source-copy strong,
+    .par-source-copy span { overflow-wrap: anywhere; }
+    .par-source-copy span { color: var(--muted); font-size: 12px; }
+    .issue-technical {
+      border-top: 1px solid var(--line);
+      margin-top: 2px;
+      padding-top: 10px;
+    }
+    .issue-technical > summary {
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .par-technical-body {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .par-link-value {
+      align-items: stretch;
+      display: grid;
+      gap: 7px;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .par-link-value code {
+      background: #f2f5f8;
+      border: 1px solid var(--line);
+      display: block;
+      font-size: 12px;
+      line-height: 1.45;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      padding: 9px;
+      white-space: normal;
+    }
+    .par-metadata {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .par-metadata div {
+      background: #f2f5f8;
+      min-width: 0;
+      padding: 9px;
+    }
+    .par-metadata span {
+      color: var(--muted);
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+    .par-metadata strong { overflow-wrap: anywhere; }
+    .par-link-message { color: var(--muted); font-size: 12px; min-height: 17px; }
+    .affected-items {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      display: grid;
+      gap: 8px;
+      padding: 11px;
+    }
+    .affected-items > strong { font-size: 14px; }
+    .affected-item-row {
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      padding: 9px 10px;
+    }
+    .affected-item-copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .affected-item-copy span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .affected-item-copy code {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .source-quality-row { align-items: flex-start; }
+    .source-quality-copy {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+      width: 100%;
+    }
+    .source-quality-location {
+      display: grid;
+      gap: 2px;
+    }
+    .source-quality-location span,
+    .source-quality-line {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .source-quality-edit {
+      align-items: start;
+      display: grid;
+      gap: 7px;
+      grid-template-columns: 92px minmax(0, 1fr);
+    }
+    .source-quality-edit > span {
+      font-size: 12px;
+      font-weight: 700;
+      padding-top: 6px;
+      text-transform: uppercase;
+    }
+    .source-quality-edit code {
+      background: #f4f7fa;
+      border: 1px solid var(--line);
+      display: block;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      padding: 6px 8px;
+      white-space: normal;
+    }
+    .source-quality-edit mark {
+      background: #fff0a6;
+      color: #111820;
+      font-weight: 700;
+      padding: 1px 2px;
+    }
+    .source-quality-fix {
+      font-size: 13px;
+      margin: 0;
+    }
+    .source-quality-row > .link-button {
+      flex: 0 0 auto;
+      min-width: 112px;
+      text-align: center;
+    }
+    .operator-pass {
+      align-items: center;
+      background: var(--pass-bg);
+      border: 1px solid #b7e4d2;
+      border-left: 5px solid var(--pass);
+      border-radius: 6px;
+      display: flex;
+      gap: 10px;
+      padding: 13px;
+    }
+    .operator-pass strong { color: var(--pass); }
+    .item-developer-details {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      margin: 0;
+      padding: 12px;
+    }
+    .item-developer-details > summary {
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .item-developer-body {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .developer-section,
+    .developer-test {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .developer-section h4 { margin: 0 0 10px; }
+    .developer-test .section-heading { margin-bottom: 10px; }
+    .developer-error span {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .copy-source { display: none; }
+    .checks-details {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      margin: 0;
+      padding: 12px;
+    }
+    .checks-details > summary {
+      color: var(--link);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .checks-details .catalog-checks { margin-top: 10px; }
+    .pagination {
+      align-items: center;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      display: flex;
+      font-size: 13px;
+      gap: 14px;
+      justify-content: space-between;
+      padding: 12px 18px;
+    }
+    .pagination div {
+      display: flex;
+      gap: 7px;
+    }
+    .pagination button:disabled {
+      cursor: default;
+      opacity: .45;
+    }
+    .no-results {
+      color: var(--muted);
+      padding: 28px;
+      text-align: center;
+    }
+    .item-meta {
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .detail-header {
+      align-items: flex-start;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .detail-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .detail-test {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .failure-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .issue-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      margin-top: 12px;
+    }
+    .issue-card {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-left: 4px solid var(--fail);
+      border-radius: 8px;
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+    }
+    .issue-card strong { font-size: 15px; }
+    .issue-card span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .issue-card code { width: fit-content; }
+    .issue-list {
+      display: grid;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .issue-detail {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--fail);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .issue-detail.blocker {
+      background: var(--fail-bg);
+      border-color: #ffd0c7;
+      border-left-color: var(--fail);
+    }
+    .issue-detail.major {
+      border-left-color: var(--warn);
+    }
+    .issue-detail-header {
+      align-items: flex-start;
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .issue-detail-title {
+      display: grid;
+      gap: 5px;
+    }
+    .issue-detail h4 {
+      font-size: 17px;
+      margin: 0;
+    }
+    .issue-detail p {
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .issue-detail details summary {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .par-finding-list {
+      display: grid;
+      gap: 8px;
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+    }
+    .par-finding-row {
+      align-items: center;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--fail);
+      border-radius: 6px;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px;
+    }
+    .par-finding-copy {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+    .par-finding-heading {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .par-finding-heading strong {
+      color: var(--text);
+      font-size: 15px;
+      text-transform: none;
+    }
+    .par-finding-copy span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .par-finding-copy .par-location {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .par-finding-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .par-finding-row > details {
+      grid-column: 1 / -1;
+    }
+    .catalog-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+    .catalog-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--pass);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      overflow: hidden;
+    }
+    .catalog-card.failed {
+      border-left-color: var(--fail);
+    }
+    .catalog-card.skipped {
+      border-left-color: var(--warn);
+    }
+    .catalog-card > summary {
+      cursor: pointer;
+      display: grid;
+      gap: 10px;
+      list-style: none;
+      padding: 14px;
+    }
+    .catalog-card > summary::-webkit-details-marker {
+      display: none;
+    }
+    .catalog-card-title {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .catalog-card-title h3 {
+      overflow-wrap: anywhere;
+    }
+    .catalog-card-meta {
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .catalog-card-body {
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 14px;
+      padding: 14px;
+    }
+    .catalog-checks {
+      display: grid;
+      gap: 8px;
+    }
+    .catalog-check {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+    }
+    .catalog-check strong {
+      display: block;
+    }
+    .catalog-check span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .issue-guide summary {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .issue-guide-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-top: 10px;
+    }
+    .issue-guide-item {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .issue-guide-item strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .issue-guide-item span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .failure-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--fail);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .failure-card.blocker {
+      border-left-color: var(--fail);
+      box-shadow: inset 0 0 0 1px #ffd0c7;
+    }
+    .failure-card > summary {
+      cursor: pointer;
+      list-style: none;
+    }
+    .failure-card > summary::-webkit-details-marker {
+      display: none;
+    }
+    .failure-card > summary::before {
+      color: var(--link);
+      content: "Open details";
+      font-size: 13px;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+    .failure-card[open] > summary::before {
+      content: "Close details";
+    }
+    .failure-body {
+      margin-top: 12px;
+    }
+    .failure-card[hidden] { display: none; }
+    .filter-status {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    .failure-header {
+      align-items: flex-start;
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .failure-title {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .failure-explanation {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 6px;
+      color: #7c2d12;
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 10px 0 12px;
+      padding: 10px 12px;
+    }
+    .meta-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin: 12px 0;
+    }
+    .meta-item {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 6px;
+      min-width: 0;
+      padding: 10px;
+    }
+    .meta-item strong {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+    .meta-item span {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    .route-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      margin: 12px 0;
+    }
+    .route-card {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 6px;
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+      padding: 10px;
+    }
+    .route-card strong {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .route-card code {
+      display: block;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .route-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .artifact-links,
+    .evidence-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .artifact-links a { text-decoration: none; }
+    .evidence {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 12px 0;
+      padding: 12px;
+    }
+    .evidence-heading {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .evidence-heading strong { font-size: 14px; }
+    .trace-help {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 6px;
+      margin-top: 10px;
+      padding: 10px;
+    }
+    .step-summary {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      margin-top: 10px;
+      padding: 10px;
+    }
+    .step-summary strong { color: var(--fail); }
+    .step-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .step-item {
+      align-items: flex-start;
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-left: 4px solid var(--pass);
+      border-radius: 6px;
+      display: grid;
+      gap: 4px;
+      padding: 10px 12px;
+    }
+    .step-item.failed { border-left-color: var(--fail); background: #fffafa; }
+    .step-badge {
+      border-radius: 999px;
+      display: inline-flex;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 5px 7px;
+    }
+    .step-badge.done { background: var(--pass-bg); color: var(--pass); }
+    .step-badge.failed { background: var(--fail-bg); color: var(--fail); }
+    .step-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .step-note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .step-title {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .workflow-summary {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 12px;
+      padding: 12px;
+    }
+    .workflow-summary > summary {
+      color: var(--link);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .workflow-body {
+      margin-top: 10px;
+    }
+    .action-list {
+      display: grid;
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .action-list li {
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 6px;
+      line-height: 1.45;
+      padding: 10px;
+    }
+    .action-list strong { display: block; margin-bottom: 3px; }
+    .action-list span { color: var(--muted); display: block; }
+    .developer-steps summary,
+    .step-debug summary,
+    .advanced-evidence summary {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .advanced-evidence {
+      margin-top: 10px;
+    }
+    .advanced-evidence p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 8px 0;
+    }
+    .bug {
+      background: #0f172a;
+      border-radius: 6px;
+      color: #e5e7eb;
+      padding: 12px;
+    }
+    .error-preview {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+    .test-list { display: grid; gap: 10px; }
+    .test-card {
+      align-items: flex-start;
+      background: var(--panel-soft);
+      border: 1px solid #e5e9f0;
+      border-radius: 8px;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px;
+    }
+    .test-title { display: grid; gap: 6px; min-width: 0; }
+    .test-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .test-steps { grid-column: 1 / -1; }
+    .empty-state {
+      background: var(--panel);
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 22px;
+      text-align: center;
+    }
+    @media (max-width: 720px) {
+      .priority-overview { grid-template-columns: 1fr; }
+      .result-table { overflow: visible; }
+      .result-table-head { display: none; }
+      .result-summary { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .result-summary::after { top: 12px; }
+      .result-summary > * { min-width: 0; overflow-wrap: anywhere; }
+      .affected-item-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+      .source-quality-edit { grid-template-columns: minmax(0, 1fr); }
+      .source-quality-edit > span { padding-top: 0; }
+      .operator-issue, .affected-items, .issue-location { min-width: 0; }
+      header { padding: 22px 18px; }
+      main { padding: 18px; }
+      .section-heading,
+      .failure-header,
+      .test-card,
+      .par-finding-row {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .test-actions { justify-content: flex-start; }
+      .par-finding-actions { justify-content: flex-start; }
+      .results-heading,
+      .result-tools {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .item-detail-heading {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .result-actions {
+        align-items: stretch;
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .result-actions > * { text-align: center; }
+      .issue-location-heading,
+      .issue-location-row,
+      .par-entry-heading,
+      .par-source-row {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .par-link-value,
+      .par-metadata {
+        grid-template-columns: 1fr;
+      }
+      .issue-location-row .link-button,
+      .par-source-row .link-button { text-align: center; }
+      .download-menu > div {
+        left: 0;
+        right: auto;
+      }
+    }
+  </style>
+<link rel="stylesheet" href="hub-ui.css"><link rel="stylesheet" href="/admin-assets/jenkins-report-theme.css"></head>
+<body><div class="analytics-archive-notice">Saved Jenkins report · No new checks executed. Screenshot and trace files are not included.</div>
+  <header>
+    <div class="page-title">
+      <h1>LiveLabs QA Summary</h1>
+      <div class="meta">
+        <span class="run-pill pass">Passed</span>
+        <span>Run <code>admin-shell-fixture</code></span>
+        <span>Duration 1s</span>
+        <span>Started 2026-11-08T08:00:00Z</span>
+      </div>
+      <nav class="review-nav" aria-label="Report views">
+    <a href="/admin/status-settings">Analytics Admin</a>
+    <a href="/admin/jenkins/history">All runs</a>
+    <a href="retest-list.html">Retest List <span class="review-count" data-review-count="retest">0</span></a>
+  </nav>
+    </div>
+  </header>
+  <main>
+    
+    <div class="totals">
+      <div class="metric "><strong>1</strong><span>Catalog items</span></div>
+      <div class="metric pass"><strong>1</strong><span>Passed</span></div>
+      <div class="metric pass"><strong>0</strong><span>Items with issues</span></div>
+      <div class="metric warn"><strong>0</strong><span>Manual grammar or typo review</span></div>
+      <div class="metric warn"><strong>0</strong><span>Internal QA review</span></div>
+      <div class="metric warn"><strong>0</strong><span>Could not check</span></div>
+    </div>
+    <section class="priority-overview" aria-label="Catalog items by issue priority">
+      <div><strong>Catalog items by priority</strong><span>Each catalog item counts once per priority, regardless of how many findings it contains.</span></div>
+      <div class="priority-count"><strong>0</strong><span>Items with P1</span></div><div class="priority-count"><strong>0</strong><span>Items with P2</span></div>
+    </section>
+    <p class="review-message" data-review-message></p>
+    <section class="results-panel" id="tested-items">
+    <div class="results-heading">
+      <div>
+        <h2>Overall regression results</h2>
+        <p>Search or filter the tested catalog, then open one row to see its issues and checks.</p>
+      </div>
+      <details class="download-menu">
+        <summary>Download data</summary>
+        <div>
+          <p>Use the catalog summary for ownership review, the detailed CSV for findings, or JSON for complete item and issue records.</p>
+          <a href="results.csv" download="livelabs-qa-catalog-summary-20261125T144903Z.csv"><strong>Catalog summary</strong><span>One row per catalog item</span></a>
+          <a href="finding-results.csv" download="livelabs-qa-findings-20261125T144903Z.csv"><strong>Detailed findings</strong><span>One row per issue category</span></a>
+          <a href="catalog-results.json" download="livelabs-qa-catalog-results-20261125T144903Z.json"><strong>Complete JSON</strong><span>Items, issues, evidence, checks, and safe URLs</span></a>
+        </div>
+      </details>
+    </div>
+    <div class="result-tools">
+      <label class="result-search">
+        <span>Search results</span>
+        <input type="search" data-item-search placeholder="Name, type, LiveLabs ID, check, or issue" />
+      </label>
+      <label class="result-filter">
+        <span>Filter results</span>
+        <select data-item-filter aria-label="Filter overall regression results">
+        <option value="all">All results (1)</option>
+        <optgroup label="Priority">
+        <option value="priority:P1">P1 Learner blockers (0)</option>
+<option value="priority:P2">P2 Content review (0)</option>
+        </optgroup>
+        <optgroup label="Audience">
+          <option value="audience:external">Author-facing issues (0)</option>
+          <option value="audience:internal">Internal QA (0)</option>
+        </optgroup>
+        <optgroup label="Issue types (findings)">
+        
+        </optgroup>
+        <optgroup label="Status">
+        <option value="failed">Issues found (0)</option><option value="review">Manual language review (0)</option><option value="internal">Internal QA review (0)</option><option value="unchecked">Could not check (0)</option><option value="passed">Passed (1)</option>
+        </optgroup>
+        <optgroup label="Catalog type">
+        <option value="workshop">Workshop (1)</option>
+        </optgroup>
+        </select>
+      </label>
+      <label class="page-size">
+        <span>Rows per page</span>
+        <select data-item-page-size>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </label>
+    </div>
+    <div class="priority-guide" aria-label="Issue priority guide">
+      <span><strong>P1 Learner blockers:</strong> A link, image, PAR resource, or instruction section is unusable.</span>
+<span><strong>P2 Content review:</strong> Content, formatting, grammar, or spelling needs author review.</span>
+    </div>
+    <div class="result-table" role="table" aria-label="Overall regression results">
+      <div class="result-table-head" role="row">
+        <span>Status</span>
+        <span>Catalog item</span>
+        <span>Checks run</span>
+        <span>Result</span>
+      </div>
+      <div>
+        <details class="result-row passed"
+    id="item-workshop-123"
+    data-item-row
+    data-status="passed"
+    data-type="workshop"
+    data-priority=""
+    data-audience=""
+    data-all-summary="No issues found"
+    data-external-summary="0 categories · 0 findings"
+    data-internal-summary="0 categories · 0 findings"
+    data-all-labels="All completed checks passed"
+    data-external-labels=""
+    data-internal-labels=""
+    data-all-status="Passed"
+    data-external-status="Manual language review"
+    data-internal-status="Internal QA review"
+    data-issues=""
+    data-search="Admin layout fixture 123 workshop passed">
+    <summary class="result-summary">
+      <span><span class="pill pass" data-row-status-label>Passed</span></span>
+      <span class="result-item">
+        <strong>Admin layout fixture</strong>
+        <small>Workshop / LiveLabs ID 123</small>
+      </span>
+      <span class="result-checks">
+        <strong>1 check</strong>
+        <small>No section metadata</small>
+        
+      </span>
+      <span class="result-finding">
+        <strong><span data-row-result-label>No issues found</span></strong>
+        <small data-row-issue-labels>All completed checks passed</small>
+      </span>
+    </summary>
+    <div class="result-details">
+    <div class="item-detail-heading">
+      <div>
+        <h3 data-detail-heading data-original-heading="No issues found">No issues found</h3>
+        <p>Every completed check passed for this item.</p>
+      </div>
+      <div class="result-actions">
+        
+        
+      </div>
+    </div>
+    
+    <section class="operator-pass"><strong>Passed</strong><span>No user-facing problem was found.</span></section>
+    
+    <details class="item-developer-details">
+      <summary>Developer evidence (optional)</summary>
+      <div class="item-developer-body">
+        <section class="developer-section">
+          <h4>Checks run (1)</h4>
+          <div class="catalog-checks"><div class="catalog-check">
+    <strong>undefined</strong>
+    <span><span class="fail">Failed</span> in NaNs</span>
+    
+  </div></div>
+        </section>
+        
+      </div>
+    </details>
+  </div>
+  </details>
+      </div>
+      <div class="no-results" data-item-no-results hidden>No results match this search and filter.</div>
+    </div>
+    <div class="pagination">
+      <span class="filter-status" data-filter-status>Showing tested items.</span>
+      <div>
+        <button type="button" data-item-previous>Previous</button>
+        <button type="button" data-item-next>Next</button>
+      </div>
+    </div>
+  </section>
+  </main>
+  <script id="qa-review-items" type="application/json">{"admin-shell-fixture:workshop:123":{"testId":"admin-shell-fixture:workshop:123","testName":"Admin layout fixture","testPath":"","suiteName":"","latestStatus":"passed","failureReason":"","stackTrace":"","executionId":"admin-shell-fixture","rerunCommand":"node ./scripts/report-review-action.mjs retest --payload \u003cpayload.json\u003e","itemType":"workshop","itemId":"123","itemIds":["123"],"catalogUrl":"","finalUrl":"","finalTitle":"","issueCodes":[],"issueCount":0,"checks":[{"testId":"admin-shell-fixture:workshop:123:undefined:undefined:","testName":"Preview content","testPath":"","suiteName":"","lastStatus":"passed","failureReason":"","stackTrace":"","finalUrl":"","finalTitle":""}]}}</script>
+  <script>
+    const REVIEW_STORAGE_KEY = "livelabs-analytics-admin-qa-review:v1";
+    const qaReviewItems = JSON.parse(document.getElementById("qa-review-items")?.textContent || "{}");
+    const filterSelect = document.querySelector("[data-item-filter]");
+    const itemRows = Array.from(document.querySelectorAll("[data-item-row]"));
+    const filterStatus = document.querySelector("[data-filter-status]");
+    const itemSearch = document.querySelector("[data-item-search]");
+    const pageSize = document.querySelector("[data-item-page-size]");
+    const previousPage = document.querySelector("[data-item-previous]");
+    const nextPage = document.querySelector("[data-item-next]");
+    const noResults = document.querySelector("[data-item-no-results]");
+    let activeFilter = "all";
+    let currentPage = 1;
+    function itemMatchesFilter(row) {
+      if (activeFilter === "all") return true;
+      const issueCodes = (row.getAttribute("data-issues") || "").split(/\s+/).filter(Boolean);
+      if (activeFilter.startsWith("priority:")) {
+        const priorities = (row.getAttribute("data-priority") || "").split(/\s+/).filter(Boolean);
+        return priorities.includes(activeFilter.slice("priority:".length));
+      }
+      if (activeFilter.startsWith("audience:")) {
+        const audiences = (row.getAttribute("data-audience") || "").split(/\s+/).filter(Boolean);
+        return audiences.includes(activeFilter.slice("audience:".length));
+      }
+      return (
+        row.getAttribute("data-status") === activeFilter ||
+        row.getAttribute("data-type") === activeFilter ||
+        issueCodes.includes(activeFilter)
+      );
+    }
+    function applyItemFilters() {
+      const query = (itemSearch?.value || "").trim().toLowerCase();
+      const matched = itemRows.filter((row) => {
+        const haystack = (row.getAttribute("data-search") || "").toLowerCase();
+        return itemMatchesFilter(row) && (!query || haystack.includes(query));
+      });
+      const size = Math.max(1, Number(pageSize?.value || 25));
+      const pages = Math.max(1, Math.ceil(matched.length / size));
+      currentPage = Math.min(currentPage, pages);
+      const start = (currentPage - 1) * size;
+      const visibleRows = new Set(matched.slice(start, start + size));
+      for (const row of itemRows) {
+        row.hidden = !visibleRows.has(row);
+        if (row.hidden) row.open = false;
+        const audience = activeFilter.startsWith("audience:") ? activeFilter.slice("audience:".length) : "";
+        row.setAttribute("data-active-audience", audience);
+        const summary = row.querySelector("[data-row-result-label]");
+        const labels = row.querySelector("[data-row-issue-labels]");
+        const status = row.querySelector("[data-row-status-label]");
+        const heading = row.querySelector("[data-detail-heading]");
+        const badge = row.querySelector("[data-row-priority-badge]");
+        if (summary) summary.textContent = row.getAttribute("data-" + audience + "-summary") || row.getAttribute("data-all-summary") || "";
+        if (labels) labels.textContent = row.getAttribute("data-" + audience + "-labels") || row.getAttribute("data-all-labels") || "";
+        if (status) status.textContent = row.getAttribute("data-" + audience + "-status") || row.getAttribute("data-all-status") || "";
+        if (heading) heading.textContent = audience ? row.getAttribute("data-" + audience + "-summary") || "" : heading.getAttribute("data-original-heading") || "";
+        if (badge) badge.hidden = audience === "internal";
+      }
+      if (filterSelect) filterSelect.value = activeFilter;
+      if (filterStatus) {
+        filterStatus.innerText = matched.length
+          ? "Showing " + (start + 1) + "-" + Math.min(start + size, matched.length) + " of " + matched.length
+          : "Showing 0 results";
+      }
+      if (noResults) noResults.hidden = matched.length !== 0;
+      if (previousPage) previousPage.disabled = currentPage <= 1 || matched.length === 0;
+      if (nextPage) nextPage.disabled = currentPage >= pages || matched.length === 0;
+    }
+    if (filterSelect) {
+      filterSelect.addEventListener("change", () => {
+        activeFilter = filterSelect.value || "all";
+        currentPage = 1;
+        applyItemFilters();
+      });
+    }
+    if (itemSearch) itemSearch.addEventListener("input", () => {
+      currentPage = 1;
+      applyItemFilters();
+    });
+    if (pageSize) pageSize.addEventListener("change", () => {
+      currentPage = 1;
+      applyItemFilters();
+    });
+    if (previousPage) previousPage.addEventListener("click", () => {
+      currentPage -= 1;
+      applyItemFilters();
+      document.getElementById("tested-items")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    if (nextPage) nextPage.addEventListener("click", () => {
+      currentPage += 1;
+      applyItemFilters();
+      document.getElementById("tested-items")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    applyItemFilters();
+    async function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // Fall back for file:// reports and restricted Jenkins artifact pages.
+        }
+      }
+
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.left = "-9999px";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(field);
+      return copied;
+    }
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const target = document.getElementById(button.getAttribute("data-copy"));
+        if (!target) return;
+        const original = button.innerText;
+        const copied = await copyText(target.innerText);
+        button.innerText = copied ? "Copied" : "Copy failed";
+        window.setTimeout(() => { button.innerText = original; }, 1400);
+      });
+    }
+    const resolvedParLinks = new Map();
+    async function resolveUnifiedParLink(button) {
+      const sourceUrl = button.getAttribute("data-source-url") || "";
+      const fingerprint = button.getAttribute("data-fingerprint") || "";
+      const key = sourceUrl + "|" + fingerprint;
+      if (resolvedParLinks.has(key)) return resolvedParLinks.get(key);
+      const response = await fetch("/api/admin/jenkins/par-link/resolve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceUrl, fingerprint }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.url) throw new Error(result.error || "The full PAR link could not be retrieved.");
+      resolvedParLinks.set(key, result.url);
+      return result.url;
+    }
+    function parControlContainer(button) {
+      return button.closest(".par-technical-body");
+    }
+    function showParControlMessage(button, message) {
+      const target = parControlContainer(button)?.querySelector("[data-unified-par-message]");
+      if (target) target.innerText = message;
+    }
+    for (const button of document.querySelectorAll("[data-unified-par-copy]")) {
+      button.addEventListener("click", async () => {
+        const original = button.innerText;
+        button.disabled = true;
+        try {
+          const url = await resolveUnifiedParLink(button);
+          const copied = await copyText(url);
+          button.innerText = copied ? "Copied" : "Copy failed";
+          showParControlMessage(button, copied ? "Full PAR link copied." : "The full link was retrieved but could not be copied.");
+        } catch (error) {
+          button.innerText = "Unavailable";
+          showParControlMessage(button, location.protocol === "file:" ? "Full-link retrieval works on the live QA Hub." : error.message);
+        } finally {
+          window.setTimeout(() => { button.innerText = original; button.disabled = false; }, 1800);
+        }
+      });
+    }
+    for (const button of document.querySelectorAll("[data-unified-par-toggle]")) {
+      button.addEventListener("click", async () => {
+        const container = parControlContainer(button);
+        const code = container?.querySelector("[data-unified-par-value]");
+        const openLink = container?.querySelector("[data-unified-par-open]");
+        if (!code) return;
+        if (button.getAttribute("aria-pressed") === "true") {
+          code.innerText = code.getAttribute("data-masked-value") || "";
+          button.innerText = "Show full link";
+          button.setAttribute("aria-pressed", "false");
+          if (openLink) { openLink.hidden = true; openLink.removeAttribute("href"); }
+          showParControlMessage(button, "Link masked again.");
+          return;
+        }
+        button.disabled = true;
+        try {
+          const url = await resolveUnifiedParLink(button);
+          code.innerText = url;
+          button.innerText = "Hide full link";
+          button.setAttribute("aria-pressed", "true");
+          if (openLink) { openLink.href = url; openLink.hidden = false; }
+          showParControlMessage(button, "Full link is visible only in this browser tab.");
+        } catch (error) {
+          showParControlMessage(button, location.protocol === "file:" ? "Full-link retrieval works on the live QA Hub." : error.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+    function readReviewState() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || "{}");
+        return {
+          retest: parsed && parsed.retest && typeof parsed.retest === "object" ? parsed.retest : {},
+        };
+      } catch {
+        return { retest: {} };
+      }
+    }
+    function writeReviewState(state) {
+      window.qaHub?.sync(readReviewState(), state);
+      localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify({
+        retest: state.retest || {},
+      }));
+    }
+    function updateReviewCounts() {
+      const state = readReviewState();
+      for (const counter of document.querySelectorAll("[data-review-count]")) {
+        counter.innerText = String(Object.keys(state.retest || {}).length);
+      }
+      for (const button of document.querySelectorAll("[data-review-action]")) {
+        const id = button.getAttribute("data-review-id") || "";
+        const selected = Boolean(state.retest?.[id]);
+        button.classList.toggle("selected", selected);
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+        const addLabel = button.getAttribute("data-review-add-label") || "Add to Retest List";
+        const selectedLabel = button.getAttribute("data-review-selected-label") || "Remove from Retest List";
+        button.innerText = selected ? selectedLabel : addLabel;
+      }
+    }
+    function showReviewMessage(message) {
+      const target = document.querySelector("[data-review-message]");
+      if (!target) return;
+      target.innerText = message;
+      window.clearTimeout(showReviewMessage.timer);
+      showReviewMessage.timer = window.setTimeout(() => { target.innerText = ""; }, 3200);
+    }
+    for (const button of document.querySelectorAll("[data-review-action]")) {
+      button.addEventListener("click", () => {
+        const id = button.getAttribute("data-review-id") || "";
+        const entry = qaReviewItems[id];
+        if (!entry) {
+          showReviewMessage("This test has incomplete metadata and could not be added.");
+          return;
+        }
+        const state = readReviewState();
+        if (!state.retest[id]) {
+          state.retest[id] = entry;
+          writeReviewState(state);
+          showReviewMessage(entry.testName + " was added to the Retest List.");
+        } else {
+          delete state.retest[id];
+          writeReviewState(state);
+          showReviewMessage(entry.testName + " was removed from the Retest List.");
+        }
+        updateReviewCounts();
+      });
+    }
+    window.addEventListener("storage", (event) => {
+      if (event.key === REVIEW_STORAGE_KEY) updateReviewCounts();
+    });
+    updateReviewCounts();
+  </script>
+  <script>
+    (() => {
+      if (!/\/latest\/summary\.html$/i.test(window.location.pathname)) return;
+      const loadedRunId = "admin-shell-fixture";
+      window.setInterval(async () => {
+        try {
+          const response = await fetch("summary.json", { cache: "no-store" });
+          if (!response.ok) return;
+          const latest = await response.json();
+          if (latest.runId && latest.runId !== loadedRunId) window.location.reload();
+        } catch {}
+      }, 15000);
+    })();
+  </script>
+<script src="/admin-assets/jenkins-report-bridge.js"></script></body>
+</html>

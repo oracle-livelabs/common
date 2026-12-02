@@ -1,0 +1,1 @@
+{"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","runId":"admin-shell-fixture","startedAt":"2026-11-08T08:00:00Z","runType":"regression","items":1,"counts":{"total":1,"passed":1,"failed":0},"sourceFile":"fixture.json","renderer":"pinned fixture","sourceSha256":"fixture","groupedIdentities":[]}

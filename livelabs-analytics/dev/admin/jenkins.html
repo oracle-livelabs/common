@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Jenkins reports — LiveLabs Analytics</title>
   <link rel="stylesheet" href="/assets/css/dashboard.css?v=20261106-jenkins">
-  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261116-admin-theme">
+  <link rel="stylesheet" href="/admin-assets/admin.css?v=20261125-footer-pagination">
   <link rel="stylesheet" href="/admin-assets/jenkins.css">
   <script defer src="/admin-assets/jenkins.js"></script>
 </head>
@@ -19,7 +19,7 @@
         <label>Saved report<select id="report-version" disabled><option>Loading reports…</option></select></label>
         <a class="nav-link" id="open-report" hidden>Open report</a>
         <p id="report-status" role="status" aria-live="polite">Loading saved reports…</p>
-        <details><summary>Report source and availability</summary><p id="report-provenance"></p><p>Reports keep their original run data. Analytics scores change only when a reviewed merge is applied. Live Jenkins retests and protected-resource resolution are not connected.</p></details>
+        <details><summary>Report source and availability</summary><p id="report-provenance"></p><p>Reports keep their original run data. Analytics uses the separately reviewed exact-ID evidence included in each static release. Admin reports are read-only; live Jenkins retests and protected-resource resolution are not connected.</p></details>
       </section>
     </main>
   </div>

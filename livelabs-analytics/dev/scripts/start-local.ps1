@@ -6,7 +6,7 @@ function Assert-AnalyticsServer {
     $page = Invoke-WebRequest -Uri "$baseUrl/" -UseBasicParsing -TimeoutSec 4
     $api = Invoke-WebRequest -Uri "$baseUrl/api/dashboard-admin-state" -UseBasicParsing -TimeoutSec 10
     if ($page.StatusCode -ne 200 -or $api.StatusCode -ne 200 -or
-        -not $page.Content.Contains('data-dashboard-tab="urgent"') -or
+        -not $page.Content.Contains('data-dashboard-tab="retirement"') -or
         -not $page.Content.Contains('data-dashboard-tab="at-risk"')) {
         throw 'The service is not the current Analytics application.'
     }

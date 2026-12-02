@@ -114,16 +114,82 @@
     if (values.failed && !findings.some(f => ['P1','P2','P3'].includes(f.priority) && f.group === 'author-facing')) return 'unexplained-failure';
     return 'scored';
   }
-  function scoreHtml(projection, overlay, context = 'performance') {
+  function scoreHtml(projection) {
     if (!projection) return '';
-    const components = projection[context + 'Components'] || [];
-    const usable = overlay && qaValidity(overlay) === 'scored' && Number.isFinite(overlay.jenkinsErrorScore);
-    const share = usable ? Math.min(.45, Math.max(.05, Number(overlay.scorePolicy?.tableShare ?? .25))) : 0;
-    const baseline = projection[context];
-    const hygiene = usable ? (context === 'performance' ? 100 - overlay.jenkinsErrorScore : overlay.jenkinsErrorScore) : null;
-    const final = baseline == null ? null : baseline * (1-share) + (hygiene || 0) * share;
-    const rows = components.map(c => `<tr><th scope="row">${text(c.label)}</th><td data-score-label="Value (0–100)">${c.value == null ? 'N/A' : Number(c.value).toFixed(2)}</td><td data-score-label="Baseline weight">${(100*c.effectiveWeight).toFixed(2)}%</td><td data-score-label="Final weight">${(100*c.effectiveWeight*(1-share)).toFixed(2)}%</td></tr>`).join('');
-    return `<details class="search-detail-panel search-detail-panel-wide search-score-panel"><summary><h3>Score and evidence</h3></summary><p class="score-summary">Baseline <strong>${baseline == null ? 'N/A' : Number(baseline).toFixed(2)}</strong> · Final <strong>${final == null ? 'N/A' : final.toFixed(2)}</strong> · ${share ? `QA weight ${(share*100).toFixed(0)}%` : 'QA excluded'}</p><table class="search-detail-table score-evidence-table"><thead><tr><th scope="col">Component</th><th scope="col">Value (0–100)</th><th scope="col">Baseline weight</th><th scope="col">Final weight</th></tr></thead><tbody>${rows}${share ? `<tr><th scope="row">P2/P3 content hygiene</th><td data-score-label="Value (0–100)">${hygiene.toFixed(2)}</td><td data-score-label="Baseline weight">—</td><td data-score-label="Final weight">${(share*100).toFixed(2)}%</td></tr>` : ''}</tbody></table></details>`;
+    const components = projection.performanceComponents || [];
+    const available = components.filter(component => component.value != null && Number.isFinite(Number(component.value)));
+    const enoughInputs = components.length === 0 || available.length >= 2;
+    const score = enoughInputs ? projection.performance : null;
+    const rows = components.map(component => `<tr><th scope="row">${text(component.label)}</th><td>${component.value == null ? 'N/A' : `${Number(component.value).toFixed(2)}%`}</td><td>${enoughInputs ? `${(100 * component.effectiveWeight).toFixed(2)}%` : 'N/A'}</td></tr>`).join('');
+    const message = !enoughInputs ? 'At least two demand or freshness inputs are required.'
+      : available.length < components.length ? 'Available inputs are reweighted when data is missing.' : '';
+    return `<details class="search-detail-panel search-detail-panel-wide search-score-panel"><summary><h3>Performance score and evidence</h3></summary><p class="score-summary">Performance score <strong>${score == null ? 'N/A' : `${Number(score).toFixed(2)}%`}</strong></p>${message ? `<p class="note">${message}</p>` : ''}<table class="search-detail-table score-evidence-table"><thead><tr><th scope="col">Input</th><th scope="col">Value (%)</th><th scope="col">Weight (%)</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+  }
+  const reviewWeights = Object.freeze({ demand:35, age:25, P1:22, P2:10, P3:5, author:3 });
+  const inspectionOnly = new Set(['WORKSHOP_NOT_AVAILABLE', 'PAR_SCAN_INCOMPLETE', 'AUTHENTICATION_REQUIRED', 'SOURCE_SCAN_INCOMPLETE']);
+  const normalized = value => String(value ?? '').trim().toLowerCase();
+  function reviewFindings(overlay, manualFindings) {
+    const entries = new Map();
+    const verification = [];
+    const jenkins = Array.isArray(overlay?.findings) ? overlay.findings : [];
+    for (const finding of jenkins) {
+      if (!Object.hasOwn(reviewWeights, finding?.priority) || !/^P[123]$/.test(finding.priority) || finding.group === 'internal-qa') continue;
+      const code = String(finding.code || '').toUpperCase();
+      if (finding.verificationRequired || finding.group === 'verification-required' || inspectionOnly.has(code)) {
+        verification.push(finding);
+        continue;
+      }
+      if (finding.group !== 'author-facing') continue;
+      const location = finding.authorEvidence?.location || finding.section || finding.file || '';
+      const key = JSON.stringify([finding.priority, code || normalized(finding.label), normalized(location), normalized(finding.message)]);
+      if (!entries.has(key)) entries.set(key, { priority:finding.priority, code, location, source:'Jenkins' });
+    }
+    const unresolved = [];
+    const linkedClosed = new Set();
+    for (const finding of Array.isArray(manualFindings) ? manualFindings : []) {
+      if (!/^P[123]$/.test(finding?.priority)) continue;
+      const status = normalized(finding.status).replace(/[ -]+/g, '_');
+      if (['verify', 'verify_first', 'verification_required', 'needs_verification', 'unconfirmed'].includes(status)) {
+        verification.push(finding);
+        continue;
+      }
+      const duplicateCode = String(finding.duplicateJenkinsCode || '').trim().toUpperCase();
+      const codeMatches = duplicateCode ? [...entries].filter(([, entry]) => entry.source === 'Jenkins' && entry.code === duplicateCode) : [];
+      const locationMatches = codeMatches.filter(([, entry]) => finding.location && normalized(finding.location) === normalized(entry.location));
+      const [duplicate] = locationMatches.length === 1 ? locationMatches : codeMatches.length === 1 ? codeMatches : [];
+      if (['resolved', 'verified_fixed', 'fixed', 'closed'].includes(status)) {
+        if (duplicate) linkedClosed.add(duplicate[0]);
+        continue;
+      }
+      if (status === 'open') unresolved.push({ finding, key:duplicate?.[0] });
+    }
+    linkedClosed.forEach(key => entries.delete(key));
+    for (const { finding, key } of unresolved) {
+      const id = finding.id || JSON.stringify([finding.priority, normalized(finding.title), normalized(finding.location)]);
+      entries.set(key || `manual:${id}`, { priority:finding.priority, source:'Manual review' });
+    }
+    const counts = { P1:0, P2:0, P3:0 };
+    entries.forEach(finding => { counts[finding.priority]++; });
+    return { counts, verificationCount:verification.length, qaComplete:Boolean(overlay && qaValidity(overlay) === 'scored' && !Number(overlay.priorityCounts?.unmapped || 0)) };
+  }
+  function reviewScore({ demand, age, authorMissing, overlay, manualFindings }) {
+    const { counts, verificationCount, qaComplete } = reviewFindings(overlay, manualFindings);
+    const percent = value => value != null && Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Number(value))) / 100 : null;
+    const input = (key, label, value, complete = value !== null) => ({ label, points:value === null ? null : value * reviewWeights[key], maximum:reviewWeights[key], complete });
+    const findingsInput = (priority, value) => input(priority, `${priority} findings`, qaComplete || counts[priority] ? value : null, qaComplete);
+    const components = [
+      input('demand', 'Low demand', percent(demand)), input('age', 'Content age', percent(age)),
+      findingsInput('P1', counts.P1 ? 1 : 0), findingsInput('P2', Math.min(counts.P2 / 5, 1)),
+      findingsInput('P3', Math.min(counts.P3 / 5, 1)),
+      input('author', 'Missing main author', authorMissing == null ? null : Number(authorMissing)),
+    ];
+    const hasReviewEvidence = components.slice(0, 5).some(component => component.points !== null);
+    const points = hasReviewEvidence ? Math.round(100 * components.reduce((total, component) => total + (component.points ?? 0), 0)) / 100 : null;
+    return { points, provisional:verificationCount > 0 || components.some(component => !component.complete), components, counts, verificationCount, qaComplete };
+  }
+  function reviewScoreHtml(result) {
+    const rows = result.components.map(component => `<tr><th scope="row">${text(component.label)}</th><td>${component.points === null ? 'Unavailable' : `${component.points.toFixed(2)}%`}${component.points !== null && !component.complete ? ' · partial' : ''}</td><td>${component.maximum}%</td></tr>`).join('');
+    return `<details class="search-detail-panel search-detail-panel-wide search-score-panel"><summary><h3>Review priority and evidence</h3></summary><p class="score-summary">Review priority <strong>${result.points === null ? 'N/A' : `${result.points.toFixed(2)}%`}</strong>${result.provisional ? ' · Provisional' : ''}</p>${result.provisional ? '<p class="note">Some inputs are unavailable or incomplete; only available inputs contribute.</p>' : ''}${result.verificationCount ? `<p class="note">${result.verificationCount} QA ${result.verificationCount === 1 ? 'finding needs' : 'findings need'} verification before scoring.</p>` : ''}<table class="search-detail-table score-evidence-table"><thead><tr><th scope="col">Input</th><th scope="col">Contribution (%)</th><th scope="col">Maximum (%)</th></tr></thead><tbody>${rows}</tbody></table></details>`;
   }
   function evidenceHtml(overlay) {
     if (!overlay) return '<section class="search-detail-panel qa-report-overlay"><h3>Errors to review</h3><p class="note">No Jenkins report is attached to this item.</p></section>';
@@ -170,5 +236,5 @@
     ];
     return `<section class="search-detail-panel search-detail-panel-wide qa-report-overlay" data-qa-report-overlay><div class="author-report-heading"><h3>Errors to review</h3><p class="author-report-date">${overlay.itemStatus ? text(overlay.itemStatus) : 'Jenkins report attached'}</p></div><dl class="author-run-overview">${reportFacts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl><dl class="author-signals">${signals}</dl>${cards || `<p class="note">${Number(overlay.findingRows || 0) > 0 || Object.values(overlay.priorityCounts || {}).some(value => Number(value) > 0) ? 'The report has finding counts but no detailed entries.' : 'No findings were reported for this item.'}</p>`}</section>`;
   }
-  window.LiveLabsAuthor = {safeUrl, text, liveButton, evidenceHtml, qaValidity, scoreHtml};
+  window.LiveLabsAuthor = {safeUrl, text, liveButton, evidenceHtml, qaValidity, scoreHtml, reviewFindings, reviewScore, reviewScoreHtml};
 })();

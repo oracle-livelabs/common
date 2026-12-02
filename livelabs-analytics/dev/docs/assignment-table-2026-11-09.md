@@ -1,3 +1,5 @@
+> Superseded by Admin Status settings on 2026-11-25. The tag-assignment screen described below has been removed; use `/admin/status-settings` for cleanup status definitions and item assignments.
+
 # Current assignments table
 
 Replaced Dashboard management's assignment cards with a full-width table. The tag definition and new assignment forms remain above it.

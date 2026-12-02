@@ -1,0 +1,2 @@
+run_id,started_at,item_type,item_id,item_title,item_status,item_priority,issue_count,issue_code,issue_label,severity,issue_summary,catalog_url,final_url,test_section,test_file,test_line
+admin-shell-fixture,2026-11-08T08:00:00Z,workshop,123,Admin layout fixture,passed,,0,,,,,,,,,

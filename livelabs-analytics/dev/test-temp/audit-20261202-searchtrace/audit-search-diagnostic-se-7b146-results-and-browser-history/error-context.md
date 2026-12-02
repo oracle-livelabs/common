@@ -1,0 +1,212 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to dashboard content" [ref=e2] [cursor=pointer]:
+    - /url: http://127.0.0.1:4175/dashboard/?view=retirement#dashboard-top
+  - status [ref=e3]
+  - generic:
+    - complementary "Main menu":
+      - generic:
+        - link "Back to LiveLabs Analytics dashboard":
+          - /url: ./dashboard/?view=retirement
+          - img "Oracle"
+        - generic: LiveLabs Analytics
+      - region "Analytics":
+        - generic:
+          - img
+          - generic: Analytics
+          - img
+        - navigation "Analytics":
+          - list:
+            - listitem:
+              - link "Dashboard":
+                - /url: ./dashboard/?view=retirement
+                - img
+                - generic: Dashboard
+            - listitem:
+              - link "Views":
+                - /url: ./views/
+                - img
+                - generic: Views
+      - region "Navigate to":
+        - generic:
+          - img
+          - generic: Navigate to
+          - img
+        - navigation "Navigate to":
+          - list:
+            - listitem:
+              - link "LiveLabs":
+                - /url: https://livelabs.oracle.com/
+                - img
+                - generic: LiveLabs
+            - listitem:
+              - link "WMS":
+                - /url: https://livelabs.oracle.com/wms
+                - img
+                - generic: WMS
+            - listitem:
+              - link "Author Guide":
+                - /url: http://livelabs.oracle.com/author-guide
+                - img
+                - generic: Author Guide
+            - listitem:
+              - link "NoDoc":
+                - /url: https://nodoc.oraclecorp.com/
+                - img
+                - generic: NoDoc
+    - main:
+      - generic:
+        - generic:
+          - generic "LiveLabs":
+            - img "LiveLabs"
+          - heading "LiveLabs Analytics" [level=1]
+          - paragraph: Find your workshop or sprint to see what needs attention.
+          - paragraph: Review recommendations are published every two weeks on Mondays after Admin approval.
+        - region "Search public workshops and sprints":
+          - generic:
+            - generic:
+              - heading "Find a workshop or sprint" [level=2]
+          - generic:
+            - region "Search":
+              - generic:
+                - searchbox "Search"
+      - tablist "Dashboard sections":
+        - tab "Disable now" [selected]:
+          - generic:
+            - img
+          - generic: Disable now
+        - tab "At risk of disablement":
+          - generic:
+            - img
+          - generic: At risk of disablement
+        - tab "Top Performers":
+          - generic:
+            - img
+          - generic: Top Performers
+      - tabpanel "Disable now":
+        - generic:
+          - heading "Disable now" [level=2]
+          - paragraph: Fix the P1 issue or review the proposed retirement.
+        - group:
+          - generic "What drives the score":
+            - heading "What drives the score" [level=3]
+        - group:
+          - generic "Disable now":
+            - heading "Disable now" [level=3]
+          - generic:
+            - generic "Search, filter, and sort this table":
+              - generic:
+                - generic: Search this table
+                - searchbox "Search this table"
+              - generic:
+                - generic: Content type
+                - combobox "Content type":
+                  - option "All items" [selected]
+                  - option "Workshops only"
+                  - option "Sprints only"
+              - generic:
+                - generic: Status
+                - combobox "Status":
+                  - option "All statuses" [selected]
+                  - option "No Admin status"
+              - generic:
+                - generic: View period
+                - combobox "View period":
+                  - option "Last 7 Days"
+                  - option "Last 14 Days"
+                  - option "Last 30 Days"
+                  - option "Last 90 Days"
+                  - option "Last 180 Days"
+                  - option "Last 12 Months" [selected]
+            - generic:
+              - button "Clear filters"
+              - group:
+                - generic "Export visible rows"
+              - status
+              - generic:
+                - generic:
+                  - generic:
+                    - text: Rows per page
+                    - combobox "Rows per page":
+                      - option "10" [selected]
+                      - option "25"
+                      - option "50"
+                      - option "100"
+                  - button "Previous"
+                  - button "Next"
+            - generic:
+              - table:
+                - rowgroup:
+                  - row:
+                    - columnheader "#":
+                      - button "#"
+                    - columnheader "LiveLabs ID LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item.":
+                      - generic:
+                        - button "LiveLabs ID"
+                        - button "LiveLabs ID. LiveLabs identifier for this workshop or sprint. Use it to find the exact item.":
+                          - generic: i
+                    - columnheader "WMS ID WMS ID. WMS identifier for the source record. A WMS ID can be shared by related LiveLabs items.":
+                      - generic:
+                        - button "WMS ID"
+                        - button "WMS ID. WMS identifier for the source record. A WMS ID can be shared by related LiveLabs items.":
+                          - generic: i
+                    - columnheader "Title Title. Workshop or sprint title from the portfolio record.":
+                      - generic:
+                        - button "Title"
+                        - button "Title. Workshop or sprint title from the portfolio record.":
+                          - generic: i
+                    - columnheader "Council Council. Council or product area assigned to this item in WMS.":
+                      - generic:
+                        - button "Council"
+                        - button "Council. Council or product area assigned to this item in WMS.":
+                          - generic: i
+                    - columnheader "Last update Last update. Date of the latest captured commit that changed this item's mapped GitHub workshop path. This can include maintenance changes; it does not by itself prove that workshop content changed. A date appears only when the GitHub item path is mapped and matched by LiveLabs ID, WMS ID, and type.":
+                      - generic:
+                        - button "Last update"
+                        - button "Last update. Date of the latest captured commit that changed this item's mapped GitHub workshop path. This can include maintenance changes; it does not by itself prove that workshop content changed. A date appears only when the GitHub item path is mapped and matched by LiveLabs ID, WMS ID, and type.":
+                          - generic: i
+                    - columnheader "Author / owner Author / owner. Main author or owner listed for this item.":
+                      - generic:
+                        - button "Author / owner"
+                        - button "Author / owner. Main author or owner listed for this item.":
+                          - generic: i
+                    - columnheader "Additional contact Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address.":
+                      - generic:
+                        - button "Additional contact"
+                        - button "Additional contact. A separate support or technical contact listed for this item. The contact type appears before the email address.":
+                          - generic: i
+                    - 'columnheader "Type Type. Content type: Workshop or Sprint."':
+                      - generic:
+                        - button "Type"
+                        - 'button "Type. Content type: Workshop or Sprint."':
+                          - generic: i
+                    - columnheader "Status Status. Cleanup status set by an Admin. Its color reflects priority. Unassigned items have no status.":
+                      - generic:
+                        - button "Status"
+                        - button "Status. Cleanup status set by an Admin. Its color reflects priority. Unassigned items have no status.":
+                          - generic: i
+                    - columnheader "Views Views. Number of recorded views in the selected period. The period is shown in the header or filter.":
+                      - generic:
+                        - button "Views"
+                        - button "Views. Number of recorded views in the selected period. The period is shown in the header or filter.":
+                          - generic: i
+                    - 'columnheader "Review priority Review priority. Review priority ranges from 0% to 100%; higher means sooner. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, and missing main author 3%. Incomplete evidence makes the score provisional."':
+                      - generic:
+                        - button "Review priority"
+                        - 'button "Review priority. Review priority ranges from 0% to 100%; higher means sooner. Weights: low demand up to 35%, content age 25%, P1 findings up to 22%, P2 up to 10%, P3 up to 5%, and missing main author 3%. Incomplete evidence makes the score provisional."':
+                          - generic: i
+                    - columnheader "Errors Found Errors Found. Count of confirmed author-facing QA findings for this item.":
+                      - generic:
+                        - button "Errors Found"
+                        - button "Errors Found. Count of confirmed author-facing QA findings for this item.":
+                          - generic: i
+                - rowgroup:
+                  - row "Loading review queue…":
+                    - cell "Loading review queue…"
+      - generic: Powered by Oracle LiveLabs Team © 2026
+  - status [ref=e5]:
+    - heading "Loading LiveLabs Analytics" [level=2] [ref=e7]
+    - paragraph [ref=e8]: Loading dashboard data…
+```

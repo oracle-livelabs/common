@@ -1,16 +1,12 @@
-# Administration and snapshot review
+# LiveLabs Analytics administration
 
-The dashboard remains a static release. Administration runs as a separate,
-authenticated local service. `/admin` is the sign-in entry point and redirects
-signed-in users to Dashboard management at `/admin/dashboard-management`.
-Dashboard management and the other pages can be bookmarked individually:
-`/admin/dashboard-management`, `/admin/governance`, `/admin/data-merge`,
-`/admin/jenkins`, and `/admin/inventory`, in alphabetical menu order.
-The shared sidebar owns the dashboard return link and Sign out. Saved Jenkins
-reports and their retest lists use the same sidebar. Users settings is withdrawn;
-old bookmarks redirect to Dashboard management. Governance uses tabs for snapshot
-comparisons, the data quality queue, and review decisions. Private APIs and
-assets check the session independently.
+The tenancy dashboard remains a static release. Administration runs as a separate
+authenticated service. `/admin` opens Status settings. Admin navigation contains
+Status settings, Review process, Portfolio inventory, Missing contact, and Jenkins reports. The
+shared sidebar owns the dashboard return link and Sign out. Saved Jenkins reports
+and retest lists use the same sidebar. Status definitions and item assignments are
+saved in `dev/config/dashboard-status-state.json`; the UI does not commit or push
+changes. Private APIs and assets check the session independently.
 
 From the project root:
 
@@ -27,6 +23,28 @@ provide `/api/dashboard-admin-state`. The canonical page source is
 `dashboard/index.html`. Explicitly synchronize legacy entries with
 `python dev/scripts/build-page-entrypoints.py` after reviewing a page change.
 Release builders check these entries and do not regenerate source files.
+
+## Shared Admin access and cleanup reviews
+
+Configure one shared Admin username and password for the team. Anyone with these
+credentials can use all Admin pages. Status settings defines cleanup labels,
+descriptions, priority colors and per-item assignments. Assignments use each
+workshop or sprint's LiveLabs ID and appear in Disable now and the item details.
+Review process defines manual finding types and their fixed P1/P2/P3 priority,
+then assigns findings to individual workshops or sprints. Only Admin can edit
+them; authors see the finding type, priority, location and fix guidance on item
+details. Open manual P1 findings qualify for Disable now, while open P2/P3
+findings contribute to review priority. Jenkins evidence remains read-only.
+Review history records the shared Admin identity, not which person used the
+shared credentials. Item revisions guard against simultaneous edits. Use
+author-safe wording in notes and findings. Credentials and private history are
+excluded from the weekly author projection.
+
+Deploy the GitHub development branch to one shared feature environment with a
+persistent private database. GitHub Pages cannot run the Admin service. Set
+`LIVELABS_ADMIN_STATE_DIR` to the private persistent volume and keep it out of
+source control. Follow [the Monday release instructions](../../deploy/README.md)
+to capture and promote a reviewed static projection.
 
 ## Dashboard content visibility
 
@@ -62,7 +80,7 @@ authenticated request ends the remembered session sooner. Both limits are
 enforced by the server, and logout revokes the session immediately.
 
 Change the password with `python dev/scripts/admin-server.py --configure`.
-This interactive command revokes existing sessions. For a generated initial password
+This interactive command revokes existing main Admin sessions. For a generated initial password
 instead of interactive setup, run
 `python dev/scripts/admin-server.py --initialize-local-account` once. Credentials
 are stored in the project's `.private/admin` folder, excluded by `.gitignore`
@@ -75,16 +93,18 @@ session CSRF token, and sign-in attempts are bounded.
 
 ## Snapshot workflow
 
-Dashboard management stores tag definitions and item assignments in the admin
-database. The public dashboard receives only those tag definitions and assignments;
-private review notes and field edits are not included in that projection.
+Status definitions and assignments are saved to the tracked project file
+`dev/config/dashboard-status-state.json`. Review this file diff and include it in
+the GitHub pull request; the Admin UI does not commit or push changes. Private
+cleanup findings and review history remain in the Admin database. A reviewed
+dashboard snapshot projection includes only status assignments that match public
+workshops or sprints by LiveLabs ID.
+Finding type definitions, item assignments and their revision history are stored
+in the private Admin database.
 
-Data Merge reads saved QA report run summaries from the local
-`../qa-automation/reports/runs` archive and can export the selected Analytics
-inventory snapshot and saved QA run to CSV. This is not a live Jenkins
-connection. Set `LIVELABS_ADMIN_QA_REPORTS_DIR` to the report archive directory
-when the QA automation checkout is stored elsewhere. Merged output remains
-disabled until its matching, duplicate, and conflict rules are chosen.
+Jenkins reports are saved under the private local report archive. The static
+dashboard receives a separately reviewed exact-LiveLabs-ID projection; the
+Admin site no longer imports or applies merged Analytics and Jenkins snapshots.
 
 Use `dev/config/snapshot-source-manifest.example.json` as the input contract;
 replace its date and filenames with the actual incoming exports. Optional
@@ -101,8 +121,10 @@ regenerates Top Performers, writes its file mirror, and produces before/after
 comparison bundles. It retains the actual dates of older Git evidence and marks
 historical governance queues as requiring refreshed evidence. Publish types
 supplied by WMS take precedence; carried classifications are explicitly labelled.
-Import the before/after bundles into administration before promoting files.
-The new source snapshot has not been supplied yet, so preparation has not been run.
+Review the generated before/after bundles locally before promoting files. The
+Admin site no longer provides snapshot import, comparison or quality-review
+pages.
+The active public inventory currently uses WMS data from 2026-11-12 and views data from 2026-11-11. Tags, classifications and GitHub source inventory remain dated 2026-09-28; workshop update evidence is dated 2026-08-14. Check the release manifest and strict preflight before promotion; refreshing WMS and views alone does not refresh the other sources.
 
 1. Capture the current inventory **before** refreshing. This stores the canonical
    record set, source metadata, SHA-256 identity, and calculated Top Performer

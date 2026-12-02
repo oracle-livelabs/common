@@ -12,6 +12,22 @@ FILES = frozenset(('summary.html', 'retest-list.html', 'results.csv', 'finding-r
                    'catalog-results.json', 'summary.md', 'summary.json', 'hub-ui.css'))
 
 
+def _grouped_catalog_identity(catalog, item_id=''):
+    catalog = catalog if isinstance(catalog, dict) else {}
+    ids = {str(value).strip() for field in ('ids', 'duplicate_ids')
+           for value in catalog.get(field, []) if str(value).strip()}
+    if item_id:
+        ids.add(str(item_id).strip())
+    return sorted(ids) if len(ids) > 1 else []
+
+
+def _partial_merge_warning(groups):
+    if not groups:
+        return []
+    return [f"{len(groups)} catalog items group multiple LiveLabs IDs and were excluded from the merge; "
+            "their findings remain in the saved source report but are not assigned to dashboard records."]
+
+
 def normalize_report(payload, *, for_merge=False):
     if not isinstance(payload, dict):
         raise ValueError('Choose a summary JSON or Complete JSON report.')
@@ -19,6 +35,32 @@ def normalize_report(payload, *, for_merge=False):
     if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id) or run_id in ('.', '..'):
         raise ValueError('Report run ID must contain only letters, numbers, dots, colons, underscores or hyphens.')
     if payload.get('schemaVersion') != 2:
+        if not for_merge or not isinstance(payload.get('catalogItems'), list):
+            return payload
+        result = copy.deepcopy(payload)
+        groups = []
+        kept = []
+        for item in result['catalogItems']:
+            catalog = item.get('catalogItem') if isinstance(item, dict) else {}
+            item_id = str(catalog.get('livelabsId') or catalog.get('id') or '') if isinstance(catalog, dict) else ''
+            ids = _grouped_catalog_identity(catalog, item_id)
+            if ids:
+                groups.append({'id': item_id, 'ids': ids})
+            else:
+                kept.append(item)
+        if groups:
+            result['catalogItems'] = kept
+            result['failures'] = [failure for failure in result.get('failures', [])
+                                  if not isinstance(failure, dict)
+                                  or str((failure.get('catalogItem') or {}).get('livelabsId')
+                                         or (failure.get('catalogItem') or {}).get('id') or '') not in {g['id'] for g in groups}]
+            source = result.get('sourceReport') if isinstance(result.get('sourceReport'), dict) else {}
+            warnings = list(source.get('warnings', [])) if isinstance(source.get('warnings'), list) else []
+            source.update(groupedIdentities=groups, excludedGroupedIdentityCount=len(groups),
+                          catalogItemsInSource=len(payload['catalogItems']), catalogItemsInMerged=len(kept),
+                          warnings=warnings + _partial_merge_warning(groups))
+            result['sourceReport'] = source
+            return result
         return payload
     run, items = payload.get('run'), payload.get('items')
     if not isinstance(run, dict) or not isinstance(items, list) or len(items) > 20000:
@@ -37,10 +79,11 @@ def normalize_report(payload, *, for_merge=False):
         if not item_id or key in seen:
             raise ValueError('Report items need unique type and LiveLabs ID pairs.')
         seen.add(key)
-        ids = {str(value) for field in ('ids', 'duplicate_ids') for value in catalog.get(field, [])}
-        ids.add(item_id)
-        if len(ids) > 1:
-            groups.append({'id': item_id, 'ids': sorted(ids)})
+        grouped_ids = _grouped_catalog_identity(catalog, item_id)
+        if grouped_ids:
+            groups.append({'id': item_id, 'ids': grouped_ids})
+            if for_merge:
+                continue
         catalog.update(id=item_id, livelabsId=item_id, type=kind, title=source.get('title') or catalog.get('title', ''),
                        absolute_url=source.get('catalogUrl') or catalog.get('absolute_url', ''))
         row = {key: copy.deepcopy(source[key]) for key in ('status', 'completionState', 'counts', 'sections',
@@ -48,6 +91,8 @@ def normalize_report(payload, *, for_merge=False):
         row.update(key=source.get('key') or f'{kind}:{item_id}', catalogItem=catalog,
                    tests=copy.deepcopy(source.get('checks') or []))
         result['catalogItems'].append(row)
+        if for_merge and grouped_ids:
+            continue
         for evidence in source.get('evidence') or []:
             if not isinstance(evidence, dict):
                 raise ValueError('Recorded evidence must contain objects.')
@@ -56,10 +101,12 @@ def normalize_report(payload, *, for_merge=False):
             # Preserve errors, steps and diagnostic text; the export does not include binary files.
             failure['attachments'] = []
             result['failures'].append(failure)
-    if groups and for_merge:
-        raise ValueError('This export groups multiple LiveLabs IDs. Use the per-ID summary or a reconciled JSON/CSV pair in Data merge; grouped evidence cannot be assigned to each ID.')
     result['sourceReport'] = {'format': 'catalog-results-v2', 'groupedIdentities': groups,
-                              'attachmentsAvailable': False}
+                              'attachmentsAvailable': False,
+                              'catalogItemsInSource': len(items),
+                              'catalogItemsInMerged': len(result['catalogItems']),
+                              'excludedGroupedIdentityCount': len(groups) if for_merge else 0,
+                              'warnings': _partial_merge_warning(groups) if for_merge else []}
     return result
 
 

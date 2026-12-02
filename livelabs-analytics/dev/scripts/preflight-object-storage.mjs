@@ -163,9 +163,9 @@ missingStylesheetRefs.length
   : pass("stylesheet asset resolution", `${new Set(stylesheetRefs).size} font and image reference(s) resolve`);
 const requiredUiMarkers = [
   'data-dashboard-tab="performance"',
-  'data-dashboard-tab="urgent"',
   'data-dashboard-tab="at-risk"',
   'data-dashboard-tab="retirement"',
+  'data-analytics-delivery="static"',
   'class="skip-link"',
   'role="status"',
   'aria-live="polite"',
@@ -190,6 +190,34 @@ if (manifest.jenkins_delivery?.static_overlay_included === true) {
     pass('static Jenkins projection', `${Object.keys(overlay).length} matched items; inventory hash and score validity verified`);
   } catch (error) { fail('static Jenkins projection', error.message); }
 } else blockIfStrict('static Jenkins evidence', 'Saved Jenkins overlay is not included; requires a reviewed export or same-origin API');
+
+if (manifest.cleanup_delivery?.mode === 'reviewed Monday snapshot') {
+  try {
+    const state = readJson(path.join(releaseRoot, 'assets/data/dashboard-state.json'));
+    const delivery = manifest.cleanup_delivery;
+    const publicationTime = new Date(state.cleanupPublishedAt);
+    const parts = new Intl.DateTimeFormat('en', {timeZone:'Europe/Bucharest', year:'numeric', month:'2-digit', day:'2-digit'})
+      .formatToParts(publicationTime);
+    const datePart = key => parts.find(part => part.type === key)?.value;
+    const day = `${datePart('year')}-${datePart('month')}-${datePart('day')}`;
+    if (day !== delivery.publicationDate || new Date(`${day}T00:00:00Z`).getUTCDay() !== 1
+      || !/^[a-f0-9]{64}$/.test(delivery.approvedSha256 || '') || !state.cleanupReview
+      || typeof state.cleanupReview !== 'object' || Array.isArray(state.cleanupReview)
+      || Object.keys(state.cleanupReview).length !== delivery.items) throw new Error('Cleanup date, approval hash or snapshot scope is invalid.');
+    const eligibleIds = new Set(ids);
+    const recordKeys = new Set(['status', 'retirementStatus', 'inReview', 'authorNote', 'tags', 'findings']);
+    const findingKeys = new Set(['id', 'title', 'type', 'priority', 'status', 'description', 'location', 'duplicateJenkinsCode']);
+    for (const [id, item] of Object.entries(state.cleanupReview)) {
+      if (!eligibleIds.has(id) || !item || Object.keys(item).some(key => !recordKeys.has(key)) || !Array.isArray(item.findings)
+        || item.findings.some(finding => !finding || Object.keys(finding).some(key => !findingKeys.has(key)))) {
+        throw new Error('Cleanup projection contains an out-of-scope identity or fields.');
+      }
+    }
+    pass('reviewed Monday cleanup snapshot', `${delivery.items} public records, publication date ${day}`);
+  } catch (error) { fail('reviewed Monday cleanup snapshot', error.message); }
+} else {
+  blockIfStrict('reviewed Monday cleanup snapshot', 'Requires an approved snapshot for Monday production delivery.');
+}
 
 const tableIds = [
   "top-performers-table", "at-risk-table", "retirement-review-table",

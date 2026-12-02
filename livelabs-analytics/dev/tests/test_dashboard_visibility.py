@@ -57,7 +57,7 @@ class DashboardVisibilityTests(unittest.TestCase):
         self.assertFalse(risk.retirement_candidate({'views12m':None,'updated':date(2024,1,1)}))
         self.assertFalse(risk.retirement_candidate({'views12m':0,'updated':None}))
 
-    def test_every_eligible_record_reaches_final_scoring(self):
+    def test_dashboard_fragments_cap_the_eligible_rows(self):
         class TableRows(HTMLParser):
             def __init__(self, target):
                 super().__init__(); self.target=target; self.tables=[]; self.count=0
@@ -72,7 +72,7 @@ class DashboardVisibilityTests(unittest.TestCase):
             expected=sum(row[field] + (row['lifecycle']+row['evidenceQueue'] if field=='retirement' else 0) for row in audit['counts'])
             markup=(ROOT/f'assets/fragments/{fragment}.html').read_text(encoding='utf-8')
             parser=TableRows(table_id);parser.feed(markup)
-            self.assertEqual(parser.count,expected)
+            self.assertEqual(parser.count, min(100, expected))
 
     def test_failed_generation_preserves_policy_and_public_data(self):
         paths=[policy.POLICY_PATH,ROOT/'inventory/data/public_portfolio_inventory.json',ROOT/'assets/fragments/retire-now-content.html']
