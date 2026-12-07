@@ -5,7 +5,7 @@
     --link: #9b5734;
     --border: #d6d2cf;
     --inset: #f7f6f5;
-    --backdrop: #a6c9b5 url("shared/light-bg.webp");
+    --backdrop: #a6c9b5 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/light-bg.png");
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -14,7 +14,7 @@
     --link: #e8b790;
     --border: #625d58;
     --inset: #302e2c;
-    --backdrop: #2b2927 url("shared/dark-bg.webp");
+    --backdrop: #2b2927 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/dark-bg.png");
 }
 * { box-sizing: border-box; }
 body {
