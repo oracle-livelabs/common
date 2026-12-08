@@ -35,13 +35,16 @@ async function readFile(path) {
 function addByline(article, manifest) {
     const author = manifest.author?.trim();
     const date = manifest["publish-date"]?.trim();
-    if (!author && !date) return;
+    const wordsPerMinute = 225;
+    const wordCount = article.innerText.match(/\S+/g)?.length || 0;
+    const minutes = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
 
     const byline = document.createElement("p");
     byline.className = "article-byline";
-    if (author) byline.append("By " + author);
+    if (author) byline.append("By " + author + " · ");
+    byline.append(minutes + " min read");
     if (date) {
-        if (author) byline.append(" · ");
+        byline.append(" · ");
         const published = new Date(date + "T00:00:00Z");
         if (Number.isFinite(published.getTime()) && published.toISOString().slice(0, 10) === date) {
             const time = document.createElement("time");
