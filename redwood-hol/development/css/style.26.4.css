@@ -210,7 +210,7 @@ a:active {
 
 #livelabs {
     content: '';
-    background-image: url("../../img/ll-icon.svg#svgView(viewBox(110,-20,525,525))");
+    background-image: url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/ll-icon.svg#svgView(viewBox(110,-20,525,525))");
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 32px;
