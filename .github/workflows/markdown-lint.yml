@@ -166,3 +166,25 @@ jobs:
       - name: No validation files in PR
         if: steps.changed-files.outputs.any_changed != 'true'
         run: echo "No markdown, index.html, or manifest.json files in this PR."
+
+  html-validation:
+    name: Validate LiveLabs HTML version comment
+    runs-on: ubuntu-latest
+    if: github.repository == 'oracle-livelabs/common'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test HTML validator
+        run: python3 .github/scripts/test-validate-html-version.py
+
+      - name: Check changed workshop launchers
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only -z --diff-filter=AMT "$BASE_SHA" "$GITHUB_SHA" -- \
+            ':(glob)**/index.html' ':(exclude,glob)**/node_modules/**' ':(exclude,glob).github/**' |
+            xargs -0 -r python3 .github/scripts/validate-html-version.py --
