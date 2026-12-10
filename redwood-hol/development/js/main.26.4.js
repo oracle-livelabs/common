@@ -67,61 +67,56 @@ try {
     // Keep the default light theme when storage is unavailable.
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-    // External sites must open outside the workshop frame, without its referrer.
-    document.querySelectorAll('.footer-links a[href]').forEach(function (link) {
-        if (link.origin !== location.origin && ['https:', 'http:'].includes(link.protocol)) {
-            link.target = '_blank';
-            link.relList.add('noopener', 'noreferrer');
-        }
-    });
-    document.querySelectorAll('.footer-links a[data-lbl="copyright"]').forEach(function (link) {
-        link.textContent = "© " + new Date().getFullYear() + " Oracle";
-    });
-});
+// A workshop may load its renderer from a different host than its own index.html.
+const rendererURL = document.currentScript?.src;
+const sharedRenderer = rendererURL && new URL(rendererURL).pathname.match(/^(.*\/redwood-hol\/)(?:development\/)?js\/[^/]+$/);
+const assetRoot = sharedRenderer && ["oracle-livelabs.github.io", "livelabs.oracle.com"].includes(new URL(rendererURL).hostname)
+    ? new URL(sharedRenderer[1], rendererURL)
+    : new URL("https://livelabs.oracle.com/cdn/common/redwood-hol/");
 
-var showdown = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/showdown.min.js";
-var highlight = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/highlight.min.js";
-var freesqlEmbedLoader = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/freesql-embed-loader.min.js";
+var showdown = new URL("js/showdown.min.js", assetRoot).href;
+var highlight = new URL("js/highlight.min.js", assetRoot).href;
+var freesqlEmbedLoader = new URL("js/freesql-embed-loader.min.js", assetRoot).href;
+const related_path = new URL("../related/", assetRoot).href;
+const translationImageBase = sharedRenderer ? new URL(sharedRenderer[1] + "img/", rendererURL).href : new URL("img/", assetRoot).href;
 
-/**
- * Resolve the currently loaded main script URL.
- * Supports both versioned and minified file names.
- * @returns {string}
- */
-function resolveCurrentMainScriptSource() {
-    if (document.currentScript && document.currentScript.src) {
-        return document.currentScript.src;
+function loadWorkshopHeadAssets() {
+    const styles = document.querySelectorAll('link[rel~="stylesheet"][href]');
+    const hasWorkshopStyle = Array.from(styles).some(link =>
+        /\/style\.26(?:\.4)?(?:\.min)?\.css$/.test(new URL(link.href).pathname)
+    );
+    if (!hasWorkshopStyle) {
+        const href = new URL("css/style.26.min.css", assetRoot).href;
+        document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
     }
-
-    let scripts = document.getElementsByTagName("script");
-    let mainPattern = /\/main(?:\.[0-9.]+)?(?:\.min)?\.js(?:[?#].*)?$/;
-
-    for (let index = scripts.length - 1; index >= 0; index -= 1) {
-        let src = scripts[index].src || "";
-        if (mainPattern.test(src)) {
-            return src;
-        }
+    if (!document.querySelector('link[rel~="icon"][href]')) {
+        const href = new URL("img/favicon.ico", assetRoot).href;
+        document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href }));
     }
-
-    return "";
 }
 
-
-/** @constant {string} Base path for related workshops content */
-const related_path = "https://livelabs.oracle.com/cdn/common/related/";
-
-// Resolve shared images from the renderer, even when the workshop is in another repository.
-const cdnImageBase = "https://livelabs.oracle.com/cdn/common/redwood-hol/img/";
-function getTranslationImageBase(src) {
-    if (!src) return cdnImageBase;
-    const url = new URL(src);
-    const sharedRoot = url.pathname.match(/^(.*\/redwood-hol\/)(?:development\/)?js\/main\.26\.4\.js$/);
-    return sharedRoot ? new URL(sharedRoot[1] + "img/", url).href : cdnImageBase;
+// Older templates may declare their own stylesheet or icon after the renderer.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadWorkshopHeadAssets, { once: true });
+} else {
+    loadWorkshopHeadAssets();
 }
-const translationImageBase = getTranslationImageBase(document.currentScript?.src);
 
-let main = function () {
+function loadWorkshopScript(filename) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = new URL("js/" + filename, assetRoot).href;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Could not load " + script.src));
+        document.head.append(script);
+    });
+}
+
+async function startWorkshop() {
+    // Older workshop templates already load one or both libraries.
+    if (!window.jQuery) await loadWorkshopScript("jquery-1.11.0.min.js");
+    if (!window.jQuery.widget) await loadWorkshopScript("jquery-ui-1.10.4.custom.js");
+
     // Internal configuration
     let manifestFileName = "manifest.json";
     let expandText = "Expand All Tasks";
@@ -181,6 +176,17 @@ let main = function () {
      * ============================================
      */
     $(document).ready(function () {
+        // External sites must open outside the workshop frame, without its referrer.
+        document.querySelectorAll('.footer-links a[href]').forEach(function (link) {
+            if (link.origin !== location.origin && ['https:', 'http:'].includes(link.protocol)) {
+                link.target = '_blank';
+                link.relList.add('noopener', 'noreferrer');
+            }
+        });
+        document.querySelectorAll('.footer-links a[data-lbl="copyright"]').forEach(function (link) {
+            link.textContent = "© " + new Date().getFullYear() + " Oracle";
+        });
+
         let manifestFileContent;
         if (getParam("manifest")) {
             manifestFileName = getParam("manifest");
@@ -2686,7 +2692,17 @@ let main = function () {
         }
     }
 
-}();
+}
+
+startWorkshop().catch(error => {
+    console.error("LiveLabs could not start the workshop.", error);
+    const showError = () => {
+        const content = document.getElementById("module-content");
+        if (content) content.textContent = "The workshop could not load. Refresh the page to try again.";
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showError, { once: true });
+    else showError();
+});
 
 /**
  * Global function to check quiz answers
