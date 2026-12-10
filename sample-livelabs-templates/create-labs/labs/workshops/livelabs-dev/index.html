@@ -11,11 +11,11 @@
     <meta name="description" content="Oracle LiveLabs gives you access to Oracle's products to run a wide variety of labs and workshops; allowing you to experience our best technology, live!">
     <title>Oracle LiveLabs</title>
 
-    <script src="https://livelabs.oracle.com/cdn/common/redwood-hol/js/jquery-1.11.0.min.js"></script>
-    <script src="https://livelabs.oracle.com/cdn/common/redwood-hol/js/jquery-ui-1.10.4.custom.js"></script>
-    <link rel="stylesheet" href="https://livelabs.oracle.com/cdn/common/redwood-hol/css/style.26.min.css">
-    <script src="https://livelabs.oracle.com/cdn/common/redwood-hol/js/main.26.min.js"></script>
-    <link rel="shortcut icon" href="https://livelabs.oracle.com/cdn/common/redwood-hol/img/favicon.ico" />
+    <script>
+        const usePages = location.hostname.endsWith(".github.io");
+        const sharedRoot = (usePages ? "https://oracle-livelabs.github.io" : "https://livelabs.oracle.com/cdn") + "/common/redwood-hol/";
+        document.head.append(Object.assign(document.createElement("script"), { src: sharedRoot + "js/main.26.min.js" }));
+    </script>
     
 </head>
 

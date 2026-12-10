@@ -52,7 +52,7 @@ body::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: #A6C9B5 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/light-bg.webp") center / cover no-repeat;
+    background: #A6C9B5 url("../../img/light-bg.webp") center / cover no-repeat;
 }
 
 body {
@@ -2431,7 +2431,7 @@ html[data-theme="dark"] body {
 }
 
 html[data-theme="dark"] body::before {
-    background: #2B2927 url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/dark-bg.webp") center / cover no-repeat;
+    background: #2B2927 url("../../img/dark-bg.webp") center / cover no-repeat;
 }
 
 html[data-theme="dark"] #module-content {
