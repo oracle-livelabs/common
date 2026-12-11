@@ -80,7 +80,7 @@ var freesqlEmbedLoader = new URL("js/freesql-embed-loader.min.js", assetRoot).hr
 const related_path = new URL("../related/", assetRoot).href;
 const translationImageBase = sharedRenderer ? new URL(sharedRenderer[1] + "img/", rendererURL).href : new URL("img/", assetRoot).href;
 
-function loadWorkshopHeadAssets() {
+function loadWorkshopStylesheet() {
     const styles = document.querySelectorAll('link[rel~="stylesheet"][href]');
     const hasWorkshopStyle = Array.from(styles).some(link =>
         /\/style\.26(?:\.4)?(?:\.min)?\.css$/.test(new URL(link.href).pathname)
@@ -89,17 +89,27 @@ function loadWorkshopHeadAssets() {
         const href = new URL("css/style.26.min.css", assetRoot).href;
         document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
     }
+}
+
+function loadWorkshopIcon() {
     if (!document.querySelector('link[rel~="icon"][href]')) {
         const href = new URL("img/favicon.ico", assetRoot).href;
         document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href }));
     }
 }
 
-// Older templates may declare their own stylesheet or icon after the renderer.
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", loadWorkshopHeadAssets, { once: true });
+// The main-only template injects an async script. Start its CSS alongside jQuery.
+// Older parser-blocking templates can declare a custom 26.4 stylesheet after main.
+if (document.readyState === "loading" && document.currentScript?.async === false) {
+    document.addEventListener("DOMContentLoaded", loadWorkshopStylesheet, { once: true });
 } else {
-    loadWorkshopHeadAssets();
+    loadWorkshopStylesheet();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadWorkshopIcon, { once: true });
+} else {
+    loadWorkshopIcon();
 }
 
 function loadWorkshopScript(filename) {
@@ -115,10 +125,14 @@ function loadWorkshopScript(filename) {
 async function startWorkshop() {
     // Older workshop templates already load one or both libraries.
     if (!window.jQuery) await loadWorkshopScript("jquery-1.11.0.min.js");
+    const customManifest = new URLSearchParams(location.search).get("manifest");
+    const manifestFileName = customManifest || "manifest.json";
+    const manifestPath = manifestFileName.split(/[?#]/, 1)[0];
+    const manifestDirectory = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
+    const manifestRequest = $.getJSON(manifestFileName);
     if (!window.jQuery.widget) await loadWorkshopScript("jquery-ui-1.10.4.custom.js");
 
     // Internal configuration
-    let manifestFileName = "manifest.json";
     let expandText = "Expand All Tasks";
     let collapseText = "Collapse All Tasks";
 
@@ -188,9 +202,6 @@ async function startWorkshop() {
         });
 
         let manifestFileContent;
-        if (getParam("manifest")) {
-            manifestFileName = getParam("manifest");
-        }
 
         let freeSqlLoaderReady = $.Deferred();
         $.getScript(freesqlEmbedLoader, function () {
@@ -205,17 +216,17 @@ async function startWorkshop() {
             $.getScript(showdown, function () {
                 console.log("Showdown library loaded!");
             }),
-            $.getJSON(manifestFileName, function (manifestFile) {
+            manifestRequest.done(function (manifestFile) {
                 if (manifestFile.workshoptitle !== undefined) { // if manifest file contains a field for workshop title
                     document.getElementsByClassName("hol-Header-logo")[0].innerText = manifestFile.workshoptitle; // set title in the HTML output (DBDOC-2392)
                 }
                 console.log("Manifest file loaded!");
 
 
-                if (getParam("manifest")) {
+                if (customManifest) {
                     $(manifestFile.tutorials).each(function () {
                         if ($(this)[0].filename.indexOf("http") == -1 && $(this)[0].filename[0] !== "/") {
-                            $(this)[0].filename = manifestFileName.substring(0, manifestFileName.lastIndexOf("/") + 1) + $(this)[0].filename;
+                            $(this)[0].filename = manifestDirectory + $(this)[0].filename;
                         }
                     });
                 }
@@ -228,7 +239,7 @@ async function startWorkshop() {
                     let include_fname = manifestFile.include[short_name];
 
                     if (include_fname.indexOf("http") === -1 && include_fname[0] !== "/") { // If the link is relative
-                        include_fname = manifestFileName.substring(0, manifestFileName.lastIndexOf("/") + 1) + include_fname;
+                        include_fname = manifestDirectory + include_fname;
                     }
 
                     // Modify include_fname based on the current domain
@@ -286,9 +297,9 @@ async function startWorkshop() {
             let selectedTutorial = setupTutorialNav(manifestFileContent); //populate side navigation based on content in the manifestFile            
             let articleElement = document.createElement('article'); //creating an article that would contain MD to HTML converted content
 
-            loadTutorial(articleElement, selectedTutorial, manifestFileContent, toggleTutorialNav);
-
-            prepareToc(manifestFileContent);
+            const selectedMarkdown = $.get(tutorialPath(selectedTutorial.filename));
+            loadTutorial(articleElement, selectedTutorial, manifestFileContent, selectedMarkdown, toggleTutorialNav);
+            prepareToc(manifestFileContent, selectedTutorial, selectedMarkdown);
             setupRelatedSection(manifestFileContent);
 
             setTimeout(function () {
@@ -455,29 +466,25 @@ async function startWorkshop() {
      * ============================================
      */
 
+    function tutorialPath(filename) {
+        if (filename.startsWith("/")) {
+            if (currentDomain.includes("livelabs.oracle.com")) return "/cdn/" + filename.replace(/^\/+/, "");
+            if (currentDomain.includes("apexapps-stage.oracle.com")) return "/livelabs/cdn/" + filename.replace(/^\/+/, "");
+        }
+        return filename;
+    }
+
     /**
      * Loads and renders a tutorial from markdown
      * @param {HTMLElement} articleElement - Container for rendered content
      * @param {Object} selectedTutorial - Tutorial object from manifest
      * @param {Object} manifestFileContent - Full manifest configuration
+     * @param {jqXHR} selectedMarkdown - Raw Markdown request shared with the sidebar
      * @param {Function} [callbackFunc=null] - Optional callback after load
      */
-    const loadTutorial = function (articleElement, selectedTutorial, manifestFileContent, callbackFunc = null) {
-        let tut_fname;
-
-        // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
-        // console.log("Current domain:", currentDomain);
-
-        // Modify tut_fname based on the current domain
-        if (selectedTutorial.filename.startsWith("/") && currentDomain.includes("livelabs.oracle.com")) {
-            tut_fname = "/cdn/" + selectedTutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-        } else if (selectedTutorial.filename.startsWith("/") && currentDomain.includes("apexapps-stage.oracle.com")) {
-            tut_fname = "/livelabs/cdn/" + selectedTutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-        } else {
-            tut_fname = selectedTutorial.filename;
-        }
-
-        $.get(tut_fname, function (markdownContent) { //reading MD file in the manifest and storing content in markdownContent variable
+    const loadTutorial = function (articleElement, selectedTutorial, manifestFileContent, selectedMarkdown, callbackFunc = null) {
+        const tut_fname = tutorialPath(selectedTutorial.filename);
+        selectedMarkdown.done(function (markdownContent) {
             console.log(tut_fname + " loaded!");
 
             if (selectedTutorial.filename == 'preview' && markdownContent == "None") {
@@ -1306,29 +1313,19 @@ async function startWorkshop() {
             }
         }
     }
-    let prepareToc = function (manifestFileContent) {
+    let prepareToc = function (manifestFileContent, selectedTutorial, selectedMarkdown) {
         let h2_regex = new RegExp(/^##\s(.+)*/gm);
-        let h2s_list = [];
         let matches;
-        let tut_fname;
-
-        // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
 
         $(manifestFileContent.tutorials).each(function (i, tutorial) {
             let ul;
             let div = document.createElement('div');
             $(div).attr('id', 'toc' + i).addClass('toc');
 
-            // Modify tut_fname based on the current domain
-            if (tutorial.filename.startsWith("/") && currentDomain.includes("livelabs.oracle.com")) {
-                tut_fname = "/cdn/" + tutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-            } else if (tutorial.filename.startsWith("/") && currentDomain.includes("apexapps-stage.oracle.com")) {
-                tut_fname = "/livelabs/cdn/" + tutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-            } else {
-                tut_fname = tutorial.filename;
-            }
-
-            $.get(tut_fname, function (markdownContent) { //reading MD file in the manifest and storing content in markdownContent variable
+            const markdownRequest = tutorial.filename === selectedTutorial.filename
+                ? selectedMarkdown
+                : $.get(tutorialPath(tutorial.filename));
+            markdownRequest.done(function (markdownContent) {
                 if (tutorial.filename == 'preview' && markdownContent == "None") {
                     markdownContent = window.localStorage.getItem("mdValue");
                 }
@@ -1355,7 +1352,7 @@ async function startWorkshop() {
                         $(ul).each(function () {
                             if (tutorial !== selectTutorial(manifestFileContent)) {
                                 let li = $(this).find('li')[0];
-                                $(li).wrapInner('<a href="' + unescape(setParam(window.location.href, queryParam, getMDFileName(tutorial.filename))) + '#' + $(li).attr('data-unique') + '"></a>');
+                                $(li).wrapInner('<a href="' + setParam(window.location.href, queryParam, getMDFileName(tutorial.filename)) + '#' + $(li).attr('data-unique') + '"></a>');
                             }
                         });
                         $(ul).appendTo(div);
@@ -1440,7 +1437,7 @@ async function startWorkshop() {
                 $(this).attr('id', getLabNavID(file_name));
                 //The title specified in the manifest appears in the side nav as navigation
                 // $(this).text(tutorial.title).wrapInner("<span></span>");
-                $(this).text(tutorial.title).wrapInner("<a href=\"" + unescape(setParam(window.location.href, queryParam, getMDFileName(tutorial.filename))) + "\"><div></div></a>");
+                $(this).text(tutorial.title).wrapInner("<a href=\"" + setParam(window.location.href, queryParam, getMDFileName(tutorial.filename)) + "\"><div></div></a>");
                 $(this).appendTo(ul);
 
                 /* for accessibility */
@@ -1530,7 +1527,7 @@ async function startWorkshop() {
     let changeTutorial = function (file_name, anchor = "") {
 
         if (anchor !== "") anchor = '#' + anchor;
-        location.href = unescape(setParam(window.location.href, queryParam, file_name) + anchor);
+        location.href = setParam(window.location.href, queryParam, file_name) + anchor;
     }
 
     /*the following function changes the path of images as per the path of the MD file.
@@ -2332,7 +2329,7 @@ async function startWorkshop() {
      * @param {string} paramName - The parameter name to retrieve
      * @returns {string|boolean} The parameter value or false if not found
      */
-    const getParam = function (paramName) {
+    function getParam(paramName) {
         const params = window.location.search.substring(1).split('&');
         for (let i = 0; i < params.length; i++) {
             if (params[i].split('=')[0] == paramName) {
@@ -2387,10 +2384,10 @@ async function startWorkshop() {
 
         $('.hol-Footer-leftLink, .hol-Footer-rightLink').removeClass('show').addClass('hide').removeAttr('href');
         if (next_page !== undefined) {
-            $('.hol-Footer-rightLink').removeClass('hide').addClass('show').attr({ 'href': unescape(setParam(window.location.href, queryParam, getMDFileName(next_page.filename))), 'title': 'Next' });
+            $('.hol-Footer-rightLink').removeClass('hide').addClass('show').attr({ 'href': setParam(window.location.href, queryParam, getMDFileName(next_page.filename)), 'title': 'Next' });
         }
         if (prev_page !== undefined) {
-            $('.hol-Footer-leftLink').removeClass('hide').addClass('show').attr({ 'href': unescape(setParam(window.location.href, queryParam, getMDFileName(prev_page.filename))), 'title': 'Back' });
+            $('.hol-Footer-leftLink').removeClass('hide').addClass('show').attr({ 'href': setParam(window.location.href, queryParam, getMDFileName(prev_page.filename)), 'title': 'Back' });
         }
         return articleElement;
     }
