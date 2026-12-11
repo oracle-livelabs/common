@@ -75,8 +75,6 @@ const assetRoot = sharedRenderer && ["oracle-livelabs.github.io", "livelabs.orac
     : new URL("https://livelabs.oracle.com/cdn/common/redwood-hol/");
 
 var showdown = new URL("js/showdown.min.js", assetRoot).href;
-var highlight = new URL("js/highlight.min.js", assetRoot).href;
-var freesqlEmbedLoader = new URL("js/freesql-embed-loader.min.js", assetRoot).href;
 const related_path = new URL("../related/", assetRoot).href;
 const translationImageBase = sharedRenderer ? new URL(sharedRenderer[1] + "img/", rendererURL).href : new URL("img/", assetRoot).href;
 
@@ -129,22 +127,36 @@ async function startWorkshop() {
     const manifestFileName = customManifest || "manifest.json";
     const manifestPath = manifestFileName.split(/[?#]/, 1)[0];
     const manifestDirectory = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
-    const manifestRequest = $.getJSON(manifestFileName);
+    /** @constant {string} Current domain origin */
+    const currentDomain = window.location.origin;
+
+    /** @constant {string} Query parameter name for lab selection */
+    const queryParam = "lab";
+
+    let prefetchedTutorial;
+    let markdownRequest;
+    const manifestRequest = $.getJSON(manifestFileName).done(function (manifest) {
+        if (customManifest) {
+            for (const tutorial of manifest.tutorials) {
+                if (!tutorial.filename.includes("http") && !tutorial.filename.startsWith("/")) {
+                    tutorial.filename = manifestDirectory + tutorial.filename;
+                }
+            }
+        }
+        const lab = getParam(queryParam);
+        const index = findTutorialIndex(manifest.tutorials, lab);
+        // Legacy title links are resolved by navigation after the sidebar is ready.
+        prefetchedTutorial = lab ? manifest.tutorials[index] : manifest.tutorials[0];
+        if (prefetchedTutorial) markdownRequest = $.get(tutorialPath(prefetchedTutorial.filename));
+    });
     if (!window.jQuery.widget) await loadWorkshopScript("jquery-ui-1.10.4.custom.js");
 
     // Internal configuration
     let expandText = "Expand All Tasks";
     let collapseText = "Collapse All Tasks";
 
-    /** @constant {string} Current domain origin */
-    const currentDomain = window.location.origin;
-    console.log("Current domain:", currentDomain);
-
     /** @constant {string} Text displayed on copy buttons */
     const copyButtonText = "Copy";
-
-    /** @constant {string} Query parameter name for lab selection */
-    const queryParam = "lab";
 
     /** @constant {Array<Object>} UTM tracking parameter configurations */
     const utmParams = [
@@ -203,36 +215,17 @@ async function startWorkshop() {
 
         let manifestFileContent;
 
-        let freeSqlLoaderReady = $.Deferred();
-        $.getScript(freesqlEmbedLoader, function () {
-            console.log("FreeSQL embed loader loaded!");
-            freeSqlLoaderReady.resolve();
-        }).fail(function (_jqXHR, _settings, exception) {
-            console.warn("FreeSQL embed loader failed to load from " + freesqlEmbedLoader + ".", exception);
-            freeSqlLoaderReady.resolve();
-        });
-
         $.when(
             $.getScript(showdown, function () {
                 console.log("Showdown library loaded!");
             }),
-            manifestRequest.done(function (manifestFile) {
+            manifestRequest.then(function (manifestFile) {
+                const dependencies = [];
                 if (manifestFile.workshoptitle !== undefined) { // if manifest file contains a field for workshop title
                     document.getElementsByClassName("hol-Header-logo")[0].innerText = manifestFile.workshoptitle; // set title in the HTML output (DBDOC-2392)
                 }
                 console.log("Manifest file loaded!");
 
-
-                if (customManifest) {
-                    $(manifestFile.tutorials).each(function () {
-                        if ($(this)[0].filename.indexOf("http") == -1 && $(this)[0].filename[0] !== "/") {
-                            $(this)[0].filename = manifestDirectory + $(this)[0].filename;
-                        }
-                    });
-                }
-
-                // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
-                // console.log("Current domain:", currentDomain);
 
                 // Added for include feature: [DBDOC-2434] Include any file inside of Markdown before rendering
                 for (let short_name in manifestFile.include) {
@@ -251,14 +244,14 @@ async function startWorkshop() {
 
                     console.log("Fetching:", include_fname);
 
-                    $.get(include_fname, function (included_file_content) {
+                    dependencies.push($.get(include_fname, function (included_file_content) {
                         manifestFile.include[short_name] = {
                             'path': include_fname,
                             'content': included_file_content
                         };
                     }).fail(function () {
                         console.error("Failed to load:", include_fname);
-                    });
+                    }));
                 }
 
                 if (manifestFile.variables) {
@@ -277,27 +270,32 @@ async function startWorkshop() {
                         }
                         console.log("Variables:" , include_fname);
 
-                        $.getJSON(include_fname, function (variables) {
+                        dependencies.push($.getJSON(include_fname, function (variables) {
                             if (!manifestFile['variable_values']) {
                                 manifestFile['variable_values'] = {};
                             }
                             $.extend(manifestFile['variable_values'], variables);
-                        });
+                        }));
                     })
                 }
 
-                manifest_global = manifestFileContent = manifestFile; //reading the manifest file and storing content in manifestFileContent variable                
-            }),
-            $.getScript(highlight, function () {
-                console.log("Highlight.js loaded!");
-            }),
-            freeSqlLoaderReady.promise()
+                manifest_global = manifestFileContent = manifestFile;
+                // Rendering may now find the Markdown already downloaded.
+                if (dependencies.length) {
+                    const ready = $.Deferred();
+                    Promise.allSettled(dependencies).then(() => ready.resolve());
+                    return ready.promise();
+                }
+            })
         ).done(function () {
             init();
             let selectedTutorial = setupTutorialNav(manifestFileContent); //populate side navigation based on content in the manifestFile            
             let articleElement = document.createElement('article'); //creating an article that would contain MD to HTML converted content
 
-            const selectedMarkdown = $.get(tutorialPath(selectedTutorial.filename));
+            if (!selectedTutorial) return; // A legacy title link is redirecting.
+            const selectedMarkdown = selectedTutorial === prefetchedTutorial
+                ? markdownRequest
+                : $.get(tutorialPath(selectedTutorial.filename));
             loadTutorial(articleElement, selectedTutorial, manifestFileContent, selectedMarkdown, toggleTutorialNav);
             prepareToc(manifestFileContent, selectedTutorial, selectedMarkdown);
             setupRelatedSection(manifestFileContent);
@@ -564,10 +562,10 @@ async function startWorkshop() {
                 articleElement = enableForceDownload(articleElement); // enables the force download feature (?download=1 must be mentioned at the end of the URL)
                 articleElement = injectUtmParams(articleElement);
                 articleElement = showTabs(articleElement, selectedTutorial.type, switchType); //show type options as tabs (DBDOC-2455)
-                articleElement = highlightCodeBlock(articleElement); // highlights the code in the codeblock (DBDOC-2494)
                 articleElement = addModalWindow(articleElement); // add modal window so that images open in full screen when clicked (DBDOC-2575)
                 if (getParam("qa") == "true")
                     articleElement = performQA(articleElement, markdownContent, manifestFileContent);
+                enableLabFeatures(articleElement);
                 if (!articleElement.isConnected) $("main").html(articleElement);
                 //FOllowing code will make sure that landmarks have a unique title (LLAPEX-401)
                 document.getElementsByTagName("header")[0].setAttribute("title", "livelabs header");
@@ -1099,12 +1097,45 @@ async function startWorkshop() {
         return article;
     }
 
-    // DBDOC-2494: added for syntax highlight feature. The syntax highlight feature uses the highlight.js plugin.
-    let highlightCodeBlock = function (articleElement) {
-        $(articleElement).find('pre:not(.nohighlighting) code').each(function (_, block) {
-            hljs.highlightBlock(block);
-        });
-        return articleElement;
+    let highlightReady;
+    let freeSqlReady;
+    function enableLabFeatures(article) {
+        const blocks = article.querySelectorAll('pre:not(.nohighlighting) code');
+        if (blocks.length) {
+            if (!highlightReady) {
+                highlightReady = window.hljs ? Promise.resolve() : loadWorkshopScript("highlight.min.js");
+            }
+            highlightReady.then(() => {
+                for (const block of blocks) {
+                    if (block.isConnected) window.hljs.highlightBlock(block);
+                }
+            }).catch(error => {
+                highlightReady = undefined;
+                console.warn("Code highlighting unavailable.", error);
+            });
+        }
+
+        const frames = article.querySelectorAll('iframe[data-freesql-src], iframe[src*="freesql.com/embedded"], iframe[id="live-sql-embedded"]');
+        if (frames.length) {
+            // Keep pasted iframe URLs dormant until the loader can queue visible editors.
+            const pasted = [];
+            for (const frame of frames) {
+                const src = frame.getAttribute("src");
+                if (src && src.includes("freesql.com/embedded")) {
+                    frame.dataset.freesqlSrc = src;
+                    frame.removeAttribute("src");
+                    pasted.push(frame);
+                }
+            }
+            if (!freeSqlReady) freeSqlReady = loadWorkshopScript("freesql-embed-loader.min.js");
+            freeSqlReady.catch(error => {
+                freeSqlReady = undefined;
+                console.warn("FreeSQL embed loader unavailable.", error);
+                for (const frame of pasted) {
+                    if (frame.isConnected) frame.src = frame.dataset.freesqlSrc;
+                }
+            });
+        }
     }
 
     // DBDOC-2449: added for force download feature. To force download a file referenced in the link, append '?download=1' to the link.
@@ -1314,54 +1345,50 @@ async function startWorkshop() {
         }
     }
     let prepareToc = function (manifestFileContent, selectedTutorial, selectedMarkdown) {
-        let h2_regex = new RegExp(/^##\s(.+)*/gm);
-        let matches;
+        const labItems = $('#leftNav-toc > .hol-Nav-list > li');
+        manifestFileContent.tutorials.forEach(function (tutorial, i) {
+            const selected = tutorial === selectedTutorial;
+            const item = labItems.eq(i);
+            const toc = $('<div>').attr('id', 'toc' + i).addClass('toc').toggle(selected);
+            const arrow = $('<div>').addClass('arrow').text(selected ? '-' : '+');
+            item.append(toc).wrapInner('<div></div>').children().prepend(arrow);
 
-        $(manifestFileContent.tutorials).each(function (i, tutorial) {
-            let ul;
-            let div = document.createElement('div');
-            $(div).attr('id', 'toc' + i).addClass('toc');
-
-            const markdownRequest = tutorial.filename === selectedTutorial.filename
-                ? selectedMarkdown
-                : $.get(tutorialPath(tutorial.filename));
-            markdownRequest.done(function (markdownContent) {
-                if (tutorial.filename == 'preview' && markdownContent == "None") {
-                    markdownContent = window.localStorage.getItem("mdValue");
-                }
-                markdownContent = include(markdownContent, manifestFileContent.include);
-                markdownContent = singlesource(markdownContent, tutorial.type);
-
-                do {
-                    matches = h2_regex.exec(markdownContent);
-
-                    if (matches !== null) {
-                        ul = document.createElement('ul');
-                        $(ul).append($(document.createElement('li')).addClass('toc-item').text(matches[1].replace(/\**/g, '').replace(/\##/g, '')).attr('data-unique', alphaNumOnly(matches[1])));
-                        $(ul).click(function () {
-                            if ($(this).parent().parent().parent().hasClass('selected')) {
-                                location.hash = alphaNumOnly($(this).text());
-                                expandSectionBasedOnHash($(this).find('li').attr('data-unique'));
-                            } else {
-                                changeTutorial(getMDFileName(tutorial.filename), alphaNumOnly($(this).text()));
-                            }
-
-                        });
-
-                        // fix added for LLAPEX-400
-                        $(ul).each(function () {
-                            if (tutorial !== selectTutorial(manifestFileContent)) {
-                                let li = $(this).find('li')[0];
-                                $(li).wrapInner('<a href="' + setParam(window.location.href, queryParam, getMDFileName(tutorial.filename)) + '#' + $(li).attr('data-unique') + '"></a>');
-                            }
-                        });
-                        $(ul).appendTo(div);
+            let request;
+            function loadHeadings() {
+                if (request) return;
+                request = selected ? selectedMarkdown : $.get(tutorialPath(tutorial.filename));
+                request.done(function (markdown) {
+                    if (tutorial.filename === 'preview' && markdown === "None") {
+                        markdown = window.localStorage.getItem("mdValue");
                     }
-                } while (matches);
+                    markdown = singlesource(include(markdown, manifestFileContent.include), tutorial.type);
+                    for (const match of markdown.matchAll(/^##\s(.+)/gm)) {
+                        const id = alphaNumOnly(match[1]);
+                        const title = match[1].replace(/\*/g, '').replace(/##/g, '');
+                        const heading = $('<li>').addClass('toc-item').attr('data-unique', id);
+                        if (selected) {
+                            heading.text(title).click(function () {
+                                location.hash = id;
+                                expandSectionBasedOnHash(id);
+                            });
+                        } else {
+                            const href = setParam(location.href, queryParam, getMDFileName(tutorial.filename)) + '#' + id;
+                            $('<a>').attr('href', href).text(title).appendTo(heading);
+                        }
+                        $('<ul>').append(heading).appendTo(toc);
+                    }
+                }).fail(function () {
+                    request = null; // Retry the next time this lab is expanded.
+                });
+            }
 
+            // Let heading links navigate to their anchors without invoking the lab row.
+            toc.on('click keydown', function (event) { event.stopPropagation(); });
+            arrow.click(function () {
+                arrowClick.call(this);
+                if ($(this).text() === '-') loadHeadings();
             });
-
-            $('.hol-Nav-list li')[i].append(div);
+            if (selected) loadHeadings();
         });
 
         setTimeout(function () {
@@ -1369,14 +1396,6 @@ async function startWorkshop() {
             if (anchorItem.length !== 0)
                 $(anchorItem)[0].click();
         }, 1000);
-        $(".hol-Nav-list>li").wrapInner("<div></div>")
-
-        $(".hol-Nav-list>li>div").prepend($(document.createElement('div')).addClass('arrow').text('+'));
-
-        $('.hol-Nav-list > li > div .arrow').click(arrowClick);
-
-        $('.selected div.arrow').text('-');
-        $('.hol-Nav-list > li:not(.selected) .toc').hide();
 
     }
 
@@ -1456,7 +1475,11 @@ async function startWorkshop() {
         return selectTutorial(manifestFileContent);
     }
 
-    let getMDFileName = function (file_name) {
+    function findTutorialIndex(tutorials, lab) {
+        return tutorials.findIndex(tutorial => getMDFileName(tutorial.filename) === lab);
+    }
+
+    function getMDFileName(file_name) {
         return file_name.split('/')[file_name.split('/').length - 1].replace('.md', '');
     }
 
@@ -1473,10 +1496,8 @@ async function startWorkshop() {
         if (position === 2) return manifestFileContent.tutorials[manifestFileContent.tutorials.length - 1];
 
         //find which tutorial in the manifest file is selected
-        for (var i = 0; i < manifestFileContent.tutorials.length; i++) {
-            if (getParam(queryParam) === getMDFileName(manifestFileContent.tutorials[i].filename))
-                return manifestFileContent.tutorials[i + position];
-        }
+        const index = findTutorialIndex(manifestFileContent.tutorials, getParam(queryParam));
+        if (index !== -1) return manifestFileContent.tutorials[index + position];
 
         // if old link style URL is used (for example: ?labs=short-tutorial-title)
         // remove this condition after old style link is removed
