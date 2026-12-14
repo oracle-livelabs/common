@@ -85,15 +85,25 @@ for file in "${FILES[@]}"; do
     basename_lower=$(printf '%s' "$basename_file" | tr '[:upper:]' '[:lower:]')
 
     if [ "$basename_lower" = "index.html" ] || [ "$basename_lower" = "manifest.json" ]; then
-        legacy_url_lines=$(grep -Ein 'oracle-livelabs\.github\.io' "$file" || true)
-        if [ -n "$legacy_url_lines" ]; then
-            while IFS= read -r legacy_line; do
-                [ -z "$legacy_line" ] && continue
-                legacy_lineno=${legacy_line%%:*}
-                log_error "$file (line $legacy_lineno): Found legacy URL 'oracle-livelabs.github.io'. Replace it with 'livelabs.oracle.com/cdn'."
-                ((FILE_ERRORS++))
-            done <<< "$legacy_url_lines"
-        fi
+        while IFS= read -r legacy_lineno; do
+            log_error "$file (line $legacy_lineno): Found legacy URL 'oracle-livelabs.github.io'. Replace it with 'livelabs.oracle.com/cdn'."
+            ((FILE_ERRORS++))
+        done < <(awk -v filename="$basename_lower" '
+            BEGIN {
+                pages = "[\"\047]https://oracle-livelabs[.]github[.]io[\"\047]"
+                cdn = "[\"\047]https://livelabs[.]oracle[.]com/cdn[\"\047]"
+                space = "[[:space:]]*"
+                launcher_choice = "[(]" space "usePages" space "[?]" space pages space ":" space cdn space "[)]"
+            }
+            {
+                line = $0
+                # The launcher selects the Pages origin for Pages and the CDN elsewhere.
+                if (filename == "index.html") {
+                    gsub(launcher_choice, "", line)
+                }
+                if (tolower(line) ~ /oracle-livelabs\.github\.io/) print NR
+            }
+        ' "$file")
 
         if [ $FILE_ERRORS -eq 0 ]; then
             log_success "$file passed all required checks"
