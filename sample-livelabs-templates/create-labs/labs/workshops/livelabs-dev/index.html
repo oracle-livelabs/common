@@ -15,6 +15,11 @@
     <script>
         const usePages = location.hostname.endsWith(".github.io");
         const sharedRoot = (usePages ? "https://oracle-livelabs.github.io" : "https://livelabs.oracle.com/cdn") + "/common/redwood-hol/";
+        const style = document.createElement("link");
+        style.rel = "stylesheet";
+        style.href = sharedRoot + "css/style.26.min.css";
+        style.setAttribute("blocking", "render");
+        document.head.append(style);
         document.head.append(Object.assign(document.createElement("script"), { src: sharedRoot + "js/main.26.min.js" }));
     </script>
     
