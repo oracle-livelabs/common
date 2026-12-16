@@ -33,7 +33,3 @@ To view and edit AI Profile and Database Service level:
 4. Click **Back** to go to the Data Science Agent Conversation listing page.
 
 This completes the task of viewing and editing AI profile and database service level of the `Predict Subscription` conversation.
-
-
-
-
