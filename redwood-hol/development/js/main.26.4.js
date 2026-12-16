@@ -43,7 +43,8 @@
  *                                              made image enlargement keyboard accessible, set the footer copyright year dynamically, 
  *                                              anchored labeled Back/Next navigation to the content and footer, floated the sidebar, clarified its toggle label, 
  *                                              and added persistent dark mode with local background preview support
- *             Nov-27-26                       Switch conditional content in place and show tabs in the sections that use it.
+ *             Nov-27-26       Kevin Lazarz    Switch conditional content in place and show tabs in the sections that use it.
+ *             Dec-09-26       Kevin Lazarz    Show translation steps by browser and device, share translation images, and embed the favicon in HTML exports.
  */
 
 /*
@@ -66,65 +67,96 @@ try {
     // Keep the default light theme when storage is unavailable.
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-    // External sites must open outside the workshop frame, without its referrer.
-    document.querySelectorAll('.footer-links a[href]').forEach(function (link) {
-        if (link.origin !== location.origin && ['https:', 'http:'].includes(link.protocol)) {
-            link.target = '_blank';
-            link.relList.add('noopener', 'noreferrer');
-        }
-    });
-    document.querySelectorAll('.footer-links a[data-lbl="copyright"]').forEach(function (link) {
-        link.textContent = "© " + new Date().getFullYear() + " Oracle";
-    });
-});
+// A workshop may load its renderer from a different host than its own index.html.
+const rendererURL = document.currentScript?.src;
+const sharedRenderer = rendererURL && new URL(rendererURL).pathname.match(/^(.*\/redwood-hol\/)(?:development\/)?js\/[^/]+$/);
+const assetRoot = sharedRenderer && ["oracle-livelabs.github.io", "livelabs.oracle.com"].includes(new URL(rendererURL).hostname)
+    ? new URL(sharedRenderer[1], rendererURL)
+    : new URL("https://livelabs.oracle.com/cdn/common/redwood-hol/");
 
-var showdown = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/showdown.min.js";
-var highlight = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/highlight.min.js";
-var freesqlEmbedLoader = "https://livelabs.oracle.com/cdn/common/redwood-hol/js/freesql-embed-loader.min.js";
+var showdown = new URL("js/showdown.min.js", assetRoot).href;
+const related_path = new URL("../related/", assetRoot).href;
+const translationImageBase = sharedRenderer ? new URL(sharedRenderer[1] + "img/", rendererURL).href : new URL("img/", assetRoot).href;
 
-/**
- * Resolve the currently loaded main script URL.
- * Supports both versioned and minified file names.
- * @returns {string}
- */
-function resolveCurrentMainScriptSource() {
-    if (document.currentScript && document.currentScript.src) {
-        return document.currentScript.src;
+function loadWorkshopStylesheet() {
+    const styles = document.querySelectorAll('link[rel~="stylesheet"][href]');
+    const hasWorkshopStyle = Array.from(styles).some(link =>
+        /\/style\.26(?:\.4)?(?:\.min)?\.css$/.test(new URL(link.href).pathname)
+    );
+    if (!hasWorkshopStyle) {
+        const href = new URL("css/style.26.min.css", assetRoot).href;
+        document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
     }
-
-    let scripts = document.getElementsByTagName("script");
-    let mainPattern = /\/main(?:\.[0-9.]+)?(?:\.min)?\.js(?:[?#].*)?$/;
-
-    for (let index = scripts.length - 1; index >= 0; index -= 1) {
-        let src = scripts[index].src || "";
-        if (mainPattern.test(src)) {
-            return src;
-        }
-    }
-
-    return "";
 }
 
+function loadWorkshopIcon() {
+    if (!document.querySelector('link[rel~="icon"][href]')) {
+        const href = new URL("img/favicon.ico", assetRoot).href;
+        document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href }));
+    }
+}
 
-/** @constant {string} Base path for related workshops content */
-const related_path = "https://livelabs.oracle.com/cdn/common/related/";
+// The main-only template injects an async script. Start its CSS alongside jQuery.
+// Older parser-blocking templates can declare a custom 26.4 stylesheet after main.
+if (document.readyState === "loading" && document.currentScript?.async === false) {
+    document.addEventListener("DOMContentLoaded", loadWorkshopStylesheet, { once: true });
+} else {
+    loadWorkshopStylesheet();
+}
 
-let main = function () {
-    // Internal configuration
-    let manifestFileName = "manifest.json";
-    let expandText = "Expand All Tasks";
-    let collapseText = "Collapse All Tasks";
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadWorkshopIcon, { once: true });
+} else {
+    loadWorkshopIcon();
+}
 
+function loadWorkshopScript(filename) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = new URL("js/" + filename, assetRoot).href;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Could not load " + script.src));
+        document.head.append(script);
+    });
+}
+
+async function startWorkshop() {
+    // Older workshop templates already load one or both libraries.
+    if (!window.jQuery) await loadWorkshopScript("jquery-1.11.0.min.js");
+    const customManifest = new URLSearchParams(location.search).get("manifest");
+    const manifestFileName = customManifest || "manifest.json";
+    const manifestPath = manifestFileName.split(/[?#]/, 1)[0];
+    const manifestDirectory = manifestPath.slice(0, manifestPath.lastIndexOf("/") + 1);
     /** @constant {string} Current domain origin */
     const currentDomain = window.location.origin;
-    console.log("Current domain:", currentDomain);
-
-    /** @constant {string} Text displayed on copy buttons */
-    const copyButtonText = "Copy";
 
     /** @constant {string} Query parameter name for lab selection */
     const queryParam = "lab";
+
+    let prefetchedTutorial;
+    let markdownRequest;
+    const manifestRequest = $.getJSON(manifestFileName).done(function (manifest) {
+        if (customManifest) {
+            for (const tutorial of manifest.tutorials) {
+                if (!tutorial.filename.includes("http") && !tutorial.filename.startsWith("/")) {
+                    tutorial.filename = manifestDirectory + tutorial.filename;
+                }
+            }
+        }
+        const lab = getParam(queryParam);
+        const index = findTutorialIndex(manifest.tutorials, lab);
+        // Legacy title links are resolved by navigation after the sidebar is ready.
+        prefetchedTutorial = lab ? manifest.tutorials[index] : manifest.tutorials[0];
+        if (prefetchedTutorial) markdownRequest = $.get(tutorialPath(prefetchedTutorial.filename));
+    });
+    if (!window.jQuery.widget) await loadWorkshopScript("jquery-ui-1.10.4.custom.js");
+
+    // Internal configuration
+    let expandText = "Expand All Tasks";
+    let collapseText = "Collapse All Tasks";
+
+    /** @constant {string} Text displayed on copy buttons */
+    const copyButtonText = "Copy";
 
     /** @constant {Array<Object>} UTM tracking parameter configurations */
     const utmParams = [
@@ -170,48 +202,37 @@ let main = function () {
      * ============================================
      */
     $(document).ready(function () {
-        let manifestFileContent;
-        if (getParam("manifest")) {
-            manifestFileName = getParam("manifest");
-        }
-
-        let freeSqlLoaderReady = $.Deferred();
-        $.getScript(freesqlEmbedLoader, function () {
-            console.log("FreeSQL embed loader loaded!");
-            freeSqlLoaderReady.resolve();
-        }).fail(function (_jqXHR, _settings, exception) {
-            console.warn("FreeSQL embed loader failed to load from " + freesqlEmbedLoader + ".", exception);
-            freeSqlLoaderReady.resolve();
+        // External sites must open outside the workshop frame, without its referrer.
+        document.querySelectorAll('.footer-links a[href]').forEach(function (link) {
+            if (link.origin !== location.origin && ['https:', 'http:'].includes(link.protocol)) {
+                link.target = '_blank';
+                link.relList.add('noopener', 'noreferrer');
+            }
         });
+        document.querySelectorAll('.footer-links a[data-lbl="copyright"]').forEach(function (link) {
+            link.textContent = "© " + new Date().getFullYear() + " Oracle";
+        });
+
+        let manifestFileContent;
 
         $.when(
             $.getScript(showdown, function () {
                 console.log("Showdown library loaded!");
             }),
-            $.getJSON(manifestFileName, function (manifestFile) {
+            manifestRequest.then(function (manifestFile) {
+                const dependencies = [];
                 if (manifestFile.workshoptitle !== undefined) { // if manifest file contains a field for workshop title
                     document.getElementsByClassName("hol-Header-logo")[0].innerText = manifestFile.workshoptitle; // set title in the HTML output (DBDOC-2392)
                 }
                 console.log("Manifest file loaded!");
 
 
-                if (getParam("manifest")) {
-                    $(manifestFile.tutorials).each(function () {
-                        if ($(this)[0].filename.indexOf("http") == -1 && $(this)[0].filename[0] !== "/") {
-                            $(this)[0].filename = manifestFileName.substring(0, manifestFileName.lastIndexOf("/") + 1) + $(this)[0].filename;
-                        }
-                    });
-                }
-
-                // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
-                // console.log("Current domain:", currentDomain);
-
                 // Added for include feature: [DBDOC-2434] Include any file inside of Markdown before rendering
                 for (let short_name in manifestFile.include) {
                     let include_fname = manifestFile.include[short_name];
 
                     if (include_fname.indexOf("http") === -1 && include_fname[0] !== "/") { // If the link is relative
-                        include_fname = manifestFileName.substring(0, manifestFileName.lastIndexOf("/") + 1) + include_fname;
+                        include_fname = manifestDirectory + include_fname;
                     }
 
                     // Modify include_fname based on the current domain
@@ -223,14 +244,14 @@ let main = function () {
 
                     console.log("Fetching:", include_fname);
 
-                    $.get(include_fname, function (included_file_content) {
+                    dependencies.push($.get(include_fname, function (included_file_content) {
                         manifestFile.include[short_name] = {
                             'path': include_fname,
                             'content': included_file_content
                         };
                     }).fail(function () {
                         console.error("Failed to load:", include_fname);
-                    });
+                    }));
                 }
 
                 if (manifestFile.variables) {
@@ -249,29 +270,34 @@ let main = function () {
                         }
                         console.log("Variables:" , include_fname);
 
-                        $.getJSON(include_fname, function (variables) {
+                        dependencies.push($.getJSON(include_fname, function (variables) {
                             if (!manifestFile['variable_values']) {
                                 manifestFile['variable_values'] = {};
                             }
                             $.extend(manifestFile['variable_values'], variables);
-                        });
+                        }));
                     })
                 }
 
-                manifest_global = manifestFileContent = manifestFile; //reading the manifest file and storing content in manifestFileContent variable                
-            }),
-            $.getScript(highlight, function () {
-                console.log("Highlight.js loaded!");
-            }),
-            freeSqlLoaderReady.promise()
+                manifest_global = manifestFileContent = manifestFile;
+                // Rendering may now find the Markdown already downloaded.
+                if (dependencies.length) {
+                    const ready = $.Deferred();
+                    Promise.allSettled(dependencies).then(() => ready.resolve());
+                    return ready.promise();
+                }
+            })
         ).done(function () {
             init();
             let selectedTutorial = setupTutorialNav(manifestFileContent); //populate side navigation based on content in the manifestFile            
             let articleElement = document.createElement('article'); //creating an article that would contain MD to HTML converted content
 
-            loadTutorial(articleElement, selectedTutorial, manifestFileContent, toggleTutorialNav);
-
-            prepareToc(manifestFileContent);
+            if (!selectedTutorial) return; // A legacy title link is redirecting.
+            const selectedMarkdown = selectedTutorial === prefetchedTutorial
+                ? markdownRequest
+                : $.get(tutorialPath(selectedTutorial.filename));
+            loadTutorial(articleElement, selectedTutorial, manifestFileContent, selectedMarkdown, toggleTutorialNav);
+            prepareToc(manifestFileContent, selectedTutorial, selectedMarkdown);
             setupRelatedSection(manifestFileContent);
 
             setTimeout(function () {
@@ -438,29 +464,25 @@ let main = function () {
      * ============================================
      */
 
+    function tutorialPath(filename) {
+        if (filename.startsWith("/")) {
+            if (currentDomain.includes("livelabs.oracle.com")) return "/cdn/" + filename.replace(/^\/+/, "");
+            if (currentDomain.includes("apexapps-stage.oracle.com")) return "/livelabs/cdn/" + filename.replace(/^\/+/, "");
+        }
+        return filename;
+    }
+
     /**
      * Loads and renders a tutorial from markdown
      * @param {HTMLElement} articleElement - Container for rendered content
      * @param {Object} selectedTutorial - Tutorial object from manifest
      * @param {Object} manifestFileContent - Full manifest configuration
+     * @param {jqXHR} selectedMarkdown - Raw Markdown request shared with the sidebar
      * @param {Function} [callbackFunc=null] - Optional callback after load
      */
-    const loadTutorial = function (articleElement, selectedTutorial, manifestFileContent, callbackFunc = null) {
-        let tut_fname;
-
-        // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
-        // console.log("Current domain:", currentDomain);
-
-        // Modify tut_fname based on the current domain
-        if (selectedTutorial.filename.startsWith("/") && currentDomain.includes("livelabs.oracle.com")) {
-            tut_fname = "/cdn/" + selectedTutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-        } else if (selectedTutorial.filename.startsWith("/") && currentDomain.includes("apexapps-stage.oracle.com")) {
-            tut_fname = "/livelabs/cdn/" + selectedTutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-        } else {
-            tut_fname = selectedTutorial.filename;
-        }
-
-        $.get(tut_fname, function (markdownContent) { //reading MD file in the manifest and storing content in markdownContent variable
+    const loadTutorial = function (articleElement, selectedTutorial, manifestFileContent, selectedMarkdown, callbackFunc = null) {
+        const tut_fname = tutorialPath(selectedTutorial.filename);
+        selectedMarkdown.done(function (markdownContent) {
             console.log(tut_fname + " loaded!");
 
             if (selectedTutorial.filename == 'preview' && markdownContent == "None") {
@@ -540,10 +562,10 @@ let main = function () {
                 articleElement = enableForceDownload(articleElement); // enables the force download feature (?download=1 must be mentioned at the end of the URL)
                 articleElement = injectUtmParams(articleElement);
                 articleElement = showTabs(articleElement, selectedTutorial.type, switchType); //show type options as tabs (DBDOC-2455)
-                articleElement = highlightCodeBlock(articleElement); // highlights the code in the codeblock (DBDOC-2494)
                 articleElement = addModalWindow(articleElement); // add modal window so that images open in full screen when clicked (DBDOC-2575)
                 if (getParam("qa") == "true")
                     articleElement = performQA(articleElement, markdownContent, manifestFileContent);
+                enableLabFeatures(articleElement);
                 if (!articleElement.isConnected) $("main").html(articleElement);
                 //FOllowing code will make sure that landmarks have a unique title (LLAPEX-401)
                 document.getElementsByTagName("header")[0].setAttribute("title", "livelabs header");
@@ -622,11 +644,6 @@ let main = function () {
             $(document).ready(function () {
                 addTranslateIcon(manifestFileContent.help);
 
-                $(document).on('click', function (e) {
-                    if (!$(e.target).closest('#translate_icon, #translate_popup').length) {
-                        $('#translate_popup').hide();
-                    }
-                });
             });
             addNeedHelpLink(manifestFileContent.help);
 
@@ -1080,12 +1097,45 @@ let main = function () {
         return article;
     }
 
-    // DBDOC-2494: added for syntax highlight feature. The syntax highlight feature uses the highlight.js plugin.
-    let highlightCodeBlock = function (articleElement) {
-        $(articleElement).find('pre:not(.nohighlighting) code').each(function (_, block) {
-            hljs.highlightBlock(block);
-        });
-        return articleElement;
+    let highlightReady;
+    let freeSqlReady;
+    function enableLabFeatures(article) {
+        const blocks = article.querySelectorAll('pre:not(.nohighlighting) code');
+        if (blocks.length) {
+            if (!highlightReady) {
+                highlightReady = window.hljs ? Promise.resolve() : loadWorkshopScript("highlight.min.js");
+            }
+            highlightReady.then(() => {
+                for (const block of blocks) {
+                    if (block.isConnected) window.hljs.highlightBlock(block);
+                }
+            }).catch(error => {
+                highlightReady = undefined;
+                console.warn("Code highlighting unavailable.", error);
+            });
+        }
+
+        const frames = article.querySelectorAll('iframe[data-freesql-src], iframe[src*="freesql.com/embedded"], iframe[id="live-sql-embedded"]');
+        if (frames.length) {
+            // Keep pasted iframe URLs dormant until the loader can queue visible editors.
+            const pasted = [];
+            for (const frame of frames) {
+                const src = frame.getAttribute("src");
+                if (src && src.includes("freesql.com/embedded")) {
+                    frame.dataset.freesqlSrc = src;
+                    frame.removeAttribute("src");
+                    pasted.push(frame);
+                }
+            }
+            if (!freeSqlReady) freeSqlReady = loadWorkshopScript("freesql-embed-loader.min.js");
+            freeSqlReady.catch(error => {
+                freeSqlReady = undefined;
+                console.warn("FreeSQL embed loader unavailable.", error);
+                for (const frame of pasted) {
+                    if (frame.isConnected) frame.src = frame.dataset.freesqlSrc;
+                }
+            });
+        }
     }
 
     // DBDOC-2449: added for force download feature. To force download a file referenced in the link, append '?download=1' to the link.
@@ -1225,7 +1275,6 @@ let main = function () {
         const max_related = 5;
         let related_li = [];
         if ('show_related' in manifestFileContent) {
-            let related_content;
             let tut_titles = [];
 
             for (let i = 0; i < manifestFileContent.tutorials.length; i++) {
@@ -1236,9 +1285,8 @@ let main = function () {
                 if (!('filename' in manifestFileContent.show_related[i]) || !('tags' in manifestFileContent.show_related[i]) || !('title' in manifestFileContent.show_related[i])) {
                     continue;
                 }
-                $.getJSON(related_path + manifestFileContent.show_related[i]['filename'], function (content) {
-                    related_content = content;
-                }).done(function () {
+                const filename = manifestFileContent.show_related[i].filename;
+                function renderRelated(related_content) {
                     related_li[i] = $(document.createElement('li')).attr('id', 'related-content-' + i).css({ 'border-bottom': '0px', 'padding-left': '36px', 'cursor': 'default', 'background-color': 'rgba(49,45,42,0.06)' });
 
                     let div_main = $(document.createElement('div'));
@@ -1290,69 +1338,57 @@ let main = function () {
                         $(ul).append(li);
                         $(ul).appendTo(div);
                     });
-                });
+                }
+                $.getJSON(related_path + filename, renderRelated)
+                    .fail(() => console.warn("Could not load related content:", filename));
             }
         }
     }
-    let prepareToc = function (manifestFileContent) {
-        let h2_regex = new RegExp(/^##\s(.+)*/gm);
-        let h2s_list = [];
-        let matches;
-        let tut_fname;
+    let prepareToc = function (manifestFileContent, selectedTutorial, selectedMarkdown) {
+        const labItems = $('#leftNav-toc > .hol-Nav-list > li');
+        manifestFileContent.tutorials.forEach(function (tutorial, i) {
+            const selected = tutorial === selectedTutorial;
+            const item = labItems.eq(i);
+            const toc = $('<div>').attr('id', 'toc' + i).addClass('toc').toggle(selected);
+            const arrow = $('<div>').addClass('arrow').text(selected ? '-' : '+');
+            item.append(toc).wrapInner('<div></div>').children().prepend(arrow);
 
-        // const currentDomain = window.location.origin; // e.g., "https://livelabs.oracle.com"
-
-        $(manifestFileContent.tutorials).each(function (i, tutorial) {
-            let ul;
-            let div = document.createElement('div');
-            $(div).attr('id', 'toc' + i).addClass('toc');
-
-            // Modify tut_fname based on the current domain
-            if (tutorial.filename.startsWith("/") && currentDomain.includes("livelabs.oracle.com")) {
-                tut_fname = "/cdn/" + tutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-            } else if (tutorial.filename.startsWith("/") && currentDomain.includes("apexapps-stage.oracle.com")) {
-                tut_fname = "/livelabs/cdn/" + tutorial.filename.replace(/^\/+/, ""); // Ensure correct path
-            } else {
-                tut_fname = tutorial.filename;
+            let request;
+            function loadHeadings() {
+                if (request) return;
+                request = selected ? selectedMarkdown : $.get(tutorialPath(tutorial.filename));
+                request.done(function (markdown) {
+                    if (tutorial.filename === 'preview' && markdown === "None") {
+                        markdown = window.localStorage.getItem("mdValue");
+                    }
+                    markdown = singlesource(include(markdown, manifestFileContent.include), tutorial.type);
+                    for (const match of markdown.matchAll(/^##\s(.+)/gm)) {
+                        const id = alphaNumOnly(match[1]);
+                        const title = match[1].replace(/\*/g, '').replace(/##/g, '');
+                        const heading = $('<li>').addClass('toc-item').attr('data-unique', id);
+                        if (selected) {
+                            heading.text(title).click(function () {
+                                location.hash = id;
+                                expandSectionBasedOnHash(id);
+                            });
+                        } else {
+                            const href = setParam(location.href, queryParam, getMDFileName(tutorial.filename)) + '#' + id;
+                            $('<a>').attr('href', href).text(title).appendTo(heading);
+                        }
+                        $('<ul>').append(heading).appendTo(toc);
+                    }
+                }).fail(function () {
+                    request = null; // Retry the next time this lab is expanded.
+                });
             }
 
-            $.get(tut_fname, function (markdownContent) { //reading MD file in the manifest and storing content in markdownContent variable
-                if (tutorial.filename == 'preview' && markdownContent == "None") {
-                    markdownContent = window.localStorage.getItem("mdValue");
-                }
-                markdownContent = include(markdownContent, manifestFileContent.include);
-                markdownContent = singlesource(markdownContent, tutorial.type);
-
-                do {
-                    matches = h2_regex.exec(markdownContent);
-
-                    if (matches !== null) {
-                        ul = document.createElement('ul');
-                        $(ul).append($(document.createElement('li')).addClass('toc-item').text(matches[1].replace(/\**/g, '').replace(/\##/g, '')).attr('data-unique', alphaNumOnly(matches[1])));
-                        $(ul).click(function () {
-                            if ($(this).parent().parent().parent().hasClass('selected')) {
-                                location.hash = alphaNumOnly($(this).text());
-                                expandSectionBasedOnHash($(this).find('li').attr('data-unique'));
-                            } else {
-                                changeTutorial(getMDFileName(tutorial.filename), alphaNumOnly($(this).text()));
-                            }
-
-                        });
-
-                        // fix added for LLAPEX-400
-                        $(ul).each(function () {
-                            if (tutorial !== selectTutorial(manifestFileContent)) {
-                                let li = $(this).find('li')[0];
-                                $(li).wrapInner('<a href="' + unescape(setParam(window.location.href, queryParam, getMDFileName(tutorial.filename))) + '#' + $(li).attr('data-unique') + '"></a>');
-                            }
-                        });
-                        $(ul).appendTo(div);
-                    }
-                } while (matches);
-
+            // Let heading links navigate to their anchors without invoking the lab row.
+            toc.on('click keydown', function (event) { event.stopPropagation(); });
+            arrow.click(function () {
+                arrowClick.call(this);
+                if ($(this).text() === '-') loadHeadings();
             });
-
-            $('.hol-Nav-list li')[i].append(div);
+            if (selected) loadHeadings();
         });
 
         setTimeout(function () {
@@ -1360,14 +1396,6 @@ let main = function () {
             if (anchorItem.length !== 0)
                 $(anchorItem)[0].click();
         }, 1000);
-        $(".hol-Nav-list>li").wrapInner("<div></div>")
-
-        $(".hol-Nav-list>li>div").prepend($(document.createElement('div')).addClass('arrow').text('+'));
-
-        $('.hol-Nav-list > li > div .arrow').click(arrowClick);
-
-        $('.selected div.arrow').text('-');
-        $('.hol-Nav-list > li:not(.selected) .toc').hide();
 
     }
 
@@ -1428,7 +1456,7 @@ let main = function () {
                 $(this).attr('id', getLabNavID(file_name));
                 //The title specified in the manifest appears in the side nav as navigation
                 // $(this).text(tutorial.title).wrapInner("<span></span>");
-                $(this).text(tutorial.title).wrapInner("<a href=\"" + unescape(setParam(window.location.href, queryParam, getMDFileName(tutorial.filename))) + "\"><div></div></a>");
+                $(this).text(tutorial.title).wrapInner("<a href=\"" + setParam(window.location.href, queryParam, getMDFileName(tutorial.filename)) + "\"><div></div></a>");
                 $(this).appendTo(ul);
 
                 /* for accessibility */
@@ -1447,7 +1475,11 @@ let main = function () {
         return selectTutorial(manifestFileContent);
     }
 
-    let getMDFileName = function (file_name) {
+    function findTutorialIndex(tutorials, lab) {
+        return tutorials.findIndex(tutorial => getMDFileName(tutorial.filename) === lab);
+    }
+
+    function getMDFileName(file_name) {
         return file_name.split('/')[file_name.split('/').length - 1].replace('.md', '');
     }
 
@@ -1464,10 +1496,8 @@ let main = function () {
         if (position === 2) return manifestFileContent.tutorials[manifestFileContent.tutorials.length - 1];
 
         //find which tutorial in the manifest file is selected
-        for (var i = 0; i < manifestFileContent.tutorials.length; i++) {
-            if (getParam(queryParam) === getMDFileName(manifestFileContent.tutorials[i].filename))
-                return manifestFileContent.tutorials[i + position];
-        }
+        const index = findTutorialIndex(manifestFileContent.tutorials, getParam(queryParam));
+        if (index !== -1) return manifestFileContent.tutorials[index + position];
 
         // if old link style URL is used (for example: ?labs=short-tutorial-title)
         // remove this condition after old style link is removed
@@ -1518,7 +1548,7 @@ let main = function () {
     let changeTutorial = function (file_name, anchor = "") {
 
         if (anchor !== "") anchor = '#' + anchor;
-        location.href = unescape(setParam(window.location.href, queryParam, file_name) + anchor);
+        location.href = setParam(window.location.href, queryParam, file_name) + anchor;
     }
 
     /*the following function changes the path of images as per the path of the MD file.
@@ -1722,168 +1752,140 @@ let main = function () {
             // $('div#container').append(need_help_div);
         }
     }
+    function detectTranslationDevice() {
+        const ua = navigator.userAgent;
+        if (/iPad|iPhone|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return "ios";
+        if (/Android/.test(ua)) return "android";
+        if (/Windows NT|Macintosh|CrOS|X11|Linux x86_64/.test(ua)) return "desktop";
+        return "";
+    }
+
+    function detectTranslationBrowser() {
+        const ua = navigator.userAgent;
+        if (/Edg(?:A|iOS|e)?\//i.test(ua)) return "edge";
+        if (/(?:Firefox|FxiOS)\//i.test(ua)) return "firefox";
+        if (/OPR\/|OPiOS\/|SamsungBrowser\/|Vivaldi\/|DuckDuckGo\/|; wv\)/i.test(ua) || navigator.brave) return "";
+        if (/(?:Chrome|CriOS)\//i.test(ua)) return "chrome";
+        if (/Version\//.test(ua) && /Safari\//.test(ua)) return "safari";
+        return "";
+    }
+
     let addTranslateIcon = function (help) {
-        const help_text = "Need another language? Learn how to translate this page?";
-    
-        if (help !== undefined) {
-            let translate_icon = $('<a>', {
-                href: '#',
-                title: help_text,
-                id: 'translate_icon',
-                tabindex: '0'
-            }).html(`
-                <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 511.997"><path fill="#fff" fill-rule="nonzero" d="M456.103 372.929c.76 0 1.503.076 2.221.22 18.883-32.877 29.294-67.765 30.989-105.931h-70.387c-1.273 35.725-11.943 70.959-31.822 105.711h68.999zm-12.274 22.439h-70.885c-21.522 31.176-50.508 61.962-86.825 92.362 62.484-7.736 120.355-41.731 157.71-92.362zM225.876 487.73c-36.317-30.401-65.302-61.187-86.824-92.362H68.171c37.351 50.625 95.219 84.622 157.705 92.362zM53.549 372.929h71.343c-19.881-34.752-30.548-69.986-31.822-105.711H22.687c1.692 38.09 12.06 72.896 30.862 105.711zM22.687 244.778h70.82c2.607-35.001 14.22-70.236 35.03-105.71H53.549c-18.805 32.824-29.17 67.626-30.862 105.71zm45.484-128.15h74.743c21.286-30.671 49.426-61.521 84.54-92.551-63.108 7.382-121.587 41.459-159.283 92.551zM284.54 24.077c35.114 31.03 63.256 61.878 84.542 92.551h74.746c-37.692-51.087-96.176-85.172-159.288-92.551zm173.91 114.991h-74.99c20.812 35.473 32.424 70.709 35.03 105.71h70.823c-1.692-38.095-12.061-72.891-30.863-105.71zM256 0c85.059 0 164.712 41.638 212.305 112.556C497.103 155.464 512 203.909 512 256c0 52.06-14.832 100.437-43.695 143.441C420.677 470.412 341.002 511.997 256 511.997c-85.06 0-164.713-41.638-212.306-112.556C14.897 356.535 0 308.089 0 256c0-52.063 14.83-100.439 43.694-143.444C91.322 41.585 170.997 0 256 0zm11.218 38.617v78.011h74.275c-19.514-25.73-44.246-51.733-74.275-78.011zm0 100.451v105.71h128.845c-2.917-34.714-15.788-69.947-38.83-105.71h-90.015zm0 128.15v105.711h93.793c22.204-34.986 34.125-70.221 35.547-105.711h-129.34zm0 128.15v78.971c31.859-26.182 57.931-52.505 78.111-78.971h-78.111zm-22.439 78.976v-78.976h-78.112c20.182 26.467 46.25 52.792 78.112 78.976zm0-101.415V267.218h-129.34c1.421 35.49 13.34 70.725 35.547 105.711h93.793zm0-128.151v-105.71h-90.015c-23.04 35.763-35.913 70.996-38.83 105.71h128.845zm0-128.15V38.609c-30.032 26.281-54.763 52.286-74.275 78.019h74.275z"/></svg>
-                `)                
-                .addClass('header-icon');
-    
-            translate_icon.on('click', function (e) {
-                e.preventDefault();
-                $('#translate_popup').toggle();
-            });
+        if (help === undefined || document.getElementById('translate_icon')) return;
 
-            // Detect browser
-            let userAgent = navigator.userAgent.toLowerCase();
-            let defaultTab = 'chrome'; // fallback
-            if (userAgent.includes('edg')) {
-                defaultTab = 'edge';
-            } else if (userAgent.includes('firefox')) {
-                defaultTab = 'firefox';
-            } else if (userAgent.includes('safari') && !userAgent.includes('chrome') && !userAgent.includes('edg')) {
-                defaultTab = 'safari';
-            } else if (userAgent.includes('chrome') && !userAgent.includes('edg')) {
-                defaultTab = 'chrome';
+        const browsers = { chrome: "Google Chrome", safari: "Safari", edge: "Microsoft Edge", firefox: "Firefox" };
+        const devices = { desktop: "Computer", ios: "iPhone or iPad", android: "Android" };
+        const chromeMobile = ["Tap More (…) in Chrome and choose Translate.", "Use the translation prompt to select your language."];
+        const edgeMobile = ["On a supported page, tap the translation prompt or the Translate icon in Edge.", "Choose your language and tap Translate."];
+        const instructions = {
+            chrome: {
+                desktop: ["Click the Translate icon in the address bar, or right-click the page and choose Translate.", "Choose your preferred language."],
+                ios: chromeMobile, android: chromeMobile
+            },
+            safari: {
+                desktop: ["Click the Translate button in Safari’s Smart Search field.", "Choose the language you want to read."],
+                ios: ["Tap the Page Menu in Safari’s address bar.", "If translation is available, tap Translate to your preferred language."]
+            },
+            edge: {
+                desktop: ["Click the Translate icon in the address bar.", "Choose your language and click Translate."],
+                ios: edgeMobile, android: edgeMobile
+            },
+            firefox: {
+                desktop: ["Open the Firefox menu and choose Translate page.", "Choose your language and click Translate."],
+                android: ["Open the Firefox menu and tap Translate page.", "Choose your language and tap Translate."],
+                ios: ["On a supported page, look for the translation banner at the bottom of Firefox.", "Tap the Translate icon to read the page in your device language. This feature requires Firefox 146 or later and may not be available on every device."]
             }
-    
-            let popupContent = `<div class="translation-popup-content">
-    <h2>How to Translate This Page</h2>
-    <p>You must be on the <strong>livelabs.oracle.com</strong> domain to use translations.<br>
-       They are not available on <em>apexapps.oracle.com</em>.</p>
-    <p>For the best translation experience, we recommend <strong>Google Chrome</strong>.</p>
+        };
+        const icons = { chrome: "translate-icon-chrome.png", safari: "translate-icon-safari.png", edge: "translate-icon-edge.jpg" };
+        const trigger = $('<button>', {
+            type: 'button', id: 'translate_icon', class: 'header-icon',
+            title: 'Translate this page', 'aria-label': 'Translate this page',
+            'aria-controls': 'translate_popup', 'aria-expanded': 'false'
+        }).html(`<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 511.997"><path fill="#fff" fill-rule="nonzero" d="M456.103 372.929c.76 0 1.503.076 2.221.22 18.883-32.877 29.294-67.765 30.989-105.931h-70.387c-1.273 35.725-11.943 70.959-31.822 105.711h68.999zm-12.274 22.439h-70.885c-21.522 31.176-50.508 61.962-86.825 92.362 62.484-7.736 120.355-41.731 157.71-92.362zM225.876 487.73c-36.317-30.401-65.302-61.187-86.824-92.362H68.171c37.351 50.625 95.219 84.622 157.705 92.362zM53.549 372.929h71.343c-19.881-34.752-30.548-69.986-31.822-105.711H22.687c1.692 38.09 12.06 72.896 30.862 105.711zM22.687 244.778h70.82c2.607-35.001 14.22-70.236 35.03-105.71H53.549c-18.805 32.824-29.17 67.626-30.862 105.71zm45.484-128.15h74.743c21.286-30.671 49.426-61.521 84.54-92.551-63.108 7.382-121.587 41.459-159.283 92.551zM284.54 24.077c35.114 31.03 63.256 61.878 84.542 92.551h74.746c-37.692-51.087-96.176-85.172-159.288-92.551zm173.91 114.991h-74.99c20.812 35.473 32.424 70.709 35.03 105.71h70.823c-1.692-38.095-12.061-72.891-30.863-105.71zM256 0c85.059 0 164.712 41.638 212.305 112.556C497.103 155.464 512 203.909 512 256c0 52.06-14.832 100.437-43.695 143.441C420.677 470.412 341.002 511.997 256 511.997c-85.06 0-164.713-41.638-212.306-112.556C14.897 356.535 0 308.089 0 256c0-52.063 14.83-100.439 43.694-143.444C91.322 41.585 170.997 0 256 0zm11.218 38.617v78.011h74.275c-19.514-25.73-44.246-51.733-74.275-78.011zm0 100.451v105.71h128.845c-2.917-34.714-15.788-69.947-38.83-105.71h-90.015zm0 128.15v105.711h93.793c22.204-34.986 34.125-70.221 35.547-105.711h-129.34zm0 128.15v78.971c31.859-26.182 57.931-52.505 78.111-78.971h-78.111zm-22.439 78.976v-78.976h-78.112c20.182 26.467 46.25 52.792 78.112 78.976zm0-101.415V267.218h-129.34c1.421 35.49 13.34 70.725 35.547 105.711h93.793zm0-128.151v-105.71h-90.015c-23.04 35.763-35.913 70.996-38.83 105.71h128.845zm0-128.15V38.609c-30.032 26.281-54.763 52.286-74.275 78.019h74.275z"/></svg>`);
+        const popup = $('<section>', { id: 'translate_popup', 'aria-labelledby': 'translation-heading' });
+        const heading = $('<h2>', { id: 'translation-heading', tabindex: '-1' });
+        const body = $('<div>');
+        popup.append(heading, body);
+        let browser = detectTranslationBrowser();
+        let device = detectTranslationDevice();
 
-    <!-- Tabs -->
-    <div class="translation-tabs">
-        <button class="tab active" data-tab="chrome">Google Chrome</button>
-        <button class="tab" data-tab="safari">Safari</button>
-        <button class="tab" data-tab="edge">Microsoft Edge</button>
-        <button class="tab" data-tab="firefox">Firefox</button>
-    </div>
-
-    <!-- Chrome Instructions -->
-    <div class="tab-content" id="chrome">
-        <ol>            
-            <li><strong>Right-click</strong> anywhere on the page and choose <em>“Translate to <br>[Your Language]”</em>.</li>
-            <li>If that option doesn’t appear, click the <strong>⋮ three-dot menu</strong> in the <br> top-right corner of Chrome.</li>
-            <li>Select <em>“Translate”</em> from the dropdown.</li>
-            <li>
-                Then, click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-chrome.png" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the address bar.
-            </li>
-            <li>If needed, click the <strong>⋮ three-dot menu</strong> within the Google <br>Translate popup and choose your preferred language.</li>
-        </ol>
-    </div>
-
-    <!-- Safari Instructions -->
-    <div class="tab-content" id="safari" style="display: none;">
-        <ol>
-            <li>
-                Click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-safari.png" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the Safari address bar.
-            </li>
-            <li>If the icon doesn’t appear, use the menu bar at the top of your <br> screen (next to the Apple  icon).</li>
-            <li>Select <strong>View</strong> → <strong>Translation</strong> → <br><em>“Translate to [Your Language]”</em>.</li>
-            <li>
-                If no translation languages are available, click <strong>Preferred <br>Languages</strong> in the prompt and follow these steps:
-                <ol type="a">
-                    <li>System Settings will open to <strong>Language & Region</strong>.</li>
-                    <li>Click the <strong>+</strong> button under Preferred Languages, <br>add your desired language, and close Settings.</li>
-                    <li>Return to Safari and repeat step 2 to translate the page.</li>
-                </ol>
-            </li>
-        </ol>
-    </div>
-
-    <!-- Edge Instructions -->
-    <div class="tab-content" id="edge" style="display: none;">
-        <ol>
-            <li><a href="${window.location.href}" target="_blank">Click here to open this workshop in a new tab.</a></li>
-            <li>Right-click anywhere on the page and select <em>“Translate to [Your<br> Language]”</em>.</li>
-            <li>
-                If necessary, click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-edge.jpg" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the Edge address<br> bar and select the desired language.
-            </li>
-            <li> Click the Translate button.</li>
-            <li>If you navigate to a new lab and the translation disappears, <br> repeat steps 1 through 4 to re-enable it.</li>
-        </ol>
-    </div>
-
-    <!-- Firefox Instructions -->
-    <div class="tab-content" id="firefox" style="display: none;">
-        <ol>
-            Firefox Translations is still in beta and may not work on all pages.<br> For the most consistent experience, we recommend using <br>Chrome, Safari, or Edge.
-        </ol>
-    </div>
-</div>
-            `;
-
-
-
-            // <div class="tab-content" id="firefox" style="display: none;">
-            //     <ol>
-            //         <li><a href="${window.location.href}" target="_blank">Click here to open this workshop in a new tab.</a></li>
-            //         <li>In the new tab, click the <strong>☰ menu</strong> (three horizontal lines) in the<br> upper-right corner of Firefox.</li>
-            //         <li>Select <em>“Translate Page”</em> from the dropdown menu.</li>
-            //         <li>Then, choose the language you want to translate the page into.</li>
-            //     </ol>
-            //     <p><em>Note: Translation is only available in Firefox version 118 and above.<br> If you don’t see this option, make sure your browser is up to date.</em></p>
-            // </div>
-            // </div>
-
-            let popup = $('<div>', {
-                id: 'translate_popup'
-            }).html(popupContent);
-    
-            $('header .hol-Header-tools').prepend(translate_icon);
-            $('body').append(popup);
-    
-            // After popup is appended, activate the default tab
-            $(document).ready(function () {
-                // Set default active tab
-                $('.translation-tabs .tab').removeClass('active');
-                $('.translation-tabs .tab[data-tab="' + defaultTab + '"]').addClass('active');
-    
-                $('.tab-content').hide();
-                $('#' + defaultTab).show();
+        function showChoices() {
+            heading.text('Choose your browser and device');
+            body.empty();
+            const form = $('<form>');
+            const browserField = $('<select>', { required: true, 'aria-label': 'Browser' });
+            const deviceField = $('<select>', { required: true, 'aria-label': 'Device' });
+            deviceField.append(new Option('Select a device', ''));
+            for (const [value, name] of Object.entries(devices)) deviceField.append(new Option(name, value));
+            deviceField.val(device);
+            function updateBrowsers(preferred) {
+                browserField.empty().append(new Option('Select a browser', ''));
+                for (const [value, name] of Object.entries(browsers)) {
+                    if (!deviceField.val() || instructions[value][deviceField.val()]) browserField.append(new Option(name, value));
+                }
+                browserField.val(preferred);
+                if (!browserField.val()) browserField.val('');
+            }
+            updateBrowsers(browser);
+            deviceField.on('change', () => updateBrowsers(browserField.val()));
+            form.append($('<label>').text('Device').append(deviceField), $('<label>').text('Browser').append(browserField),
+                $('<button>', { type: 'submit', text: 'Show instructions' }));
+            form.on('submit', event => {
+                event.preventDefault();
+                browser = browserField.val();
+                device = deviceField.val();
+                showInstructions();
+                heading.trigger('focus');
             });
-    
-            // Tab click behavior
-            $(document).on('click', '.translation-tabs .tab', function () {
-                const selectedTab = $(this).data('tab');
-                $('.translation-tabs .tab').removeClass('active');
-                $(this).addClass('active');
-                $('.tab-content').hide();
-                $('#' + selectedTab).show();
-            });
+            body.append(form);
         }
+
+        function showInstructions() {
+            heading.text('Translate in ' + browsers[browser] + ' on ' + (device === 'desktop' ? 'your computer' : devices[device]));
+            const list = $('<ol>');
+            for (const step of instructions[browser][device]) list.append($('<li>').text(step));
+            if (device === 'desktop' && icons[browser]) {
+                const image = new Image();
+                image.alt = '';
+                image.src = translationImageBase + icons[browser];
+                list.children().first().append(' ', image);
+            }
+            const choose = $('<a>', { href: '#', text: 'Choose another browser' }).on('click', event => {
+                event.preventDefault();
+                showChoices();
+                body.find('select').first().trigger('focus');
+            });
+            body.empty().append(list);
+            if (window.self !== window.top) {
+                body.append($('<p>').append($('<a>', { href: location.href, target: '_blank', rel: 'noopener',
+                    text: 'Open this lab in a new tab' }), ' if your browser only translates the surrounding page.'));
+            }
+            body.append(choose);
+        }
+
+        if (instructions[browser]?.[device]) showInstructions();
+        else showChoices();
+        $('header .hol-Header-tools').prepend(trigger);
+        $('body').append(popup);
+        function closePanel() {
+            popup.hide();
+            trigger.attr('aria-expanded', 'false');
+        }
+        trigger.on('click', () => {
+            if (popup.is(':visible')) return closePanel();
+            popup.show();
+            trigger.attr('aria-expanded', 'true');
+            heading.trigger('focus');
+        });
+        $(document).on('pointerdown', event => {
+            if (!$(event.target).closest('#translate_icon, #translate_popup').length) closePanel();
+        }).on('keydown', event => {
+            if (event.key === 'Escape' && popup.is(':visible')) {
+                closePanel();
+                trigger.trigger('focus');
+            }
+        });
     };
-    
-    
-    
-    
 
     /* Add the Social Media link in the header */
     // let addSocialMediaLink = function(help, wtitle) {   
@@ -2348,7 +2350,7 @@ let main = function () {
      * @param {string} paramName - The parameter name to retrieve
      * @returns {string|boolean} The parameter value or false if not found
      */
-    const getParam = function (paramName) {
+    function getParam(paramName) {
         const params = window.location.search.substring(1).split('&');
         for (let i = 0; i < params.length; i++) {
             if (params[i].split('=')[0] == paramName) {
@@ -2403,10 +2405,10 @@ let main = function () {
 
         $('.hol-Footer-leftLink, .hol-Footer-rightLink').removeClass('show').addClass('hide').removeAttr('href');
         if (next_page !== undefined) {
-            $('.hol-Footer-rightLink').removeClass('hide').addClass('show').attr({ 'href': unescape(setParam(window.location.href, queryParam, getMDFileName(next_page.filename))), 'title': 'Next' });
+            $('.hol-Footer-rightLink').removeClass('hide').addClass('show').attr({ 'href': setParam(window.location.href, queryParam, getMDFileName(next_page.filename)), 'title': 'Next' });
         }
         if (prev_page !== undefined) {
-            $('.hol-Footer-leftLink').removeClass('hide').addClass('show').attr({ 'href': unescape(setParam(window.location.href, queryParam, getMDFileName(prev_page.filename))), 'title': 'Back' });
+            $('.hol-Footer-leftLink').removeClass('hide').addClass('show').attr({ 'href': setParam(window.location.href, queryParam, getMDFileName(prev_page.filename)), 'title': 'Back' });
         }
         return articleElement;
     }
@@ -2708,7 +2710,17 @@ let main = function () {
         }
     }
 
-}();
+}
+
+startWorkshop().catch(error => {
+    console.error("LiveLabs could not start the workshop.", error);
+    const showError = () => {
+        const content = document.getElementById("module-content");
+        if (content) content.textContent = "The workshop could not load. Refresh the page to try again.";
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showError, { once: true });
+    else showError();
+});
 
 /**
  * Global function to check quiz answers
@@ -2989,11 +3001,13 @@ function updateQuizScore(wasAnswered, wasCorrect, isCorrect, isRetry) {
 }
 
 let download = function () {
+    // Embed the 32px LiveLabs favicon so saved pages can display it offline.
+    const favicon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAAB/0lEQVRYCe1WPU8CQRDdA0TwA7UWOxv1Bxh7Db2JVhYkUploIo2FDRYUNphoYqWJhRUm9sbCklhYEn+AWNoQFVEReZfsOru3e96iyTU3CWG5fTPz5u3OHM5TdrrLQrRYiLnd1BGBSIHQFUgE6YL43AyLZTJBoALTeWiwr8aj+G1a+BIYXFlm6eIWi2UnTf6+zz9qt+x1r8w69XsjztENIqdX7cjJMRtYmDc62my8FHdY++JS66JVQJe822yyT59KaHSV+HBl393WkfAQgOQ0AM4RFUDOoAYFU4U8S29vCpeh0q4bQ70XniOYqN8xBIDh7JqrawzV92MoZLR6LlyhAIqhJrVhMrckkgOEC9RvcvhDNSp7MreIx5JJBNBu3FC9jezcT/1+Oz0Tj6AszYENiYBA9hb/kRzx1BZU54mRgDNmN3goeZu1kUBi9uc4bAKqWFVyTEhqEgEqFxxpO1Inm3VqPS/guNBqG0oE3q+uJQAGCG9JEcVigVGOD7d21TsNJQIAtiqHHO++A8ZrN1IQsemzAGkMND4BAUX1rYMjj5dnEAEBR8qcewXpjPhUVvvyei5sMCismpYAQCYSaoDffqPy11JZGkjUx0gAIExGzHP1JtMAfmtMQRypevGojy8BDsT/AUhrY0GOC/ECEbBJbIv1dIFtgL/iIwKRAqEr8A3tNatScW/XbwAAAABJRU5ErkJggg==";
 
     //enables download of files
     let download_file = function (filename, text) {
         let pom = document.createElement('a');
-        pom.setAttribute('href', 'data:html/plain;charset=utf-8,' + encodeURIComponent(text));
+        pom.setAttribute('href', 'data:text/html;charset=utf-8,' + encodeURIComponent(text));
         pom.setAttribute('download', filename);
         if (document.createEvent) {
             let event = document.createEvent('MouseEvents');
@@ -3004,17 +3018,18 @@ let download = function () {
         }
     }
 
-    $.when($('img').each(function () {
+    $.when($('img[src]').each(function () {
         $(this).css('max-width', '75%');
-        if ($(this).attr('src').indexOf('http') == -1)
-            $(this).attr('src', location.protocol + '//' + location.host + location.pathname + $(this).attr('src'));
+        this.setAttribute('src', this.src); // Serialize the absolute URL for the exported page.
     }),
         $('pre button').remove(),
         $('pre').attr('style', 'white-space: pre-wrap; white-space: -moz-pre-wrap; white-space: -pre-wrap; white-space: -o-pre-wrap; word-wrap: break-word; max-width: 80%;'),
         $("#module-content h2:not(:eq(0))").nextAll().show('fast'),
         $('h2').removeClass('plus minus'),
         $('#btn_toggle').remove()).done(function () {
-            download_file($('.selected span').text().replace(/[^[A-Za-z0-9:?]+?/g, '') + '.html', '<html><head><link rel="stylesheet" href="https://livelabs.oracle.com/cdn/common/redwood-hol/img/favicon.ico" /></head><body style="padding-top: 0px;">' + $('#contentBox')[0].outerHTML + '</body></html>');
+            const title = $('.selected span').text().trim() || $('#module-content h1').first().text().trim() || document.title;
+            const filename = title.replace(/[^\w -]/g, '').trim() || 'LiveLabs workshop';
+            download_file(filename + '.html', '<html><head><link rel="icon" type="image/png" href="' + favicon + '"></head><body style="padding-top: 0px;">' + $('#contentBox')[0].outerHTML + '</body></html>');
         });
 }
 

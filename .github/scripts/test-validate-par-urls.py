@@ -53,6 +53,14 @@ class ValidateParUrlsTests(unittest.TestCase):
         for line in lines:
             self.assertEqual([], MODULE.findings_for_line("lab.md", 1, line))
 
+    def test_regex_host_does_not_interrupt_scanning(self):
+        regex_url = "https://oracle-livelabs[.]github[.]io"
+        foreign = object_storage_url("p/example/n/foreign/b/demo/o/file")
+        self.assertEqual(
+            [MODULE.Finding("validator.sh", 17, "foreign")],
+            MODULE.findings_for_line("validator.sh", 17, f"{regex_url} {foreign}"),
+        )
+
     def test_scans_only_added_diff_lines(self):
         removed = object_storage_url("p/old/n/foreign/b/demo/o/file")
         approved = object_storage_url("p/new/n/c4u04/b/demo/o/file")

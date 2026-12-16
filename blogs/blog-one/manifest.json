@@ -1,0 +1,13 @@
+{
+  "blogtitle": "How to get started with LiveLabs",
+  "help": "livelabs-help-db_us@oracle.com",
+  "author": "Kevin Lazarz",
+  "publish-date": "2026-12-03",
+  "blog": [
+    {
+      "title": "How to get started with LiveLabs",
+      "description": "Choose your first Oracle LiveLabs workshop, prepare your environment, and run a lab.",
+      "filename": "how-to-get-going-with-livelabs.md"
+    }
+  ]
+}

@@ -43,7 +43,8 @@
  *                                              made image enlargement keyboard accessible, set the footer copyright year dynamically, 
  *                                              anchored labeled Back/Next navigation to the content and footer, floated the sidebar, clarified its toggle label, 
  *                                              and added persistent dark mode with local background preview support
- *             Nov-27-26                       Switch conditional content in place and show tabs in the sections that use it.
+ *             Nov-27-26       Kevin Lazarz    Switch conditional content in place and show tabs in the sections that use it.
+ *             Dec-09-26       Kevin Lazarz    Show translation steps by browser and device, share translation images, and embed the favicon in HTML exports.
  */
 
 /*
@@ -109,6 +110,16 @@ function resolveCurrentMainScriptSource() {
 
 /** @constant {string} Base path for related workshops content */
 const related_path = "https://livelabs.oracle.com/cdn/common/related/";
+
+// Resolve shared images from the renderer, even when the workshop is in another repository.
+const cdnImageBase = "https://livelabs.oracle.com/cdn/common/redwood-hol/img/";
+function getTranslationImageBase(src) {
+    if (!src) return cdnImageBase;
+    const url = new URL(src);
+    const sharedRoot = url.pathname.match(/^(.*\/redwood-hol\/)(?:development\/)?js\/main\.26\.4\.js$/);
+    return sharedRoot ? new URL(sharedRoot[1] + "img/", url).href : cdnImageBase;
+}
+const translationImageBase = getTranslationImageBase(document.currentScript?.src);
 
 let main = function () {
     // Internal configuration
@@ -622,11 +633,6 @@ let main = function () {
             $(document).ready(function () {
                 addTranslateIcon(manifestFileContent.help);
 
-                $(document).on('click', function (e) {
-                    if (!$(e.target).closest('#translate_icon, #translate_popup').length) {
-                        $('#translate_popup').hide();
-                    }
-                });
             });
             addNeedHelpLink(manifestFileContent.help);
 
@@ -1225,7 +1231,6 @@ let main = function () {
         const max_related = 5;
         let related_li = [];
         if ('show_related' in manifestFileContent) {
-            let related_content;
             let tut_titles = [];
 
             for (let i = 0; i < manifestFileContent.tutorials.length; i++) {
@@ -1236,9 +1241,8 @@ let main = function () {
                 if (!('filename' in manifestFileContent.show_related[i]) || !('tags' in manifestFileContent.show_related[i]) || !('title' in manifestFileContent.show_related[i])) {
                     continue;
                 }
-                $.getJSON(related_path + manifestFileContent.show_related[i]['filename'], function (content) {
-                    related_content = content;
-                }).done(function () {
+                const filename = manifestFileContent.show_related[i].filename;
+                function renderRelated(related_content) {
                     related_li[i] = $(document.createElement('li')).attr('id', 'related-content-' + i).css({ 'border-bottom': '0px', 'padding-left': '36px', 'cursor': 'default', 'background-color': 'rgba(49,45,42,0.06)' });
 
                     let div_main = $(document.createElement('div'));
@@ -1290,7 +1294,9 @@ let main = function () {
                         $(ul).append(li);
                         $(ul).appendTo(div);
                     });
-                });
+                }
+                $.getJSON(related_path + filename, renderRelated)
+                    .fail(() => console.warn("Could not load related content:", filename));
             }
         }
     }
@@ -1722,168 +1728,140 @@ let main = function () {
             // $('div#container').append(need_help_div);
         }
     }
+    function detectTranslationDevice() {
+        const ua = navigator.userAgent;
+        if (/iPad|iPhone|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return "ios";
+        if (/Android/.test(ua)) return "android";
+        if (/Windows NT|Macintosh|CrOS|X11|Linux x86_64/.test(ua)) return "desktop";
+        return "";
+    }
+
+    function detectTranslationBrowser() {
+        const ua = navigator.userAgent;
+        if (/Edg(?:A|iOS|e)?\//i.test(ua)) return "edge";
+        if (/(?:Firefox|FxiOS)\//i.test(ua)) return "firefox";
+        if (/OPR\/|OPiOS\/|SamsungBrowser\/|Vivaldi\/|DuckDuckGo\/|; wv\)/i.test(ua) || navigator.brave) return "";
+        if (/(?:Chrome|CriOS)\//i.test(ua)) return "chrome";
+        if (/Version\//.test(ua) && /Safari\//.test(ua)) return "safari";
+        return "";
+    }
+
     let addTranslateIcon = function (help) {
-        const help_text = "Need another language? Learn how to translate this page?";
-    
-        if (help !== undefined) {
-            let translate_icon = $('<a>', {
-                href: '#',
-                title: help_text,
-                id: 'translate_icon',
-                tabindex: '0'
-            }).html(`
-                <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 511.997"><path fill="#fff" fill-rule="nonzero" d="M456.103 372.929c.76 0 1.503.076 2.221.22 18.883-32.877 29.294-67.765 30.989-105.931h-70.387c-1.273 35.725-11.943 70.959-31.822 105.711h68.999zm-12.274 22.439h-70.885c-21.522 31.176-50.508 61.962-86.825 92.362 62.484-7.736 120.355-41.731 157.71-92.362zM225.876 487.73c-36.317-30.401-65.302-61.187-86.824-92.362H68.171c37.351 50.625 95.219 84.622 157.705 92.362zM53.549 372.929h71.343c-19.881-34.752-30.548-69.986-31.822-105.711H22.687c1.692 38.09 12.06 72.896 30.862 105.711zM22.687 244.778h70.82c2.607-35.001 14.22-70.236 35.03-105.71H53.549c-18.805 32.824-29.17 67.626-30.862 105.71zm45.484-128.15h74.743c21.286-30.671 49.426-61.521 84.54-92.551-63.108 7.382-121.587 41.459-159.283 92.551zM284.54 24.077c35.114 31.03 63.256 61.878 84.542 92.551h74.746c-37.692-51.087-96.176-85.172-159.288-92.551zm173.91 114.991h-74.99c20.812 35.473 32.424 70.709 35.03 105.71h70.823c-1.692-38.095-12.061-72.891-30.863-105.71zM256 0c85.059 0 164.712 41.638 212.305 112.556C497.103 155.464 512 203.909 512 256c0 52.06-14.832 100.437-43.695 143.441C420.677 470.412 341.002 511.997 256 511.997c-85.06 0-164.713-41.638-212.306-112.556C14.897 356.535 0 308.089 0 256c0-52.063 14.83-100.439 43.694-143.444C91.322 41.585 170.997 0 256 0zm11.218 38.617v78.011h74.275c-19.514-25.73-44.246-51.733-74.275-78.011zm0 100.451v105.71h128.845c-2.917-34.714-15.788-69.947-38.83-105.71h-90.015zm0 128.15v105.711h93.793c22.204-34.986 34.125-70.221 35.547-105.711h-129.34zm0 128.15v78.971c31.859-26.182 57.931-52.505 78.111-78.971h-78.111zm-22.439 78.976v-78.976h-78.112c20.182 26.467 46.25 52.792 78.112 78.976zm0-101.415V267.218h-129.34c1.421 35.49 13.34 70.725 35.547 105.711h93.793zm0-128.151v-105.71h-90.015c-23.04 35.763-35.913 70.996-38.83 105.71h128.845zm0-128.15V38.609c-30.032 26.281-54.763 52.286-74.275 78.019h74.275z"/></svg>
-                `)                
-                .addClass('header-icon');
-    
-            translate_icon.on('click', function (e) {
-                e.preventDefault();
-                $('#translate_popup').toggle();
-            });
+        if (help === undefined || document.getElementById('translate_icon')) return;
 
-            // Detect browser
-            let userAgent = navigator.userAgent.toLowerCase();
-            let defaultTab = 'chrome'; // fallback
-            if (userAgent.includes('edg')) {
-                defaultTab = 'edge';
-            } else if (userAgent.includes('firefox')) {
-                defaultTab = 'firefox';
-            } else if (userAgent.includes('safari') && !userAgent.includes('chrome') && !userAgent.includes('edg')) {
-                defaultTab = 'safari';
-            } else if (userAgent.includes('chrome') && !userAgent.includes('edg')) {
-                defaultTab = 'chrome';
+        const browsers = { chrome: "Google Chrome", safari: "Safari", edge: "Microsoft Edge", firefox: "Firefox" };
+        const devices = { desktop: "Computer", ios: "iPhone or iPad", android: "Android" };
+        const chromeMobile = ["Tap More (…) in Chrome and choose Translate.", "Use the translation prompt to select your language."];
+        const edgeMobile = ["On a supported page, tap the translation prompt or the Translate icon in Edge.", "Choose your language and tap Translate."];
+        const instructions = {
+            chrome: {
+                desktop: ["Click the Translate icon in the address bar, or right-click the page and choose Translate.", "Choose your preferred language."],
+                ios: chromeMobile, android: chromeMobile
+            },
+            safari: {
+                desktop: ["Click the Translate button in Safari’s Smart Search field.", "Choose the language you want to read."],
+                ios: ["Tap the Page Menu in Safari’s address bar.", "If translation is available, tap Translate to your preferred language."]
+            },
+            edge: {
+                desktop: ["Click the Translate icon in the address bar.", "Choose your language and click Translate."],
+                ios: edgeMobile, android: edgeMobile
+            },
+            firefox: {
+                desktop: ["Open the Firefox menu and choose Translate page.", "Choose your language and click Translate."],
+                android: ["Open the Firefox menu and tap Translate page.", "Choose your language and tap Translate."],
+                ios: ["On a supported page, look for the translation banner at the bottom of Firefox.", "Tap the Translate icon to read the page in your device language. This feature requires Firefox 146 or later and may not be available on every device."]
             }
-    
-            let popupContent = `<div class="translation-popup-content">
-    <h2>How to Translate This Page</h2>
-    <p>You must be on the <strong>livelabs.oracle.com</strong> domain to use translations.<br>
-       They are not available on <em>apexapps.oracle.com</em>.</p>
-    <p>For the best translation experience, we recommend <strong>Google Chrome</strong>.</p>
+        };
+        const icons = { chrome: "translate-icon-chrome.png", safari: "translate-icon-safari.png", edge: "translate-icon-edge.jpg" };
+        const trigger = $('<button>', {
+            type: 'button', id: 'translate_icon', class: 'header-icon',
+            title: 'Translate this page', 'aria-label': 'Translate this page',
+            'aria-controls': 'translate_popup', 'aria-expanded': 'false'
+        }).html(`<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 511.997"><path fill="#fff" fill-rule="nonzero" d="M456.103 372.929c.76 0 1.503.076 2.221.22 18.883-32.877 29.294-67.765 30.989-105.931h-70.387c-1.273 35.725-11.943 70.959-31.822 105.711h68.999zm-12.274 22.439h-70.885c-21.522 31.176-50.508 61.962-86.825 92.362 62.484-7.736 120.355-41.731 157.71-92.362zM225.876 487.73c-36.317-30.401-65.302-61.187-86.824-92.362H68.171c37.351 50.625 95.219 84.622 157.705 92.362zM53.549 372.929h71.343c-19.881-34.752-30.548-69.986-31.822-105.711H22.687c1.692 38.09 12.06 72.896 30.862 105.711zM22.687 244.778h70.82c2.607-35.001 14.22-70.236 35.03-105.71H53.549c-18.805 32.824-29.17 67.626-30.862 105.71zm45.484-128.15h74.743c21.286-30.671 49.426-61.521 84.54-92.551-63.108 7.382-121.587 41.459-159.283 92.551zM284.54 24.077c35.114 31.03 63.256 61.878 84.542 92.551h74.746c-37.692-51.087-96.176-85.172-159.288-92.551zm173.91 114.991h-74.99c20.812 35.473 32.424 70.709 35.03 105.71h70.823c-1.692-38.095-12.061-72.891-30.863-105.71zM256 0c85.059 0 164.712 41.638 212.305 112.556C497.103 155.464 512 203.909 512 256c0 52.06-14.832 100.437-43.695 143.441C420.677 470.412 341.002 511.997 256 511.997c-85.06 0-164.713-41.638-212.306-112.556C14.897 356.535 0 308.089 0 256c0-52.063 14.83-100.439 43.694-143.444C91.322 41.585 170.997 0 256 0zm11.218 38.617v78.011h74.275c-19.514-25.73-44.246-51.733-74.275-78.011zm0 100.451v105.71h128.845c-2.917-34.714-15.788-69.947-38.83-105.71h-90.015zm0 128.15v105.711h93.793c22.204-34.986 34.125-70.221 35.547-105.711h-129.34zm0 128.15v78.971c31.859-26.182 57.931-52.505 78.111-78.971h-78.111zm-22.439 78.976v-78.976h-78.112c20.182 26.467 46.25 52.792 78.112 78.976zm0-101.415V267.218h-129.34c1.421 35.49 13.34 70.725 35.547 105.711h93.793zm0-128.151v-105.71h-90.015c-23.04 35.763-35.913 70.996-38.83 105.71h128.845zm0-128.15V38.609c-30.032 26.281-54.763 52.286-74.275 78.019h74.275z"/></svg>`);
+        const popup = $('<section>', { id: 'translate_popup', 'aria-labelledby': 'translation-heading' });
+        const heading = $('<h2>', { id: 'translation-heading', tabindex: '-1' });
+        const body = $('<div>');
+        popup.append(heading, body);
+        let browser = detectTranslationBrowser();
+        let device = detectTranslationDevice();
 
-    <!-- Tabs -->
-    <div class="translation-tabs">
-        <button class="tab active" data-tab="chrome">Google Chrome</button>
-        <button class="tab" data-tab="safari">Safari</button>
-        <button class="tab" data-tab="edge">Microsoft Edge</button>
-        <button class="tab" data-tab="firefox">Firefox</button>
-    </div>
-
-    <!-- Chrome Instructions -->
-    <div class="tab-content" id="chrome">
-        <ol>            
-            <li><strong>Right-click</strong> anywhere on the page and choose <em>“Translate to <br>[Your Language]”</em>.</li>
-            <li>If that option doesn’t appear, click the <strong>⋮ three-dot menu</strong> in the <br> top-right corner of Chrome.</li>
-            <li>Select <em>“Translate”</em> from the dropdown.</li>
-            <li>
-                Then, click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-chrome.png" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the address bar.
-            </li>
-            <li>If needed, click the <strong>⋮ three-dot menu</strong> within the Google <br>Translate popup and choose your preferred language.</li>
-        </ol>
-    </div>
-
-    <!-- Safari Instructions -->
-    <div class="tab-content" id="safari" style="display: none;">
-        <ol>
-            <li>
-                Click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-safari.png" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the Safari address bar.
-            </li>
-            <li>If the icon doesn’t appear, use the menu bar at the top of your <br> screen (next to the Apple  icon).</li>
-            <li>Select <strong>View</strong> → <strong>Translation</strong> → <br><em>“Translate to [Your Language]”</em>.</li>
-            <li>
-                If no translation languages are available, click <strong>Preferred <br>Languages</strong> in the prompt and follow these steps:
-                <ol type="a">
-                    <li>System Settings will open to <strong>Language & Region</strong>.</li>
-                    <li>Click the <strong>+</strong> button under Preferred Languages, <br>add your desired language, and close Settings.</li>
-                    <li>Return to Safari and repeat step 2 to translate the page.</li>
-                </ol>
-            </li>
-        </ol>
-    </div>
-
-    <!-- Edge Instructions -->
-    <div class="tab-content" id="edge" style="display: none;">
-        <ol>
-            <li><a href="${window.location.href}" target="_blank">Click here to open this workshop in a new tab.</a></li>
-            <li>Right-click anywhere on the page and select <em>“Translate to [Your<br> Language]”</em>.</li>
-            <li>
-                If necessary, click the <strong>translate icon</strong>
-                <img 
-                    src="https://livelabs.oracle.com/cdn/common/redwood-hol/img/translate-icon-edge.jpg" 
-                    alt="Translate icon" 
-                    style="height: 30px; vertical-align: middle; margin-left: 4px;" 
-                    referrerpolicy="no-referrer"
-                > in the Edge address<br> bar and select the desired language.
-            </li>
-            <li> Click the Translate button.</li>
-            <li>If you navigate to a new lab and the translation disappears, <br> repeat steps 1 through 4 to re-enable it.</li>
-        </ol>
-    </div>
-
-    <!-- Firefox Instructions -->
-    <div class="tab-content" id="firefox" style="display: none;">
-        <ol>
-            Firefox Translations is still in beta and may not work on all pages.<br> For the most consistent experience, we recommend using <br>Chrome, Safari, or Edge.
-        </ol>
-    </div>
-</div>
-            `;
-
-
-
-            // <div class="tab-content" id="firefox" style="display: none;">
-            //     <ol>
-            //         <li><a href="${window.location.href}" target="_blank">Click here to open this workshop in a new tab.</a></li>
-            //         <li>In the new tab, click the <strong>☰ menu</strong> (three horizontal lines) in the<br> upper-right corner of Firefox.</li>
-            //         <li>Select <em>“Translate Page”</em> from the dropdown menu.</li>
-            //         <li>Then, choose the language you want to translate the page into.</li>
-            //     </ol>
-            //     <p><em>Note: Translation is only available in Firefox version 118 and above.<br> If you don’t see this option, make sure your browser is up to date.</em></p>
-            // </div>
-            // </div>
-
-            let popup = $('<div>', {
-                id: 'translate_popup'
-            }).html(popupContent);
-    
-            $('header .hol-Header-tools').prepend(translate_icon);
-            $('body').append(popup);
-    
-            // After popup is appended, activate the default tab
-            $(document).ready(function () {
-                // Set default active tab
-                $('.translation-tabs .tab').removeClass('active');
-                $('.translation-tabs .tab[data-tab="' + defaultTab + '"]').addClass('active');
-    
-                $('.tab-content').hide();
-                $('#' + defaultTab).show();
+        function showChoices() {
+            heading.text('Choose your browser and device');
+            body.empty();
+            const form = $('<form>');
+            const browserField = $('<select>', { required: true, 'aria-label': 'Browser' });
+            const deviceField = $('<select>', { required: true, 'aria-label': 'Device' });
+            deviceField.append(new Option('Select a device', ''));
+            for (const [value, name] of Object.entries(devices)) deviceField.append(new Option(name, value));
+            deviceField.val(device);
+            function updateBrowsers(preferred) {
+                browserField.empty().append(new Option('Select a browser', ''));
+                for (const [value, name] of Object.entries(browsers)) {
+                    if (!deviceField.val() || instructions[value][deviceField.val()]) browserField.append(new Option(name, value));
+                }
+                browserField.val(preferred);
+                if (!browserField.val()) browserField.val('');
+            }
+            updateBrowsers(browser);
+            deviceField.on('change', () => updateBrowsers(browserField.val()));
+            form.append($('<label>').text('Device').append(deviceField), $('<label>').text('Browser').append(browserField),
+                $('<button>', { type: 'submit', text: 'Show instructions' }));
+            form.on('submit', event => {
+                event.preventDefault();
+                browser = browserField.val();
+                device = deviceField.val();
+                showInstructions();
+                heading.trigger('focus');
             });
-    
-            // Tab click behavior
-            $(document).on('click', '.translation-tabs .tab', function () {
-                const selectedTab = $(this).data('tab');
-                $('.translation-tabs .tab').removeClass('active');
-                $(this).addClass('active');
-                $('.tab-content').hide();
-                $('#' + selectedTab).show();
-            });
+            body.append(form);
         }
+
+        function showInstructions() {
+            heading.text('Translate in ' + browsers[browser] + ' on ' + (device === 'desktop' ? 'your computer' : devices[device]));
+            const list = $('<ol>');
+            for (const step of instructions[browser][device]) list.append($('<li>').text(step));
+            if (device === 'desktop' && icons[browser]) {
+                const image = new Image();
+                image.alt = '';
+                image.src = translationImageBase + icons[browser];
+                list.children().first().append(' ', image);
+            }
+            const choose = $('<a>', { href: '#', text: 'Choose another browser' }).on('click', event => {
+                event.preventDefault();
+                showChoices();
+                body.find('select').first().trigger('focus');
+            });
+            body.empty().append(list);
+            if (window.self !== window.top) {
+                body.append($('<p>').append($('<a>', { href: location.href, target: '_blank', rel: 'noopener',
+                    text: 'Open this lab in a new tab' }), ' if your browser only translates the surrounding page.'));
+            }
+            body.append(choose);
+        }
+
+        if (instructions[browser]?.[device]) showInstructions();
+        else showChoices();
+        $('header .hol-Header-tools').prepend(trigger);
+        $('body').append(popup);
+        function closePanel() {
+            popup.hide();
+            trigger.attr('aria-expanded', 'false');
+        }
+        trigger.on('click', () => {
+            if (popup.is(':visible')) return closePanel();
+            popup.show();
+            trigger.attr('aria-expanded', 'true');
+            heading.trigger('focus');
+        });
+        $(document).on('pointerdown', event => {
+            if (!$(event.target).closest('#translate_icon, #translate_popup').length) closePanel();
+        }).on('keydown', event => {
+            if (event.key === 'Escape' && popup.is(':visible')) {
+                closePanel();
+                trigger.trigger('focus');
+            }
+        });
     };
-    
-    
-    
-    
 
     /* Add the Social Media link in the header */
     // let addSocialMediaLink = function(help, wtitle) {   
@@ -2989,11 +2967,13 @@ function updateQuizScore(wasAnswered, wasCorrect, isCorrect, isRetry) {
 }
 
 let download = function () {
+    // Embed the 32px LiveLabs favicon so saved pages can display it offline.
+    const favicon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAAB/0lEQVRYCe1WPU8CQRDdA0TwA7UWOxv1Bxh7Db2JVhYkUploIo2FDRYUNphoYqWJhRUm9sbCklhYEn+AWNoQFVEReZfsOru3e96iyTU3CWG5fTPz5u3OHM5TdrrLQrRYiLnd1BGBSIHQFUgE6YL43AyLZTJBoALTeWiwr8aj+G1a+BIYXFlm6eIWi2UnTf6+zz9qt+x1r8w69XsjztENIqdX7cjJMRtYmDc62my8FHdY++JS66JVQJe822yyT59KaHSV+HBl393WkfAQgOQ0AM4RFUDOoAYFU4U8S29vCpeh0q4bQ70XniOYqN8xBIDh7JqrawzV92MoZLR6LlyhAIqhJrVhMrckkgOEC9RvcvhDNSp7MreIx5JJBNBu3FC9jezcT/1+Oz0Tj6AszYENiYBA9hb/kRzx1BZU54mRgDNmN3goeZu1kUBi9uc4bAKqWFVyTEhqEgEqFxxpO1Inm3VqPS/guNBqG0oE3q+uJQAGCG9JEcVigVGOD7d21TsNJQIAtiqHHO++A8ZrN1IQsemzAGkMND4BAUX1rYMjj5dnEAEBR8qcewXpjPhUVvvyei5sMCismpYAQCYSaoDffqPy11JZGkjUx0gAIExGzHP1JtMAfmtMQRypevGojy8BDsT/AUhrY0GOC/ECEbBJbIv1dIFtgL/iIwKRAqEr8A3tNatScW/XbwAAAABJRU5ErkJggg==";
 
     //enables download of files
     let download_file = function (filename, text) {
         let pom = document.createElement('a');
-        pom.setAttribute('href', 'data:html/plain;charset=utf-8,' + encodeURIComponent(text));
+        pom.setAttribute('href', 'data:text/html;charset=utf-8,' + encodeURIComponent(text));
         pom.setAttribute('download', filename);
         if (document.createEvent) {
             let event = document.createEvent('MouseEvents');
@@ -3004,17 +2984,18 @@ let download = function () {
         }
     }
 
-    $.when($('img').each(function () {
+    $.when($('img[src]').each(function () {
         $(this).css('max-width', '75%');
-        if ($(this).attr('src').indexOf('http') == -1)
-            $(this).attr('src', location.protocol + '//' + location.host + location.pathname + $(this).attr('src'));
+        this.setAttribute('src', this.src); // Serialize the absolute URL for the exported page.
     }),
         $('pre button').remove(),
         $('pre').attr('style', 'white-space: pre-wrap; white-space: -moz-pre-wrap; white-space: -pre-wrap; white-space: -o-pre-wrap; word-wrap: break-word; max-width: 80%;'),
         $("#module-content h2:not(:eq(0))").nextAll().show('fast'),
         $('h2').removeClass('plus minus'),
         $('#btn_toggle').remove()).done(function () {
-            download_file($('.selected span').text().replace(/[^[A-Za-z0-9:?]+?/g, '') + '.html', '<html><head><link rel="stylesheet" href="https://livelabs.oracle.com/cdn/common/redwood-hol/img/favicon.ico" /></head><body style="padding-top: 0px;">' + $('#contentBox')[0].outerHTML + '</body></html>');
+            const title = $('.selected span').text().trim() || $('#module-content h1').first().text().trim() || document.title;
+            const filename = title.replace(/[^\w -]/g, '').trim() || 'LiveLabs workshop';
+            download_file(filename + '.html', '<html><head><link rel="icon" type="image/png" href="' + favicon + '"></head><body style="padding-top: 0px;">' + $('#contentBox')[0].outerHTML + '</body></html>');
         });
 }
 

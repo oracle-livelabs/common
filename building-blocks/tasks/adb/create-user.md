@@ -5,13 +5,13 @@
     }
 -->
 
-When you create a new Autonomous Database, you automatically get an account called ADMIN that is your super administrator user. In the real world, you will definitely want to keep your data warehouse data separate from the administration processes. Therefore, you will need to know how to create separate new users and grant them access to your data warehouse. This section will guide you through this process using the "New User" wizard within the Database Actions set of tools.
+When you create a new Autonomous AI Database, you automatically get an account called ADMIN that is your super administrator user. In the real world, you will want to keep your data separate from the administration processes. Therefore, you will need to know how to create separate new users and grant them access to your Lakehouse. This section will guide you through this process using the "New User" wizard within the Database Actions set of tools.
 
-1. Navigate to the Details page of the Autonomous Database you previously provisioned. In this example, the database name is "[](var:db_display_name)." Click the **Database Actions -> Database Users** button.
+1. Navigate to the Details page of the Autonomous AI Database you previously provisioned. Click the **Database Actions -> Database Users** button.
 
     ![Click Database Actions](images/goto-database-users-from-console.png "Click Database Actions")
 
-You will automatically log in as the ADMIN user, or you may be prompted to provide the username (admin) and password of the administrator you specified when you created the Autonomous Database instance.
+You will automatically log in as the ADMIN user, or you may be prompted to provide the username (admin) and password of the administrator you specified when you created the Autonomous AI Database instance.
 
 2.  You can see that your ADMIN user appears as the current user. And, several other system users already exist. On the right-hand side, click the **+ Create User** button.
 
@@ -22,7 +22,7 @@ You will automatically log in as the ADMIN user, or you may be prompted to provi
  - username: [](var:db_user_name)
  - password: create a suitably strong password, and make note of it, as you will need to provide it in an upcoming step.
 
-    >**Note:** Rules for User Passwords: Autonomous Database requires strong passwords. User passwords user must meet the following default password complexity rules:
+    >**Note:** Rules for User Passwords: Autonomous AI Database requires strong passwords. User passwords user must meet the following default password complexity rules:
 
     - Password must be between 12 and 30 characters long
 
@@ -36,7 +36,7 @@ You will automatically log in as the ADMIN user, or you may be prompted to provi
 
     - Cannot contain the double quote (") or exclamation (!) characters
 
-    There is more information available in the documentation about password rules and how to create your own password rules; see here: [Create Users on Autonomous Database](https://docs.oracle.com/en/cloud/paas/autonomous-database/adbsa/manage-users-create.html#GUID-B5846072-995B-4B81-BDCB-AF530BC42847)
+    There is more information available in the documentation about password rules and how to create your own password rules; see here: [Create Users on Autonomous AI Database](https://docs.oracle.com/en/cloud/paas/autonomous-database/adbsa/manage-users-create.html#GUID-B5846072-995B-4B81-BDCB-AF530BC42847)
 
 - Toggle the **Graph** button to **On**.
 - Toggle the **Web Access** button to **On**.
