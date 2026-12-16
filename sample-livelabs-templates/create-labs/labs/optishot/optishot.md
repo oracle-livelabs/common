@@ -125,7 +125,7 @@ For advanced users, OptiShot supports command-line options.
     | -j, --jobs | 4 | Number of parallel processing jobs |
     | -m, --max | 1280 | Maximum dimension in pixels |
 
-    >> Note: LiveLabs supports images up to a maximum of 1280px!
+    > Note: LiveLabs supports images up to a maximum of 1280px!
 
 5. Example: Preview what would be processed without making changes:
 

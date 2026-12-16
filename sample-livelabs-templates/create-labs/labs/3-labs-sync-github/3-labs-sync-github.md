@@ -35,15 +35,15 @@ The following steps demonstrate forking the **goldengate** repository, but the p
 
 3. Click **Repositories** to review the existing repositories. Select one repository that fits your workshop and click that repository.
 
-  ![Repositories](./images/repositories.png " ")
+    ![Repositories](./images/repositories.png " ")
 
 4. Here, I am using the **goldengate** repository as an example, but the process is the same for other repositories. Click **Fork**.
 
-  ![Fork](./images/fork.png " ")
+    ![Fork](./images/fork.png " ")
 
 5. Under **Owner**, expand the dropdown list and select your username. You can accept the **Repository name** as it is. Click **Create fork**.
 
-  ![Create fork](./images/create-fork.png " ")
+    ![Create fork](./images/create-fork.png " ")
 
 6. Then, user has forked the **goldengate** repository.
 
@@ -69,21 +69,21 @@ To clone the forked repository:
 
 4. The cloning process may take several minutes, depending on how big the repository is.
 
-  ![Cloning](./images/cloning.png " ")
+    ![Cloning](./images/cloning.png " ")
 
 5. When asked how you plan to use the fork, select **To contribute to the parent project**. Click **Continue**.
 
-  ![Contribute to parent project.](./images/contribute-to-parent.png " ")
+    ![Contribute to parent project.](./images/contribute-to-parent.png " ")
 
 6. The repository files (in this case, **goldengate**) appear in the local path you just specified. You can now start working on your labs and workshops! Be sure to also clone **common**.
 
-  ![Successfully cloned repository.](./images/git-hub-my-cloned-repository.png " ")
+    ![Successfully cloned repository.](./images/git-hub-my-cloned-repository.png " ")
 
-  > **Note:** The local cloned repository is connected to the remote fork version. You can push your local clone changes to the remote fork version when you are online to keep them in sync.
+    > **Note:** The local cloned repository is connected to the remote fork version. You can push your local clone changes to the remote fork version when you are online to keep them in sync.
 
-  When you make a clone, you can create your project folder, edit the files in your preferred editor, recommended **Visual Studio Code**, and use **GitHub Desktop** to keep track of your changes without having to be online.
+    When you make a clone, you can create your project folder, edit the files in your preferred editor, recommended **Visual Studio Code**, and use **GitHub Desktop** to keep track of your changes without having to be online.
 
-  The repository you cloned is still connected to the remote version (your fork) so that you can push your local changes to the remote to keep them synced when you're online.
+    The repository you cloned is still connected to the remote version (your fork) so that you can push your local changes to the remote to keep them synced when you're online.
 
 7. You can also use Github Desktop to synchronize the changes that you have made in your local file system to the forked content on your GitHub repo.
 
@@ -163,7 +163,7 @@ To commit your changes:
 
 2. In the **Summary (required)** text box on the left (next to your picture), enter a summary of your changes. You can optionally add a more detailed description of your changes in the **Description** text box.
 
-  ![Enter a summary of your changes.](./images/git-hub-commit-to-main.png " ")
+    ![Enter a summary of your changes.](./images/git-hub-commit-to-main.png " ")
 
 3. Click **Commit to main**. This saves your changes in your local clone. **Fetch origin** changes to **Push origin**.
 
@@ -182,19 +182,19 @@ GitHub Pages converts your Markdown files to HTML for preview. Share this URL wi
 To publish your GitHub Pages site:
 1. Log in to [GitHub Web UI](http://github.com) using your GitHub account credentials, and then click your fork's link in the **Repositories** section to display your fork.
 
-  ![Display your fork on GitHub.](./images/git-hub-stage-git-hub-pages-repositories.png " ")
+    ![Display your fork on GitHub.](./images/git-hub-stage-git-hub-pages-repositories.png " ")
 
 2. Click **Settings**.
 
-   ![GitHub settings.](./images/git-hub-stage-git-hub-pages-settings.png " ")
+    ![GitHub settings.](./images/git-hub-stage-git-hub-pages-settings.png " ")
 
 3. On the left menu, click **Pages**.
 
-  ![Select pages.](./images/git-hub-stage-git-hub-pages-settings-theme1.png " ")
+    ![Select pages.](./images/git-hub-stage-git-hub-pages-settings-theme1.png " ")
 
 4. Under **Branch**, select **main** (if it's not already selected) from the drop-down list. Click **Save**.
 
-  ![Select main as source.](./images/branch-main.png " ")
+    ![Select main as source.](./images/branch-main.png " ")
 
 <!-- 5. Optional: Under **Theme Chooser**, click **Change Theme** and select a theme of your choice. -->
 
@@ -235,11 +235,11 @@ If you are the **workshop team** of the workshop that you want to create an even
 
 >**Note**: Steps 1 - 6 are optional - only if you want to customize the workshop content for your events. If you only want to customize the workshop's meta info, you can go directly to Step 7.
 
-1.  Depending on which repo your workshop is in, merge content from GitHub by following Lab 3: Stay in sync with GitHub environment -> **Task 3: Merge content from Git before you start editing your content**.
+1. Depending on which repo your workshop is in, merge content from GitHub by following Lab 3: Stay in sync with GitHub environment -> **Task 3: Merge content from Git before you start editing your content**.
 
-2.  Go to Visual Studio Code, under the **workshops** folder, where you can see a **freetier/tenancy** folder and/or a **livelabs/sandbox** folder, create a new folder and give it a descriptive name (lowercase) for the event (e.g. cloudworld, training, event, etc.)
+2. Go to Visual Studio Code, under the **workshops** folder, where you can see a **freetier/tenancy** folder and/or a **livelabs/sandbox** folder, create a new folder and give it a descriptive name (lowercase) for the event (e.g. cloudworld, training, event, etc.)
 
-3.  Then, copy the *index.html* and *manifest.json* from the **freetier/tenancy** or **livelabs/sandbox** folder, depending on where the new version of the workshop will run.
+3. Then, copy the *index.html* and *manifest.json* from the **freetier/tenancy** or **livelabs/sandbox** folder, depending on where the new version of the workshop will run.
 
 4. Now, in the new *manifest.json* file under the event folder, you can edit the workshop title, add labs, remove labs, or replace labs.
 
@@ -277,13 +277,11 @@ Follow the steps in Task 3 to merge content from upstream/main.
 
 Execute the following commands to update .gitconfig:
 
-    ```
+  
     <copy> git config --global core.longpaths true </copy>
-    ```
-
-    ```
+  
     <copy> git config --global core.ignorecase false </copy>
-    ```
+  
 
 ### Issue 3: GitHub Merge Conflicts
 
