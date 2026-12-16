@@ -277,13 +277,13 @@ Follow the steps in Task 3 to merge content from upstream/main.
 
 Execute the following commands to update .gitconfig:
 
-    ```
-    <copy> git config --global core.longpaths true </copy>
-    ```
+```
+<copy> git config --global core.longpaths true </copy>
+```
 
-    ```
-    <copy> git config --global core.ignorecase false </copy>
-    ```
+```
+<copy> git config --global core.ignorecase false </copy>
+```
 
 ### Issue 3: GitHub Merge Conflicts
 
