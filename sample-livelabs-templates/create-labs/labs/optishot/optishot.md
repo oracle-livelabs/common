@@ -201,7 +201,7 @@ If you see a security warning stating that the app "cannot be opened because the
 
 When launching the app for the first time, you may see a blue Windows Protected your PC popup from Microsoft Defender SmartScreen. This appears because the application is currently unsigned.
 
-  ![win error](./images/win1.png =50%x*)
+  ![Windows SmartScreen warning with the More info link](./images/win1.png =50%x*)
 
 **How to Resolve This:**
 
@@ -211,7 +211,7 @@ When launching the app for the first time, you may see a blue Windows Protected 
 
 3. Click **Run anyway** to launch the application.
 
-  ![win error](./images/win2.png =50%x*)
+![Windows SmartScreen details with the Run anyway button highlighted](./images/win2.png =50%x*)
 
 
 ## Uninstall OptiShot
