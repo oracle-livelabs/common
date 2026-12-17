@@ -24,7 +24,7 @@ Version     Date             Author          Summary
                                             image enlargement controls, seamless sidebar toggle, and dark theme with CDN background URLs
 */
 
-@import "highlight.min.css";
+@import "./highlight.min.css";
 
 html {
     box-sizing: border-box;
@@ -211,7 +211,7 @@ a:active {
 
 #livelabs {
     content: '';
-    background-image: url("https://livelabs.oracle.com/cdn/common/redwood-hol/img/ll-icon.svg#svgView(viewBox(110,-20,525,525))");
+    background-image: url("data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA2NTAgNjUwIj4KICA8IS0tIEdlbmVyYXRvcjogQWRvYmUgSWxsdXN0cmF0b3IgMjkuNS4wLCBTVkcgRXhwb3J0IFBsdWctSW4gLiBTVkcgVmVyc2lvbjogMi4xLjAgQnVpbGQgMTM3KSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik00NDIuNyw0ODAuNmgtMjMyLjRjLTEyLjMsMC0yNC40LTQuNy0zMi40LTE0LTEwLjctMTIuMy0xMy4xLTI5LjMtNi41LTQzLjhsOTkuMS0yMjAuOXYtNDcuMWMwLTEuNi0xLjMtMy0zLTNoLTIwdi0yNC4yaDM2LjNjNiwwLDEwLjksNC45LDEwLjksMTAuOXY2OC42bC0xMDEuMywyMjUuNmMtMi4zLDUuMS0yLDEwLjcuOSwxNS41LDIuOCw0LjcsMTAsOC4yLDE1LjQsOC4yaDIzMS45YzUuNSwwLDEyLjYtMy41LDE1LjQtOC4yLDIuOS00LjgsMy4yLTEwLjQuOS0xNS41bC0xMDEuMy0yMjUuNnYtNjguNmMwLTYsNC45LTEwLjksMTAuOS0xMC45aDM2LjN2MjQuMmgtMjBjLTEuNiwwLTMsMS4zLTMsM3Y0Ny4xbDk4LjUsMjE5LjZjNS4yLDExLjYsNS42LDI1LjEtLjEsMzYuNC03LjEsMTQuMS0yMS4yLDIyLjctMzYuNywyMi43aDBaIi8+CiAgPHBhdGggY2xhc3M9InN0MCIgZD0iTTM5NS40LDM1NC45bDMxLjksNzEuMWMxLjYsMy43LTEsNy45LTUuMSw3LjloLTE5My4xYy00LDAtNi43LTQuMS01LjEtNy44bDQzLjktMTAzLjNzMzQuOC0xNCw2Mi41LDI0LjZjMjUuMiwzNSw2NC45LDcuNSw2NC45LDcuNWgwWiIvPgogIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik00NDAuOCwzLjFsLTE5LjYsNTEuMy01MywxOSw1MywxOSwxOS42LDUxLjMsMTkuNi01MS4zLDUzLTE5LTUzLTE5LTE5LjYtNTEuM000NDAuOCw5MC43bC00LjktMTIuNy0xMy4xLTQuNywxMy4xLTQuNyw0LjktMTIuNyw0LjksMTIuNywxMy4xLDQuNy0xMy4xLDQuNy00LjksMTIuNyIvPgogIDxwb2x5bGluZSBjbGFzcz0ic3QwIiBwb2ludHM9IjUzMi41IDk5LjggNTQ0LjcgMTMxLjggNTc3LjggMTQzLjYgNTQ0LjcgMTU1LjUgNTMyLjUgMTg3LjUgNTIwLjIgMTU1LjUgNDg3LjIgMTQzLjYgNTIwLjIgMTMxLjggNTMyLjUgOTkuOCIvPgo8L3N2Zz4=#svgView(viewBox(110,-20,525,525))");
     background-repeat: no-repeat;
     background-position: center center;
     background-size: 32px;
@@ -322,80 +322,58 @@ html[data-theme="dark"] .theme-icon-sun {
     background-color: #47423E;
 }
 
+#translate_icon {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
 #translate_popup {
     display: none;
-    position: absolute;
-    top: 60px;
-    right: 20px;
-    background-color: #FFFFFF;
+    position: fixed;
+    top: 3.5rem;
+    right: .75rem;
+    width: min(24rem, calc(100% - 1.5rem));
+    max-height: calc(100% - 4.25rem);
+    overflow: auto;
+    background: #fff;
     color: #161513;
-    padding: 10px 15px;
+    padding: 1rem;
     border: 1px solid #D4CFCA;
     border-radius: 5px;
     z-index: 1000;
-    box-shadow: 0 4px 8px rgba(49, 45, 42, 0.1);
-  }
-  
-#translate_popup,
-#translate_popup * {
-    font-size: 15px;
-    line-height: 1.15;
-  }
+    box-shadow: 0 4px 8px rgba(49, 45, 42, .1);
+    font-size: 1rem;
+    line-height: 1.5;
+}
 
 #translate_popup h2 {
-    font-size: 20px;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  
-  #translate_popup h3 {
-    font-size: 17px;
-    font-weight: 600;
-    margin-top: 12px;
-    margin-bottom: 1px; /* smaller gap before list */
-  }
-  
-  #translate_popup ol {
-    margin-top: .4; /* removes extra space at top of the list */
-    margin-bottom: 10px;
-    padding-left: 20px;
-  }
-  
-  
-  .translation-tabs {
-    display: flex;
-    justify-content: flex-start;
-    gap: 8px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid #E4E1DD;
-  }
-  
-  .translation-tabs .tab {
-    background: transparent;
-    border: none;
-    border-bottom: 3px solid transparent;
-    padding: 6px 12px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #47423E;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  
-  .translation-tabs .tab:hover {
-    color: #161513;
-    background-color: #F5F4F2;
-  }
-  
-  .translation-tabs .tab.active {
-    color: #00688C;
-    border-bottom: 3px solid #00688C;
-    font-weight: 600;
-    background-color: #FBF9F8;
-    border-radius: 4px 4px 0 0;
-  }
-  
-  
+    font-size: 1.25rem;
+    line-height: 1.3;
+    margin: 0 0 .75rem;
+}
+
+#translate_popup ol {
+    padding-inline-start: 1.4rem;
+    margin: 0 0 .75rem;
+}
+
+#translate_popup img {
+    height: 30px;
+    width: auto;
+    vertical-align: middle;
+}
+
+#translate_popup form, #translate_popup label {
+    display: grid;
+    gap: .35rem;
+}
+
+#translate_popup form { gap: .75rem; }
+#translate_popup select, #translate_popup button { padding: .35em .6em; font: inherit; }
+#translate_popup a { color: #00688C; text-decoration: underline; }
+html[data-theme="dark"] #translate_popup { background: #312D2A; color: #FBF9F8; }
+html[data-theme="dark"] #translate_popup a { color: #B5E5F5; }
 
 /* Sidebar Button */
 

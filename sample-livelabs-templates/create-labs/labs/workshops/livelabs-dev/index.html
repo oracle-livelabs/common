@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!--VERSION VERIFICATION - Do not change
+    version 26.4
+-->
 <html lang="en">
 
 <head>
@@ -8,12 +11,17 @@
     <meta name="description" content="Oracle LiveLabs gives you access to Oracle's products to run a wide variety of labs and workshops; allowing you to experience our best technology, live!">
     <title>Oracle LiveLabs</title>
 
-    <script src="https://livelabs.oracle.com/cdn/common/redwood-hol/js/jquery-1.11.0.min.js"></script>
-    <script src="https://livelabs.oracle.com/cdn/common/redwood-hol/js/jquery-ui-1.10.4.custom.js"></script>
-    <script src="main.26.4.js"></script>
-
-    <link rel="stylesheet" href="style.26.4.css" />
-    <link rel="shortcut icon" href="https://livelabs.oracle.com/cdn/common/redwood-hol/img/favicon.ico" />
+    <style>:where(.hol-Content-nav) { display: none; }</style>
+    <script>
+        const usePages = location.hostname.endsWith(".github.io");
+        const sharedRoot = (usePages ? "https://oracle-livelabs.github.io" : "https://livelabs.oracle.com/cdn") + "/common/redwood-hol/";
+        const style = document.createElement("link");
+        style.rel = "stylesheet";
+        style.href = sharedRoot + "css/style.26.min.css";
+        style.setAttribute("blocking", "render");
+        document.head.append(style);
+        document.head.append(Object.assign(document.createElement("script"), { src: sharedRoot + "js/main.26.min.js" }));
+    </script>
     
 </head>
 

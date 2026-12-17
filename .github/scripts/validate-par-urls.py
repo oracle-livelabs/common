@@ -31,8 +31,12 @@ def par_namespace(candidate: str) -> tuple[bool, str | None]:
         return False, None
 
     cleaned = candidate.rstrip(TRAILING_URL_PUNCTUATION)
-    parsed = urlsplit(cleaned)
-    hostname = (parsed.hostname or "").lower()
+    try:
+        parsed = urlsplit(cleaned)
+        hostname = (parsed.hostname or "").lower()
+    except ValueError:
+        # Source code may contain URL-shaped regexes with invalid hosts.
+        return False, None
     if "objectstorage" not in hostname.split(".") or not hostname.endswith(".oraclecloud.com"):
         return False, None
 
