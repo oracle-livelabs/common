@@ -3,12 +3,11 @@
         "name":"Connect with SQL Worksheet",
         "description":"Connect to Autonomous Database using the SQL Worksheet in Database Actions",
         "author": "Lauran K. Serhal",
-        "lastUpdated": "August 2025"
+        "lastUpdated": "December 2026"
     }
 -->
 
-Although you can connect to your Oracle Autonomous Database using desktop tools like Oracle SQL Developer, you can conveniently access the browser-based SQL Worksheet directly from your Autonomous Database console.
-Although you can connect to your Oracle Autonomous Database using local PC desktop tools like Oracle SQL Developer, you can conveniently access the browser-based SQL Worksheet directly from your ADW or ATP console.
+Although you can connect to your Oracle Autonomous AI Database using desktop tools like Oracle SQL Developer, you can conveniently access the browser-based SQL Worksheet directly from your Autonomous AI Database console.
 
 If you are still on the newly created database details page from the previous lab, you can skip to step 4 below; Otherwise, start with step 1.
 
@@ -16,15 +15,15 @@ If you are still on the newly created database details page from the previous la
 
     ![Click the Navigation menu.](./images/click-navigation-menu.png =60%x*)
 
-2. Click **Oracle Database**. Under **Oracle Database**, click **Autonomous Data Warehouse**.
+2. Click **Oracle AI Database**, then click **Autonomous AI Databasee**.
 
-    ![Select ADW.](./images/select-adw.png =65%x*)
+    ![Select ADW.](./images/select-adw.png)
 
-3. On the **Autonomous Databases** page, click your **`ADW_Finance_Mart`** instance. Make sure you are in the right compartment and region where your autonomous database is provisioned. In this example, we used our own compartment, **`training-adw-compartment`**.
+3. On the **Autonomous AI Databases** page, click your databse instance. Make sure you are in the right compartment and region where your Autonomous AI Database is provisioned.
 
     ![Click ADW instance.](./images/click-adw-instance.png " ")
 
-4. On the **Autonomous Database details** page, click the **Database actions** drop-down list, and then select **SQL**.
+4. On the **Autonomous AI Database details** page, click the **Database actions** drop-down list, and then select **SQL**.
 
     ![Click SQL from Database actions drop-down list.](images/click-sql.png " ")
 
@@ -32,6 +31,4 @@ If you are still on the newly created database details page from the previous la
 
     ![SQL Worksheet with informational boxes.](./images/informational-boxes.png " ")
 
-    The SQL Worksheet is displayed. You can click the **Tour** icon (binoculars) in the upper right corner to get a tour that introduces the main features.
-
-    ![The SQL Worksheet is displayed.](./images/sql-worksheet.png " ")
+    The SQL Worksheet is displayed.
