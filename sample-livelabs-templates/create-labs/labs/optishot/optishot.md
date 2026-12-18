@@ -125,7 +125,7 @@ For advanced users, OptiShot supports command-line options.
     | -j, --jobs | 4 | Number of parallel processing jobs |
     | -m, --max | 1280 | Maximum dimension in pixels |
 
-    >> Note: LiveLabs supports images up to a maximum of 1280px!
+    > Note: LiveLabs supports images up to a maximum of 1280px!
 
 5. Example: Preview what would be processed without making changes:
 
@@ -201,7 +201,7 @@ If you see a security warning stating that the app "cannot be opened because the
 
 When launching the app for the first time, you may see a blue Windows Protected your PC popup from Microsoft Defender SmartScreen. This appears because the application is currently unsigned.
 
-  ![win error](./images/win1.png =50%x*)
+  ![Windows SmartScreen warning with the More info link](./images/win1.png =50%x*)
 
 **How to Resolve This:**
 
@@ -211,7 +211,7 @@ When launching the app for the first time, you may see a blue Windows Protected 
 
 3. Click **Run anyway** to launch the application.
 
-  ![win error](./images/win2.png =50%x*)
+![Windows SmartScreen details with the Run anyway button highlighted](./images/win2.png =50%x*)
 
 
 ## Uninstall OptiShot

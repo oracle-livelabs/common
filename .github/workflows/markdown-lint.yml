@@ -168,7 +168,7 @@ jobs:
         run: echo "No markdown, index.html, or manifest.json files in this PR."
 
   html-validation:
-    name: Validate LiveLabs HTML version comment
+    name: Check HTML version
     runs-on: ubuntu-latest
     if: github.repository == 'oracle-livelabs/common'
     steps:
