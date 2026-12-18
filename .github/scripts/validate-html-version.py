@@ -102,6 +102,5 @@ def main() -> int:
     return 1 if failed else 0
 
 
-# Uncomment after the published production launcher passes the version check.
-# if __name__ == "__main__":
-#     raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())
