@@ -8,9 +8,30 @@
     <meta name="description" content="Oracle LiveLabs gives you access to Oracle's products to run a wide variety of labs and workshops; allowing you to experience our best technology, live!">
     <title>Oracle LiveLabs</title>
 
-    <link rel="stylesheet" href="https://livelabs.oracle.com/cdn/common/redwood-hol/development/blog-css/style-blog.27.1.css">
-    <script defer src="https://livelabs.oracle.com/cdn/common/redwood-hol/development/blog-js/showdown.min.js"></script>
-    <script defer src="https://livelabs.oracle.com/cdn/common/redwood-hol/development/blog-js/main-blog.27.1.js"></script>
+    <script>
+        const usePages = location.hostname.endsWith(".github.io");
+        const sharedRoot = (usePages ? "https://oracle-livelabs.github.io" : "https://livelabs.oracle.com/cdn") + "/common/redwood-hol/";
+        const style = document.createElement("link");
+        style.rel = "stylesheet";
+        style.href = sharedRoot + "css/style-blog.27.1.min.css";
+        style.setAttribute("blocking", "render");
+        document.head.append(style);
+
+        // Wait for the article markup, then load Showdown before the reader.
+        document.addEventListener("DOMContentLoaded", () => {
+            for (const path of ["js/showdown.min.js", "development/js/main-blog.27.1.min.js"]) {
+                const script = document.createElement("script");
+                script.src = sharedRoot + path;
+                script.async = false;
+                script.addEventListener("error", () => {
+                    const article = document.getElementById("article");
+                    article.textContent = "The article could not be loaded. Please try again later.";
+                    article.removeAttribute("aria-busy");
+                });
+                document.head.append(script);
+            }
+        }, { once: true });
+    </script>
 </head>
 
 <body>
